@@ -1,0 +1,216 @@
+import io
+import csv
+import base64
+import datetime
+from typing import List, Optional
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from fastapi.responses import Response
+from pydantic import BaseModel
+from fastapi.middleware.cors import CORSMiddleware
+import uvicorn
+
+from model_engine import engine
+from stylometric_engine import stylometric_engine
+from linguistics import compute_text_linguistics
+from pdf_gen import generate_pdf_report
+from orcarouter_deepseek import generate_deepseek_text
+
+app = FastAPI(title="TextScan AI Detector API")
+
+# Setup CORS for the Next.js frontend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000", "*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+class DetectRequest(BaseModel):
+    text: str
+    model: Optional[str] = "v2"  # backward compatibility
+    models: Optional[List[str]] = None  # e.g. ["v2", "v1", "rf"]
+    threshold: float = 0.5
+
+class BatchDetectRequest(BaseModel):
+    items: List[dict]  # [{"filename": "...", "text": "..."}]
+    model: Optional[str] = "v2"
+    models: Optional[List[str]] = None
+    threshold: float = 0.5
+
+@app.get("/")
+def read_root():
+    return {"status": "online", "engine": "TextScan Multi-LLM RoBERTa & Stylometric Engine"}
+
+def run_model_inference(m_key: str, text: str, threshold: float) -> dict:
+    if m_key == "v1":
+        res = engine.predict("v1", text, threshold)
+        res["model"] = "RoBERTa v1 — ChatGPT only"
+        res["model_key"] = "v1"
+        res["threshold_pct"] = threshold * 100
+        return res
+    elif m_key == "v2":
+        res = engine.predict("v2", text, threshold)
+        res["model"] = "RoBERTa v2 — 5 AI models"
+        res["model_key"] = "v2"
+        res["threshold_pct"] = threshold * 100
+        return res
+    elif m_key in ["rf", "stylometric", "statistical"]:
+        res = stylometric_engine.predict(text, threshold)
+        res["model"] = "Stylometric Random Forest"
+        res["model_key"] = "rf"
+        res["threshold_pct"] = threshold * 100
+        return res
+    else:
+        res = engine.predict("v2", text, threshold)
+        res["model"] = "RoBERTa v2 — 5 AI models"
+        res["model_key"] = "v2"
+        res["threshold_pct"] = threshold * 100
+        return res
+
+@app.post("/api/detect")
+def detect(req: DetectRequest):
+    if not req.text.strip():
+        raise HTTPException(status_code=400, detail="Text cannot be empty.")
+        
+    try:
+        ling_stats = compute_text_linguistics(req.text)
+        
+        # Determine target models list
+        if req.models and len(req.models) > 0:
+            target_models = req.models
+        elif req.model == "compare":
+            target_models = ["v1", "v2"]
+        elif req.model:
+            target_models = [req.model]
+        else:
+            target_models = ["v2"]
+            
+        results = [run_model_inference(m, req.text, req.threshold) for m in target_models]
+        mode = "single" if len(results) == 1 else "compare"
+        
+        return {
+            "results": results,
+            "mode": mode,
+            "linguistics": ling_stats
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/parse-files")
+async def parse_files(files: List[UploadFile] = File(...)):
+    parsed_files = []
+    for file in files:
+        fname = file.filename
+        content = await file.read()
+        extracted_text = ""
+        is_csv = False
+        csv_rows = []
+        csv_cols = []
+
+        try:
+            if fname.lower().endswith(".txt"):
+                extracted_text = content.decode("utf-8", errors="replace").strip()
+            elif fname.lower().endswith(".docx"):
+                import docx
+                doc = docx.Document(io.BytesIO(content))
+                extracted_text = "\n".join(para.text for para in doc.paragraphs if para.text.strip()).strip()
+            elif fname.lower().endswith(".pdf"):
+                import pypdf
+                reader = pypdf.PdfReader(io.BytesIO(content))
+                extracted_text = "\n".join(page.extract_text() for page in reader.pages if page.extract_text()).strip()
+            elif fname.lower().endswith(".csv"):
+                is_csv = True
+                csv_str = content.decode("utf-8", errors="replace")
+                csv_reader = csv.reader(io.StringIO(csv_str))
+                rows = list(csv_reader)
+                if rows:
+                    csv_cols = rows[0]
+                    csv_rows = rows[1:]
+                    # default extract first text col
+                    default_col_idx = 0
+                    for ci, c in enumerate(csv_cols):
+                        if "text" in c.lower() or "content" in c.lower() or "body" in c.lower():
+                            default_col_idx = ci
+                            break
+                    parts = [f"Row {ri+1}: {r[default_col_idx].strip()}" for ri, r in enumerate(csv_rows) if len(r) > default_col_idx and r[default_col_idx].strip()]
+                    extracted_text = "\n\n".join(parts)
+            
+            parsed_files.append({
+                "filename": fname,
+                "text": extracted_text,
+                "char_count": len(extracted_text),
+                "is_csv": is_csv,
+                "csv_cols": csv_cols
+            })
+        except Exception as e:
+            parsed_files.append({
+                "filename": fname,
+                "error": str(e),
+                "text": ""
+            })
+
+    return {"files": parsed_files}
+
+@app.post("/api/batch-detect")
+def batch_detect(req: BatchDetectRequest):
+    if not req.items:
+        raise HTTPException(status_code=400, detail="No items provided.")
+        
+    try:
+        results = []
+        target_models = req.models if (req.models and len(req.models) > 0) else ([req.model] if req.model != "compare" else ["v1", "v2"])
+        
+        for item in req.items:
+            fname = item.get("filename", "Document")
+            text = item.get("text", "")
+            if not text.strip():
+                continue
+            
+            for m_key in target_models:
+                res = run_model_inference(m_key, text, req.threshold)
+                suffix = f" [{m_key.upper()}]" if len(target_models) > 1 else ""
+                res["source_filename"] = f"{fname}{suffix}"
+                results.append(res)
+
+        return {"results": results}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+class PDFRequest(BaseModel):
+    result: dict
+    filename: Optional[str] = "Manual_Text_Input"
+
+@app.post("/api/generate-pdf")
+async def download_pdf(req: PDFRequest):
+    try:
+        pdf_bytes = generate_pdf_report(req.result)
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f"attachment; filename=TextScan_Report_{req.filename}.pdf"}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+class DeepSeekRequest(BaseModel):
+    prompt: str
+    api_key: Optional[str] = None
+    system_prompt: Optional[str] = None
+
+@app.post("/api/generate-deepseek")
+async def generate_deepseek(req: DeepSeekRequest):
+    if not req.prompt.strip():
+        raise HTTPException(status_code=400, detail="Prompt cannot be empty.")
+    try:
+        content = generate_deepseek_text(
+            prompt=req.prompt,
+            api_key=req.api_key,
+            system_prompt=req.system_prompt
+        )
+        return {"content": content, "model": "deepseek/deepseek-v4-pro-free"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+if __name__ == "__main__":
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

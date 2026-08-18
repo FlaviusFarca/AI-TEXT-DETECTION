@@ -1,0 +1,128 @@
+"use client";
+
+import React, { createContext, useContext, useState, useCallback } from "react";
+import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+
+// ── Types ──────────────────────────────────────────────────────────────────────
+
+export type ToastType = "success" | "error" | "info";
+
+interface Toast {
+  id: number;
+  message: string;
+  type: ToastType;
+}
+
+interface ToastContextValue {
+  addToast: (message: string, type?: ToastType) => void;
+}
+
+// ── Context ───────────────────────────────────────────────────────────────────
+
+const ToastContext = createContext<ToastContextValue | null>(null);
+
+// ── Hook ──────────────────────────────────────────────────────────────────────
+
+export function useToast(): ToastContextValue {
+  const ctx = useContext(ToastContext);
+  if (!ctx) throw new Error("useToast must be used inside <ToastProvider>");
+  return ctx;
+}
+
+// ── Single Toast Item ─────────────────────────────────────────────────────────
+
+const ICONS = {
+  success: CheckCircle2,
+  error: AlertCircle,
+  info: Info,
+} as const;
+
+const STYLES = {
+  success: {
+    container: "bg-white border border-emerald-200 shadow-lg shadow-emerald-500/10",
+    icon: "text-emerald-500",
+    bar: "bg-emerald-400",
+  },
+  error: {
+    container: "bg-white border border-red-200 shadow-lg shadow-red-500/10",
+    icon: "text-red-500",
+    bar: "bg-red-400",
+  },
+  info: {
+    container: "bg-white border border-[#C8D6EB] shadow-lg shadow-[#3B49DF]/10",
+    icon: "text-[#3B49DF]",
+    bar: "bg-[#3B49DF]",
+  },
+} as const;
+
+function ToastItem({
+  toast,
+  onRemove,
+}: {
+  toast: Toast;
+  onRemove: (id: number) => void;
+}) {
+  const Icon = ICONS[toast.type];
+  const styles = STYLES[toast.type];
+
+  return (
+    <div
+      className={`relative flex items-start gap-3 px-4 py-3 rounded-xl min-w-[280px] max-w-[360px] overflow-hidden
+        animate-in slide-in-from-right-4 fade-in duration-300 ${styles.container}`}
+    >
+      {/* Color bar */}
+      <div className={`absolute left-0 top-0 bottom-0 w-1 ${styles.bar} rounded-l-xl`} />
+
+      {/* Icon */}
+      <Icon size={16} className={`mt-0.5 shrink-0 ${styles.icon}`} />
+
+      {/* Message */}
+      <p className="text-[13px] font-medium text-[#0B1E3B] leading-snug flex-1 pr-1">
+        {toast.message}
+      </p>
+
+      {/* Close */}
+      <button
+        onClick={() => onRemove(toast.id)}
+        className="shrink-0 text-[#9AA7C0] hover:text-[#52637D] transition-colors cursor-pointer mt-0.5"
+      >
+        <X size={14} />
+      </button>
+    </div>
+  );
+}
+
+// ── Provider + Container ──────────────────────────────────────────────────────
+
+let nextId = 1;
+
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+
+  const addToast = useCallback((message: string, type: ToastType = "info") => {
+    const id = nextId++;
+    setToasts((prev) => [...prev, { id, message, type }]);
+
+    // Auto-remove after 4.5s
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4500);
+  }, []);
+
+  const removeToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  return (
+    <ToastContext.Provider value={{ addToast }}>
+      {children}
+
+      {/* Toast Container — fixed bottom-right */}
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2 items-end">
+        {toasts.map((toast) => (
+          <ToastItem key={toast.id} toast={toast} onRemove={removeToast} />
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}

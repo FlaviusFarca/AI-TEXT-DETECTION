@@ -1,0 +1,165 @@
+import os
+
+MAX_TOKENS = 128
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+HF_MODEL_V1 = "FlaviusA/roberta-v1-ai-detector"
+HF_MODEL_V2 = "FlaviusA/roberta-v2-ai-detector"
+
+def resolve_model_dir(folder_name, hf_fallback):
+    same_dir = os.path.join(BASE_DIR, folder_name)
+    parent_dir = os.path.join(BASE_DIR, "..", folder_name)
+    if os.path.exists(os.path.join(same_dir, "config.json")):
+        return same_dir
+    elif os.path.exists(os.path.join(parent_dir, "config.json")):
+        return parent_dir
+    return hf_fallback
+
+MODEL_V1_DIR = resolve_model_dir("roberta2", HF_MODEL_V1)
+MODEL_V2_DIR = resolve_model_dir("roberta3", HF_MODEL_V2)
+
+class ModelEngine:
+    def __init__(self):
+        self.device = None
+        self.tokenizer = None
+        self.model_v1 = None
+        self.model_v2 = None
+
+    def load(self):
+        import torch
+        from transformers import RobertaTokenizer, RobertaForSequenceClassification
+        
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        print(f"Loading models on {self.device}...")
+        self.tokenizer = RobertaTokenizer.from_pretrained(os.path.normpath(MODEL_V1_DIR))
+        
+        self.model_v1 = RobertaForSequenceClassification.from_pretrained(os.path.normpath(MODEL_V1_DIR))
+        self.model_v1.to(self.device)
+        self.model_v1.eval()
+
+        self.model_v2 = RobertaForSequenceClassification.from_pretrained(os.path.normpath(MODEL_V2_DIR))
+        self.model_v2.to(self.device)
+        self.model_v2.eval()
+        print("Models loaded successfully.")
+
+    def is_technical_data(self, text: str) -> bool:
+        if not text.strip(): return True
+        chars = [c for c in text if c.strip()]
+        if not chars: return True
+        
+        digits = sum(c.isdigit() for c in chars)
+        alphas = sum(c.isalpha() for c in chars)
+        
+        digit_ratio = digits / len(chars)
+        alpha_ratio = alphas / len(chars)
+        
+        if digit_ratio > 0.10:
+            return True
+        if alpha_ratio < 0.60:
+            return True
+        return False
+
+    def predict(self, model_key: str, text: str, threshold: float = 0.5):
+        import torch
+
+        if self.tokenizer is None or self.model_v1 is None or self.model_v2 is None:
+            self.load()
+
+        model = self.model_v1 if model_key == "v1" else self.model_v2
+        
+        tokens = self.tokenizer.encode(text, add_special_tokens=False)
+        if not tokens:
+            return self._empty_result()
+
+        chunk_size = MAX_TOKENS - 2
+        chunks = [tokens[i : i + chunk_size] for i in range(0, len(tokens), chunk_size)]
+        if len(chunks) > 1 and len(chunks[-1]) < 80:
+            last_chunk = chunks.pop()
+            chunks[-1].extend(last_chunk)
+
+        human_probs = []
+        ai_probs = []
+        chunk_details = []
+
+        valid_inputs = []
+        valid_texts = []
+        chunk_order_map = []
+
+        for i, chunk in enumerate(chunks):
+            chunk_text = self.tokenizer.decode(chunk, skip_special_tokens=True)
+            if self.is_technical_data(chunk_text):
+                chunk_details.append({"text": chunk_text, "ai_prob": 0.0, "is_data": True, "idx": i})
+                continue
+
+            input_ids = [self.tokenizer.cls_token_id] + chunk + [self.tokenizer.sep_token_id]
+            attention_mask = [1] * len(input_ids)
+            valid_inputs.append({"input_ids": input_ids, "attention_mask": attention_mask})
+            valid_texts.append(chunk_text)
+            chunk_order_map.append(i)
+
+        BATCH_SIZE = 16
+        for i in range(0, len(valid_inputs), BATCH_SIZE):
+            batch = valid_inputs[i:i + BATCH_SIZE]
+            max_batch_len = max(len(item["input_ids"]) for item in batch)
+            
+            batch_input_ids = []
+            batch_attention_mask = []
+            for item in batch:
+                pad_len = max_batch_len - len(item["input_ids"])
+                batch_input_ids.append(item["input_ids"] + [self.tokenizer.pad_token_id] * pad_len)
+                batch_attention_mask.append(item["attention_mask"] + [0] * pad_len)
+            
+            b_input_ids = torch.tensor(batch_input_ids).to(self.device)
+            b_att_mask = torch.tensor(batch_attention_mask).to(self.device)
+
+            with torch.no_grad():
+                logits = model(input_ids=b_input_ids, attention_mask=b_att_mask).logits
+                probs = torch.softmax(logits, dim=-1).cpu().tolist()
+                
+                for j, prob in enumerate(probs):
+                    human_probs.append(prob[0])
+                    ai_probs.append(prob[1])
+                    chunk_details.append({
+                        "text": valid_texts[i + j], 
+                        "ai_prob": prob[1] * 100, 
+                        "is_data": False, 
+                        "idx": chunk_order_map[i + j]
+                    })
+
+        chunk_details.sort(key=lambda x: x["idx"])
+        for c in chunk_details:
+            del c["idx"]
+
+        avg_human = sum(human_probs) / len(human_probs) if human_probs else 0.5
+        avg_ai = sum(ai_probs) / len(ai_probs) if ai_probs else 0.5
+
+        threshold_pct = threshold * 100
+        high_ai_segments = [c for c in chunk_details if c["ai_prob"] >= threshold_pct]
+        high_ai_segments.sort(key=lambda x: x["ai_prob"], reverse=True)
+
+        ai_percentage = (len(high_ai_segments) / len(chunks)) * 100 if chunks else 0.0
+
+        return {
+            "prob_human": float(avg_human) * 100,
+            "prob_ai": float(avg_ai) * 100,
+            "num_chunks": len(chunks),
+            "high_ai_segments": high_ai_segments,
+            "all_segments": chunk_details,
+            "ai_percentage": ai_percentage,
+            "label": "AI-Generated" if avg_ai > 0.5 else "Human-Written",
+            "model_key": model_key
+        }
+
+    def _empty_result(self):
+        return {
+            "prob_human": 50.0,
+            "prob_ai": 50.0,
+            "num_chunks": 0,
+            "high_ai_segments": [],
+            "all_segments": [],
+            "ai_percentage": 0.0,
+            "label": "Unknown",
+            "model_key": ""
+        }
+
+engine = ModelEngine()

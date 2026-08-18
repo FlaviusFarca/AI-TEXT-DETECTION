@@ -1,0 +1,22 @@
+{
+  "Sonnet 5 (Low)": {
+    "next_q_index": 11,
+    "status": "active"
+  },
+  "GPT-5.5 (Instant)": {
+    "next_q_index": 11,
+    "status": "active"
+  },
+  "Gemini 3.6 (Flash)": {
+    "next_q_index": 11,
+    "status": "active"
+  },
+  "DeepSeek-V3 (Instant)": {
+    "next_q_index": 11,
+    "status": "active"
+  },
+  "Grok 4.5 (Fast)": {
+    "next_q_index": 11,
+    "status": "active"
+  }
+}

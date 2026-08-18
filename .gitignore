@@ -1,20 +1,36 @@
-# Byte-compiled / optimized / DLL files
+# Python & Virtual environments
 __pycache__/
 *.py[cod]
 *$py.class
-
-# Virtual environments
 venv/
 env/
 .env
+.env.*
+*.log
 
-# Streamlit
-.streamlit/
+# Node & Next.js
+node_modules/
+frontend/node_modules/
+.next/
+frontend/.next/
+out/
+build/
+dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
-# OS generated files
+# Large dataset files & archives
+*.csv
+*.parquet
+*.zip
+*.tar.gz
+*.pptx
+
+# OS & IDE
 .DS_Store
 Thumbs.db
-
-# Other
+.vscode/
+.idea/
 .gemini/
-*.log
+.streamlit/
