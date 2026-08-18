@@ -145,7 +145,7 @@ export function TextEditorPanel({
           { label: "Chars", value: charsCount || "—" },
           {
             label: "Read Time",
-            value: text.trim() ? ~ min : "—",
+            value: text.trim() ? `~${readTime} min` : "—",
           },
         ].map(({ label, value }) => (
           <div key={label} className="flex-1 text-center py-0.5 px-1">
