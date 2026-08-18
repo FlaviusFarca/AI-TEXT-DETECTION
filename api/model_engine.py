@@ -79,22 +79,32 @@ class ModelEngine:
 
         human_probs = []
         ai_probs = []
+        chunk_weights = []
         chunk_details = []
 
         valid_inputs = []
         valid_texts = []
+        valid_weights = []
         chunk_order_map = []
 
         for i, chunk in enumerate(chunks):
             chunk_text = self.tokenizer.decode(chunk, skip_special_tokens=True)
+            token_count = len(chunk)
             if self.is_technical_data(chunk_text):
-                chunk_details.append({"text": chunk_text, "ai_prob": 0.0, "is_data": True, "idx": i})
+                chunk_details.append({
+                    "text": chunk_text,
+                    "ai_prob": 0.0,
+                    "is_data": True,
+                    "idx": i,
+                    "num_tokens": token_count
+                })
                 continue
 
             input_ids = [self.tokenizer.cls_token_id] + chunk + [self.tokenizer.sep_token_id]
             attention_mask = [1] * len(input_ids)
             valid_inputs.append({"input_ids": input_ids, "attention_mask": attention_mask})
             valid_texts.append(chunk_text)
+            valid_weights.append(token_count)
             chunk_order_map.append(i)
 
         BATCH_SIZE = 16
@@ -117,36 +127,47 @@ class ModelEngine:
                 probs = torch.softmax(logits, dim=-1).cpu().tolist()
                 
                 for j, prob in enumerate(probs):
+                    w = valid_weights[i + j]
                     human_probs.append(prob[0])
                     ai_probs.append(prob[1])
+                    chunk_weights.append(w)
                     chunk_details.append({
                         "text": valid_texts[i + j], 
-                        "ai_prob": prob[1] * 100, 
+                        "ai_prob": prob[1] * 100.0, 
                         "is_data": False, 
-                        "idx": chunk_order_map[i + j]
+                        "idx": chunk_order_map[i + j],
+                        "num_tokens": w
                     })
 
         chunk_details.sort(key=lambda x: x["idx"])
         for c in chunk_details:
             del c["idx"]
 
-        avg_human = sum(human_probs) / len(human_probs) if human_probs else 0.5
-        avg_ai = sum(ai_probs) / len(ai_probs) if ai_probs else 0.5
+        # Token-length weighted probability aggregation
+        total_weight = sum(chunk_weights)
+        if total_weight > 0:
+            weighted_human = sum(p * w for p, w in zip(human_probs, chunk_weights)) / total_weight
+            weighted_ai = sum(p * w for p, w in zip(ai_probs, chunk_weights)) / total_weight
+        else:
+            weighted_human = 0.5
+            weighted_ai = 0.5
 
-        threshold_pct = threshold * 100
-        high_ai_segments = [c for c in chunk_details if c["ai_prob"] >= threshold_pct]
+        threshold_pct = threshold * 100.0
+        high_ai_segments = [c for c in chunk_details if not c.get("is_data") and c["ai_prob"] >= threshold_pct]
         high_ai_segments.sort(key=lambda x: x["ai_prob"], reverse=True)
 
-        ai_percentage = (len(high_ai_segments) / len(chunks)) * 100 if chunks else 0.0
+        # Token-length weighted AI percentage calculation
+        high_ai_tokens = sum(c.get("num_tokens", 0) for c in high_ai_segments)
+        ai_percentage = (high_ai_tokens / total_weight) * 100.0 if total_weight > 0 else 0.0
 
         return {
-            "prob_human": float(avg_human) * 100,
-            "prob_ai": float(avg_ai) * 100,
+            "prob_human": float(weighted_human) * 100.0,
+            "prob_ai": float(weighted_ai) * 100.0,
             "num_chunks": len(chunks),
             "high_ai_segments": high_ai_segments,
             "all_segments": chunk_details,
-            "ai_percentage": ai_percentage,
-            "label": "AI-Generated" if avg_ai > 0.5 else "Human-Written",
+            "ai_percentage": round(ai_percentage, 1),
+            "label": "AI-Generated" if weighted_ai > 0.5 else "Human-Written",
             "model_key": model_key
         }
 

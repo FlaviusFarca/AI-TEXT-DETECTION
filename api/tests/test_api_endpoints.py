@@ -1,0 +1,96 @@
+﻿import pytest
+from fastapi.testclient import TestClient
+from main import app
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as c:
+        yield c
+
+def test_root_endpoint(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "online"
+    assert "engine" in data
+
+def test_detect_single_model(client):
+    payload = {
+        "text": "Machine learning is an integral subfield of computer science focusing on data-driven statistical algorithms.",
+        "models": ["v2"],
+        "threshold": 0.5
+    }
+    response = client.post("/api/detect", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["mode"] == "single"
+    assert len(data["results"]) == 1
+    res = data["results"][0]
+    assert res["model_key"] == "v2"
+    assert "prob_ai" in res
+    assert "prob_human" in res
+    assert "all_segments" in res
+    assert "linguistics" in data
+    assert data["linguistics"] is not None
+    assert "wps" in data["linguistics"]
+
+def test_detect_multi_model_comparison(client):
+    payload = {
+        "text": "The rapid expansion of artificial intelligence prompts extensive academic inquiry into algorithmic safety and explainability.",
+        "models": ["v2", "v1", "rf"],
+        "threshold": 0.6
+    }
+    response = client.post("/api/detect", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["mode"] == "compare"
+    assert len(data["results"]) == 3
+    model_keys = [r["model_key"] for r in data["results"]]
+    assert "v2" in model_keys
+    assert "v1" in model_keys
+    assert "rf" in model_keys
+
+def test_detect_empty_text_error(client):
+    payload = {
+        "text": "   ",
+        "models": ["v2"],
+        "threshold": 0.5
+    }
+    response = client.post("/api/detect", json=payload)
+    assert response.status_code == 400
+
+def test_generate_pdf_report(client):
+    payload = {
+        "result": {
+            "model_key": "v2",
+            "model": "RoBERTa v2 - 5 AI models",
+            "label": "AI-Generated",
+            "prob_ai": 96.5,
+            "prob_human": 3.5,
+            "num_chunks": 2,
+            "ai_percentage": 50.0,
+            "high_ai_segments": [
+                {"text": "Sample AI fragment.", "ai_prob": 96.5, "is_data": False}
+            ],
+            "all_segments": [
+                {"text": "Sample AI fragment.", "ai_prob": 96.5, "is_data": False},
+                {"text": "Sample Human fragment.", "ai_prob": 12.0, "is_data": False}
+            ]
+        },
+        "filename": "TestReport"
+    }
+    response = client.post("/api/generate-pdf", json=payload)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    assert len(response.content) > 100
+
+def test_parse_files_txt(client):
+    file_content = b"This is an empirical evaluation of document classification algorithms in academic research."
+    files = {"files": ("sample_test.txt", file_content, "text/plain")}
+    response = client.post("/api/parse-files", files=files)
+    assert response.status_code == 200
+    data = response.json()
+    assert "files" in data
+    assert len(data["files"]) == 1
+    assert data["files"][0]["filename"] == "sample_test.txt"
+    assert data["files"][0]["char_count"] > 0
