@@ -18,10 +18,18 @@ export interface DetectionResult {
 }
 
 export interface LinguisticsData {
-  wps: number;
-  ari: number;
-  ttr: number;
-  formal_pct: number;
+  wps?: number;
+  ari?: number;
+  ttr?: number;
+  formal_pct?: number;
+  flesch?: number;
+  avg_word_len?: number;
+  sentiment?: string;
+  num_words?: number;
+  words_per_sentence?: number;
+  ari_score?: number;
+  type_token_ratio?: number;
+  formal_suffixes_pct?: number;
 }
 
 export interface DetectionResponse {

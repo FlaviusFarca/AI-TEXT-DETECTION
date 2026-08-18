@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import type { DetectionResponse } from "../../types";
 
 interface LinguisticsPanelProps {
@@ -7,6 +7,11 @@ interface LinguisticsPanelProps {
 
 export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
   if (!linguistics) return null;
+
+  const wps = linguistics.wps ?? linguistics.words_per_sentence;
+  const ari = linguistics.ari ?? linguistics.ari_score;
+  const ttr = linguistics.ttr ?? linguistics.type_token_ratio;
+  const formalPct = linguistics.formal_pct ?? linguistics.formal_suffixes_pct;
 
   return (
     <div className="space-y-4">
@@ -25,7 +30,7 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
           <div className="flex justify-between items-center text-xs font-semibold text-[#52637D]">
             <span>Sentence Length</span>
             <span className="font-mono text-sm font-bold text-[#0B1E3B]">
-              {linguistics.words_per_sentence?.toFixed(1) || "—"} w/s
+              {wps !== undefined ? `${wps.toFixed(1)} w/s` : "—"}
             </span>
           </div>
           <p className="text-[11px] text-[#52637D] leading-relaxed">
@@ -42,7 +47,7 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
           <div className="flex justify-between items-center text-xs font-semibold text-[#52637D]">
             <span>Readability (ARI)</span>
             <span className="font-mono text-sm font-bold text-[#0B1E3B]">
-              {linguistics.ari_score?.toFixed(1) || "—"}
+              {ari !== undefined ? ari.toFixed(1) : "—"}
             </span>
           </div>
           <p className="text-[11px] text-[#52637D] leading-relaxed">
@@ -50,7 +55,7 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
           </p>
           <div className="flex justify-between text-[10.5px] font-mono text-[#64748B] pt-1 border-t border-[#EEF2F6]">
             <span>Target: College</span>
-            <span>Grade {Math.round(linguistics.ari_score || 12)}</span>
+            <span>Grade {ari !== undefined ? Math.round(ari) : 12}</span>
           </div>
         </div>
 
@@ -59,7 +64,7 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
           <div className="flex justify-between items-center text-xs font-semibold text-[#52637D]">
             <span>Lexical Diversity</span>
             <span className="font-mono text-sm font-bold text-[#0B1E3B]">
-              {linguistics.type_token_ratio?.toFixed(2) || "—"} TTR
+              {ttr !== undefined ? `${ttr.toFixed(2)} TTR` : "—"}
             </span>
           </div>
           <p className="text-[11px] text-[#52637D] leading-relaxed">
@@ -76,7 +81,7 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
           <div className="flex justify-between items-center text-xs font-semibold text-[#52637D]">
             <span>Formal Suffixes</span>
             <span className="font-mono text-sm font-bold text-[#0B1E3B]">
-              {linguistics.formal_suffixes_pct?.toFixed(1) || "—"}%
+              {formalPct !== undefined ? `${formalPct.toFixed(1)}%` : "—"}
             </span>
           </div>
           <p className="text-[11px] text-[#52637D] leading-relaxed">
