@@ -1,0 +1,102 @@
+import React from "react";
+import { Download } from "lucide-react";
+import type { DetectionResult } from "../../types";
+
+interface SingleResultCardProps {
+  result: DetectionResult;
+  threshold: number;
+  onDownloadPDF?: () => void;
+}
+
+export function SingleResultCard({
+  result,
+  threshold,
+  onDownloadPDF,
+}: SingleResultCardProps) {
+  const probAi = result.prob_ai || 0;
+  const probHuman = result.prob_human || 0;
+  const isAi = probAi >= threshold;
+  const numChunks = result.num_chunks || 1;
+  const flagged = result.high_ai_segments?.length || 0;
+
+  // Confidence determined by AI probability level
+  let confidence = "Low Confidence";
+  if (probAi >= 70) {
+    confidence = "High Confidence";
+  } else if (probAi >= 35) {
+    confidence = "Moderate Confidence";
+  } else {
+    confidence = "Low Confidence";
+  }
+
+  const modelKey = result.model_key ? result.model_key.toUpperCase() : "V2";
+
+  return (
+    <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 shadow-xs flex flex-col gap-5">
+      {/* Top: Model key + status chip */}
+      <div className="flex justify-between items-center">
+        <div className="flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 inline-block" />
+          <span className="text-[10px] font-mono font-bold text-indigo-600 uppercase tracking-widest">
+            {result.label || `RoBERTa ${modelKey}`}
+          </span>
+        </div>
+        <span
+          className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${
+            isAi
+              ? "bg-red-50 text-red-800 border-red-200"
+              : "bg-emerald-50 text-emerald-800 border-emerald-200"
+          }`}
+        >
+          {isAi ? "AI-Generated" : "Human-Written"}
+        </span>
+      </div>
+
+      {/* Primary metric — Large neutral number centered */}
+      <div className="text-center py-2">
+        <div className="font-display text-6xl font-black text-[#0F172A] tracking-tight leading-none tabular-nums">
+          {probAi.toFixed(1)}<span className="text-3xl font-bold text-slate-400">%</span>
+        </div>
+        <div className="text-xs text-slate-500 font-medium mt-2 leading-tight">
+          Probability of AI Origin &nbsp;·&nbsp; <span className="text-slate-400 font-semibold">{confidence}</span>
+        </div>
+      </div>
+
+      {/* Progress bar with mono labels */}
+      <div className="space-y-2">
+        <div className="relative h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
+          <div
+            className={`absolute left-0 top-0 h-full rounded-full transition-all duration-700 ease-out ${
+              isAi ? "bg-red-400" : "bg-emerald-400"
+            }`}
+            style={{ width: `${Math.max(0, Math.min(100, probAi))}%` }}
+          />
+        </div>
+        <div className="flex justify-between items-center text-xs font-mono text-slate-400">
+          <span>AI <span className="text-slate-700 font-semibold">{probAi.toFixed(1)}%</span></span>
+          <span>Human <span className="text-slate-700 font-semibold">{probHuman.toFixed(1)}%</span></span>
+        </div>
+      </div>
+
+      {/* Fragment overview note */}
+      <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-[11.5px] text-slate-600 leading-relaxed flex items-center justify-between">
+        <span>
+          Analyzed across <strong>{numChunks}</strong> fragment{numChunks > 1 ? "s" : ""}.
+          {flagged > 0 ? ` ${flagged} flagged \u2265 ${threshold}% threshold.` : " No fragments exceeded threshold."}
+        </span>
+      </div>
+
+      {/* Download PDF */}
+      {onDownloadPDF && (
+        <div className="pt-2 border-t border-[#E2E8F5]">
+          <button
+            onClick={onDownloadPDF}
+            className="w-full bg-white hover:bg-[#EEF2FF] border border-[#C8D6EB] hover:border-[#3B49DF] text-[#0B1E3B] hover:text-[#3B49DF] text-xs font-semibold py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
+          >
+            <Download size={14} /> Download Signed PDF Report
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

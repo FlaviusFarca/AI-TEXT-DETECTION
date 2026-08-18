@@ -1,0 +1,87 @@
+import React from "react";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+  ResponsiveContainer,
+} from "recharts";
+import type { DetectionResult } from "../../types";
+
+interface EvolutionChartProps {
+  activeDisplayResult: DetectionResult | null;
+  threshold: number;
+}
+
+export function EvolutionChart({ activeDisplayResult, threshold }: EvolutionChartProps) {
+  if (
+    !activeDisplayResult ||
+    !activeDisplayResult.all_segments ||
+    activeDisplayResult.all_segments.length <= 1
+  ) {
+    return null;
+  }
+
+  const chartData = activeDisplayResult.all_segments
+    .filter((s: any) => !s.is_data)
+    .map((s: any, idx: number) => ({
+      name: Frag ,
+      ai_prob: Math.round(s.ai_prob * 10) / 10,
+    }));
+
+  if (chartData.length <= 1) return null;
+
+  return (
+    <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 shadow-xs space-y-4">
+      <div className="flex justify-between items-center flex-wrap gap-2">
+        <div>
+          <div className="font-display text-sm font-bold text-[#0B1E3B]">
+            Fragment-Level AI Probability Progression
+          </div>
+          <p className="text-xs text-[#52637D] mt-0.5">
+            Sequential chunk scores across the document. Spikes indicate localized AI generation.
+          </p>
+        </div>
+        <div className="flex items-center gap-4 text-xs font-medium text-[#52637D]">
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-0.5 bg-[#3B49DF] inline-block rounded" />
+            AI Probability
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-0.5 bg-red-400 inline-block border-t-2 border-dashed border-red-400" />
+            Threshold ({threshold}%)
+          </span>
+        </div>
+      </div>
+      <div className="h-44 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={chartData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#EEF2F6" />
+            <XAxis dataKey="name" stroke="#9AA7C0" fontSize={10} tickLine={false} />
+            <YAxis domain={[0, 100]} stroke="#9AA7C0" fontSize={10} tickLine={false} unit="%" />
+            <RechartsTooltip
+              formatter={(val: number) => [`${val.toFixed(1)}%`, "AI Probability"]}
+              contentStyle={{
+                backgroundColor: "#FFFFFF",
+                border: "1px solid #C8D6EB",
+                borderRadius: "10px",
+                fontSize: "12px",
+                boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+              }}
+            />
+            <Line
+              type="monotone"
+              dataKey="ai_prob"
+              stroke="#3B49DF"
+              strokeWidth={2.5}
+              dot={{ r: 3, fill: "#3B49DF", strokeWidth: 0 }}
+              activeDot={{ r: 5, fill: "#3B49DF" }}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}

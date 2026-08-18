@@ -1,0 +1,276 @@
+import React, { useRef, useState } from "react";
+import { UploadCloud, Cpu, Download, X, Loader2, Trash2 } from "lucide-react";
+import type { LoadedFile, BatchResult, DetectionResult } from "../../types";
+
+interface FileUploadTabProps {
+  loadedFiles: LoadedFile[];
+  selectedFileIndices: number[];
+  setSelectedFileIndices: (indices: number[]) => void;
+  batchThreshold: number;
+  setBatchThreshold: (t: number) => void;
+  batchLoading: boolean;
+  batchProgress: number;
+  batchResults: BatchResult[];
+  onFileUpload: (files: FileList | null) => void;
+  onRemoveFile: (idx: number) => void;
+  onBatchDetect: () => void;
+  onClearBatch: () => void;
+  onExportTXT: () => void;
+  onExportCSV: () => void;
+  onDownloadPDF: (resItem: DetectionResult | BatchResult, filename?: string) => void;
+}
+
+export function FileUploadTab({
+  loadedFiles,
+  selectedFileIndices,
+  setSelectedFileIndices,
+  batchThreshold,
+  setBatchThreshold,
+  batchLoading,
+  batchProgress,
+  batchResults,
+  onFileUpload,
+  onRemoveFile,
+  onBatchDetect,
+  onClearBatch,
+  onExportTXT,
+  onExportCSV,
+  onDownloadPDF,
+}: FileUploadTabProps) {
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <div
+      role="tabpanel"
+      id="panel-file"
+      aria-labelledby="tab-file"
+      className="max-w-4xl mx-auto space-y-6"
+    >
+      {/* DROPZONE */}
+      <div
+        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          onFileUpload(e.dataTransfer.files);
+        }}
+        className={`border-2 border-dashed rounded-2xl p-10 text-center transition-all cursor-pointer ${
+          isDragging
+            ? "border-[#3B49DF] bg-[#EEF2FF]/60 scale-[1.005]"
+            : "border-[#C8D6EB] bg-white hover:border-[#3B49DF] hover:bg-[#F8FAFC]"
+        }`}
+        onClick={() => fileInputRef.current?.click()}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept=".csv,.pdf,.docx,.txt"
+          className="hidden"
+          onChange={(e) => onFileUpload(e.target.files)}
+        />
+        <UploadCloud size={48} className="mx-auto text-[#3B49DF] mb-3 stroke-[1.5]" />
+        <h3 className="font-display text-base font-bold text-[#0B1E3B]">Drag &amp; Drop files here</h3>
+        <p className="text-xs text-[#52637D] mt-1">Supports .CSV, .PDF, .DOCX, and .TXT</p>
+        <button
+          type="button"
+          className="mt-4 bg-white border border-[#C8D6EB] px-4 py-2 rounded-xl text-xs font-semibold text-[#0B1E3B] hover:border-[#3B49DF] hover:bg-[#EEF2FF] hover:text-[#3B49DF] transition-all shadow-2xs cursor-pointer"
+        >
+          Browse Files
+        </button>
+      </div>
+
+      {/* EMPTY STATE HINT (when no files loaded) */}
+      {loadedFiles.length === 0 && (
+        <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 shadow-xs space-y-4">
+          <div className="text-[11px] font-bold text-[#52637D] uppercase tracking-wider">
+            How batch analysis works
+          </div>
+          <div className="space-y-3">
+            {[
+              { icon: <UploadCloud size={15} className="text-[#3B49DF]" />, text: "Upload one or multiple documents at once. Each file is analyzed independently." },
+              { icon: <Cpu size={15} className="text-[#3B49DF]" />, text: "Analysis runs sequentially per file, showing real-time progress for each document." },
+              { icon: <Download size={15} className="text-[#3B49DF]" />, text: "Export all results as a single TXT or CSV report, or download individual signed PDF reports." },
+            ].map(({ icon, text }, i) => (
+              <div key={i} className="flex items-start gap-3 text-xs text-[#52637D] leading-relaxed">
+                <div className="w-7 h-7 rounded-lg bg-[#EEF2FF] flex items-center justify-center shrink-0">{icon}</div>
+                <span className="mt-1">{text}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* LOADED FILES LIST */}
+      {loadedFiles.length > 0 && (
+        <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-[#E2E8F5] pb-3">
+            <div className="text-xs font-semibold text-[#52637D]">
+              {loadedFiles.length} file(s) loaded — select which to analyze:
+            </div>
+            <label className="flex items-center gap-2 text-xs font-medium text-[#0B1E3B] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={selectedFileIndices.length === loadedFiles.length}
+                onChange={(e) => {
+                  if (e.target.checked) setSelectedFileIndices(loadedFiles.map((_, i) => i));
+                  else setSelectedFileIndices([]);
+                }}
+                className="rounded accent-[#3B49DF]"
+              />
+              Select / Deselect all
+            </label>
+          </div>
+
+          <div className="space-y-2 max-h-60 overflow-y-auto">
+            {loadedFiles.map((f, idx) => {
+              const isChecked = selectedFileIndices.includes(idx);
+              return (
+                <div
+                  key={idx}
+                  className="flex items-center gap-3 p-2.5 bg-[#F8FAFC] border border-[#E2E8F5] rounded-xl text-xs"
+                >
+                  <input
+                    type="checkbox"
+                    checked={isChecked}
+                    onChange={(e) => {
+                      if (e.target.checked) setSelectedFileIndices([...selectedFileIndices, idx]);
+                      else setSelectedFileIndices(selectedFileIndices.filter((i) => i !== idx));
+                    }}
+                    className="rounded accent-[#3B49DF] cursor-pointer"
+                  />
+                  <div className="flex-1 font-medium text-[#0B1E3B] truncate">
+                    <strong>{f.filename}</strong> · {f.char_count.toLocaleString()} chars
+                  </div>
+                  <button
+                    onClick={() => onRemoveFile(idx)}
+                    className="ml-auto p-1 rounded-lg hover:bg-red-50 hover:text-red-500 text-[#9AA7C0] transition-colors cursor-pointer"
+                    title="Remove file"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* THRESHOLD + DETECT */}
+          <div className="pt-2 border-t border-[#E2E8F5] space-y-4">
+            <div>
+              <div className="flex justify-between text-xs font-semibold text-[#0B1E3B] mb-1">
+                <span>Decision Threshold (%)</span>
+                <span className="text-[#3B49DF] font-bold font-mono">{batchThreshold}%</span>
+              </div>
+              <input
+                type="range" min="1" max="99" value={batchThreshold}
+                onChange={(e) => setBatchThreshold(Number(e.target.value))}
+                className="w-full accent-[#3B49DF] cursor-pointer"
+              />
+            </div>
+
+            {/* Progress bar (visible during analysis) */}
+            {batchLoading && (
+              <div>
+                <div className="flex justify-between text-xs text-[#52637D] mb-1">
+                  <span className="font-medium">Analyzing files...</span>
+                  <span className="font-mono font-bold text-[#3B49DF]">{batchProgress}%</span>
+                </div>
+                <div className="w-full bg-[#E2E8F0] h-2 rounded-full overflow-hidden">
+                  <div
+                    className="bg-[#3B49DF] h-full rounded-full transition-all duration-500"
+                    style={{ width: `${batchProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <button
+              onClick={onBatchDetect}
+              disabled={batchLoading || selectedFileIndices.length === 0}
+              className="w-full bg-[#3B49DF] hover:bg-[#2F3AB2] disabled:bg-[#EEF2FF] disabled:text-[#9AA7C0] text-white font-semibold text-sm py-3 rounded-xl shadow-md shadow-[#3B49DF]/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+            >
+              {batchLoading ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  Analyzing ({batchProgress}%)...
+                </>
+              ) : (
+                `Detect (${selectedFileIndices.length} file${selectedFileIndices.length !== 1 ? "s" : ""} selected)`
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* BATCH RESULTS */}
+      {batchResults.length > 0 && (
+        <div className="space-y-6 pt-4 border-t border-[#C8D6EB]">
+          <div className="flex items-center justify-between flex-wrap gap-4">
+            <div className="font-display text-lg font-bold text-[#0B1E3B]">
+              File analysis results ({batchResults.length} reports)
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={onExportTXT}
+                className="bg-white border border-[#C8D6EB] px-3.5 py-2 rounded-xl text-xs font-semibold hover:border-[#3B49DF] hover:text-[#3B49DF] text-[#0B1E3B] transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
+              >
+                <Download size={13} /> Download TXT
+              </button>
+              <button
+                onClick={onExportCSV}
+                className="bg-white border border-[#C8D6EB] px-3.5 py-2 rounded-xl text-xs font-semibold hover:border-[#3B49DF] hover:text-[#3B49DF] text-[#0B1E3B] transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
+              >
+                <Download size={13} /> Download CSV
+              </button>
+              <button
+                onClick={onClearBatch}
+                className="bg-white border border-red-200 px-3.5 py-2 rounded-xl text-xs font-semibold hover:border-red-400 hover:text-red-500 text-[#9AA7C0] transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
+              >
+                <Trash2 size={13} /> Clear all
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {batchResults.map((r, i) => {
+              const aiPct = r.ai_percentage || 0;
+              let color = "#16a34a", bg = "#f0fdf4", border = "#86efac", verdict = "No AI fragments detected";
+              if (aiPct > 30) { color = "#dc2626"; bg = "#fef2f2"; border = "#fca5a5"; verdict = "Majority AI content"; }
+              else if (aiPct > 0) { color = "#d97706"; bg = "#fffbeb"; border = "#fcd34d"; verdict = "Minimal AI content"; }
+
+              return (
+                <div key={i} className="bg-white border border-[#C8D6EB] rounded-2xl p-5 shadow-xs grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                  <div style={{ backgroundColor: bg, borderColor: border }} className="border-2 rounded-2xl p-5 text-center">
+                    <div className="text-xs font-bold text-[#6B7280] mb-1">{r.model}</div>
+                    <div className="text-xs uppercase font-bold text-[#6B7280] tracking-wider mb-2">{verdict}</div>
+                    <div style={{ color }} className="font-display text-4xl font-black">{aiPct.toFixed(0)}%</div>
+                    <div style={{ color }} className="text-xs font-semibold mt-1">of the text is AI-generated</div>
+                    <div className="text-[11px] text-[#6B7280] mt-2">
+                      {r.high_ai_segments?.length || 0} out of {r.num_chunks} fragments exceeded {batchThreshold}%
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="font-bold text-sm text-[#0B1E3B] truncate">{r.source_filename}</div>
+                    <div className="text-xs text-[#52637D]">
+                      Human: <strong>{r.prob_human.toFixed(1)}%</strong> · AI: <strong>{r.prob_ai.toFixed(1)}%</strong>
+                    </div>
+                    <div className="pt-2">
+                      <button
+                        onClick={() => onDownloadPDF(r, `Batch_${i + 1}`)}
+                        className="bg-[#3B49DF] text-white hover:bg-[#2F3AB2] px-4 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                      >
+                        <Download size={13} /> Download Signed PDF
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

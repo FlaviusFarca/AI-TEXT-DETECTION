@@ -1,0 +1,148 @@
+import React from "react";
+import { Info } from "lucide-react";
+import type { DetectionResult } from "../../types";
+
+interface HighlightedTextProps {
+  activeDisplayResult: DetectionResult | null;
+  threshold: number;
+  hoveredSegment: {
+    text: string;
+    prob: number;
+    is_data: boolean;
+    idx: number;
+  } | null;
+  setHoveredSegment: (seg: {
+    text: string;
+    prob: number;
+    is_data: boolean;
+    idx: number;
+  } | null) => void;
+}
+
+export function HighlightedText({
+  activeDisplayResult,
+  threshold,
+  hoveredSegment,
+  setHoveredSegment,
+}: HighlightedTextProps) {
+  if (!activeDisplayResult || !activeDisplayResult.all_segments || activeDisplayResult.all_segments.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <div className="font-display text-lg font-bold text-[#0B1E3B]">
+          Highlighted Text Analysis
+        </div>
+        <p className="text-xs text-[#52637D] mt-0.5">
+          Sentences and paragraphs evaluated sequentially by the neural attention head.
+        </p>
+      </div>
+
+      {/* Legend & Live Threshold Indicator */}
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-medium">
+        <div className="flex flex-wrap gap-3">
+          {[
+            { bg: "#bbf7d0", border: "#86efac", label: `Human (< ${Math.round(threshold * 0.6)}%)` },
+            { bg: "#fde68a", border: "#fbbf24", label: `Borderline (${Math.round(threshold * 0.6)}–${threshold}%)` },
+            { bg: "#fca5a5", border: "#f87171", label: `AI (≥ ${threshold}%)` },
+            { bg: "#e5e7eb", border: "#d1d5db", label: "Data / Table (Skipped)" },
+          ].map(({ bg, border, label }) => (
+            <span key={label} className="flex items-center gap-1.5 text-[#374151]">
+              <span className="w-3.5 h-3.5 rounded border" style={{ backgroundColor: bg, borderColor: border }} />
+              {label}
+            </span>
+          ))}
+        </div>
+        <span className="text-[11px] font-mono font-semibold text-[#3B49DF] bg-[#EEF2FF] px-2.5 py-1 rounded-md border border-[#C8D6EB] shadow-2xs">
+          Live Threshold: {threshold}%
+        </span>
+      </div>
+
+      {/* Highlighted spans */}
+      <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 leading-loose text-[15px] font-sans text-[#1F2937] shadow-xs select-text">
+        {activeDisplayResult.all_segments.map((seg: any, idx: number) => {
+          const prob = seg.ai_prob;
+          let bg = "#bbf7d0";
+          let border = "#86efac";
+
+          if (seg.is_data) {
+            bg = "#e5e7eb"; border = "#d1d5db";
+          } else if (prob >= threshold) {
+            bg = "#fca5a5"; border = "#f87171";
+          } else if (prob >= threshold * 0.6) {
+            bg = "#fde68a"; border = "#fbbf24";
+          }
+
+          const isHovered = hoveredSegment?.idx === idx;
+
+          return (
+            <span
+              key={idx}
+              onMouseEnter={() =>
+                setHoveredSegment({
+                  text: seg.text,
+                  prob: seg.ai_prob,
+                  is_data: !!seg.is_data,
+                  idx,
+                })
+              }
+              onMouseLeave={() => setHoveredSegment(null)}
+              style={{
+                backgroundColor: bg,
+                borderBottom: isHovered ? "2px solid #3B49DF" : `2px solid ${border}`,
+              }}
+              className={`px-1 py-0.5 rounded-xs mx-0.5 cursor-pointer transition-colors duration-150 ${
+                isHovered
+                  ? "brightness-90 filter"
+                  : "hover:brightness-95"
+              }`}
+            >
+              {seg.text}{" "}
+            </span>
+          );
+        })}
+      </div>
+
+      {/* Interactive Fragment Inspector Bar (Stable height, zero layout shift) */}
+      <div className="bg-[#FBFCFE] border border-[#C8D6EB] rounded-xl px-4 py-2.5 text-xs min-h-[44px] flex items-center justify-between shadow-2xs">
+        {hoveredSegment ? (
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="font-mono font-bold text-[11px] bg-[#EEF2FF] text-[#3B49DF] px-2 py-0.5 rounded">
+              Segment #{hoveredSegment.idx + 1}
+            </span>
+            {hoveredSegment.is_data ? (
+              <span className="font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
+                Data / Code Excluded
+              </span>
+            ) : hoveredSegment.prob >= threshold ? (
+              <span className="font-semibold text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded">
+                AI Score: {hoveredSegment.prob.toFixed(1)}% (Flagged &ge; {threshold}%)
+              </span>
+            ) : hoveredSegment.prob >= threshold * 0.6 ? (
+              <span className="font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
+                Borderline: {hoveredSegment.prob.toFixed(1)}%
+              </span>
+            ) : (
+              <span className="font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                Human-Written: {hoveredSegment.prob.toFixed(1)}% AI
+              </span>
+            )}
+            <span className="text-[#52637D] truncate max-w-[360px] italic hidden md:inline">
+              &ldquo;{hoveredSegment.text}&rdquo;
+            </span>
+          </div>
+        ) : (
+          <div className="text-[11.5px] text-[#9CA3AF] flex items-center gap-1.5">
+            <Info size={13} className="text-[#3B49DF]/70 shrink-0" />
+            <span>Hover over any highlighted sentence to inspect its exact AI probability score and classification reason.</span>
+          </div>
+        )}
+        <span className="text-[11px] text-[#64748B] font-mono shrink-0 ml-2 hidden sm:inline">
+          Active Model: {activeDisplayResult.model_key ? activeDisplayResult.model_key.toUpperCase() : "V2"}
+        </span>
+      </div>
+    </div>
+  );
+}
