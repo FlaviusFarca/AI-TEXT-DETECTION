@@ -13,7 +13,6 @@ from model_engine import engine
 from stylometric_engine import stylometric_engine
 from linguistics import compute_text_linguistics
 from pdf_gen import generate_pdf_report
-from orcarouter_deepseek import generate_deepseek_text
 
 app = FastAPI(title="TextScan AI Detector API")
 
@@ -190,25 +189,6 @@ async def download_pdf(req: PDFRequest):
             media_type="application/pdf",
             headers={"Content-Disposition": f"attachment; filename=TextScan_Report_{req.filename}.pdf"}
         )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-class DeepSeekRequest(BaseModel):
-    prompt: str
-    api_key: Optional[str] = None
-    system_prompt: Optional[str] = None
-
-@app.post("/api/generate-deepseek")
-async def generate_deepseek(req: DeepSeekRequest):
-    if not req.prompt.strip():
-        raise HTTPException(status_code=400, detail="Prompt cannot be empty.")
-    try:
-        content = generate_deepseek_text(
-            prompt=req.prompt,
-            api_key=req.api_key,
-            system_prompt=req.system_prompt
-        )
-        return {"content": content, "model": "deepseek/deepseek-v4-pro-free"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
