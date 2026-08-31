@@ -37,11 +37,13 @@ describe('SingleResultCard Component', () => {
   });
 
   it('renders Copy Markdown and Copy JSON academic export buttons', () => {
-    // Mock navigator.clipboard
-    Object.assign(navigator, {
-      clipboard: {
+    // Mock navigator.clipboard safely
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
         writeText: vi.fn().mockImplementation(() => Promise.resolve()),
       },
+      configurable: true,
+      writable: true,
     });
 
     render(<SingleResultCard result={mockResult} threshold={50} onDownloadPDF={() => {}} />);
