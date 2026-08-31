@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 from model_engine import ModelEngine
 
 @pytest.fixture(scope="module")
@@ -12,6 +12,8 @@ def test_is_technical_data(neural_engine):
     assert neural_engine.is_technical_data("12345 67890 98765 43210") == True
     assert neural_engine.is_technical_data("!@#$%^&*()_+{}|:<>?") == True
     assert neural_engine.is_technical_data("Natural language processing allows neural models to process human dialogue.") == False
+    # Prose with dates and percentage metrics should NOT be marked as technical data
+    assert neural_engine.is_technical_data("In 2024, our revenue was 150 million, growing 20% compared to 2023. Total assets reached 450M.") == False
 
 def test_neural_predict_empty_text(neural_engine):
     res = neural_engine.predict("v2", "")
@@ -55,3 +57,27 @@ def test_neural_predict_long_text_weighted_aggregation(neural_engine):
     for seg in res["all_segments"]:
         assert "num_tokens" in seg
         assert seg["num_tokens"] > 0
+
+def test_neural_predict_custom_threshold(neural_engine):
+    text = "Machine learning architectures optimize statistical loss functions."
+    # High threshold (e.g. 0.99)
+    res_high = neural_engine.predict("v2", text, threshold=0.99)
+    if res_high["prob_ai"] < 99.0:
+        assert res_high["label"] == "Human-Written"
+
+    # Low threshold (e.g. 0.01)
+    res_low = neural_engine.predict("v2", text, threshold=0.01)
+    if res_low["prob_ai"] >= 1.0:
+        assert res_low["label"] == "AI-Generated"
+
+def test_chunk_text_by_sentences(neural_engine):
+    doc = (
+        "First sentence discussing transformer models. "
+        "Second sentence describing multi-head self-attention. "
+        "Third sentence exploring cross-entropy loss functions. "
+        "Fourth sentence evaluating RAID benchmark generalization."
+    )
+    chunks = neural_engine.chunk_text_by_sentences(doc, max_chunk_tokens=50)
+    assert len(chunks) >= 1
+    for chunk in chunks:
+        assert len(chunk) <= 50

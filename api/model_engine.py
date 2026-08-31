@@ -43,21 +43,74 @@ class ModelEngine:
         print("Models loaded successfully.")
 
     def is_technical_data(self, text: str) -> bool:
-        if not text.strip(): return True
-        chars = [c for c in text if c.strip()]
-        if not chars: return True
+        """
+        Detects if a fragment is pure tabular/numeric data, code blocks, or raw punctuation matrices
+        without filtering out legitimate prose that contains statistics or years.
+        """
+        stripped = text.strip()
+        if not stripped:
+            return True
+        chars = [c for c in stripped if not c.isspace()]
+        if not chars:
+            return True
         
         digits = sum(c.isdigit() for c in chars)
         alphas = sum(c.isalpha() for c in chars)
+        punct = sum(not c.isalnum() for c in chars)
         
-        digit_ratio = digits / len(chars)
-        alpha_ratio = alphas / len(chars)
+        total_chars = len(chars)
+        digit_ratio = digits / total_chars
+        alpha_ratio = alphas / total_chars
+        punct_ratio = punct / total_chars
         
-        if digit_ratio > 0.10:
+        # Pure numeric dumps
+        if digit_ratio > 0.40:
             return True
-        if alpha_ratio < 0.60:
+        
+        # Heavy punctuation and symbols (code / markdown tables / JSON dumps)
+        if punct_ratio > 0.35 and alpha_ratio < 0.50:
             return True
+            
+        # Very low alphabetical content (symbols, hashes, binary markers)
+        if alpha_ratio < 0.40:
+            return True
+            
         return False
+
+    def chunk_text_by_sentences(self, text: str, max_chunk_tokens: int = 126):
+        """
+        Splits text into chunks respecting sentence boundaries so contextual attention is preserved.
+        """
+        import re
+        raw_sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', text) if s.strip()]
+        if not raw_sentences:
+            raw_sentences = [text.strip()]
+            
+        chunks = []
+        current_chunk_tokens = []
+        
+        for sentence in raw_sentences:
+            s_tokens = self.tokenizer.encode(sentence, add_special_tokens=False)
+            if not s_tokens:
+                continue
+                
+            # If a single sentence exceeds the max chunk size, split it into slices
+            if len(s_tokens) > max_chunk_tokens:
+                if current_chunk_tokens:
+                    chunks.append(current_chunk_tokens)
+                    current_chunk_tokens = []
+                for i in range(0, len(s_tokens), max_chunk_tokens):
+                    chunks.append(s_tokens[i : i + max_chunk_tokens])
+            elif len(current_chunk_tokens) + len(s_tokens) <= max_chunk_tokens:
+                current_chunk_tokens.extend(s_tokens)
+            else:
+                chunks.append(current_chunk_tokens)
+                current_chunk_tokens = list(s_tokens)
+                
+        if current_chunk_tokens:
+            chunks.append(current_chunk_tokens)
+            
+        return chunks
 
     def predict(self, model_key: str, text: str, threshold: float = 0.5):
         import torch
@@ -72,10 +125,9 @@ class ModelEngine:
             return self._empty_result()
 
         chunk_size = MAX_TOKENS - 2
-        chunks = [tokens[i : i + chunk_size] for i in range(0, len(tokens), chunk_size)]
-        if len(chunks) > 1 and len(chunks[-1]) < 80:
-            last_chunk = chunks.pop()
-            chunks[-1].extend(last_chunk)
+        chunks = self.chunk_text_by_sentences(text, max_chunk_tokens=chunk_size)
+        if not chunks:
+            chunks = [tokens[i : i + chunk_size] for i in range(0, len(tokens), chunk_size)]
 
         human_probs = []
         ai_probs = []
@@ -167,7 +219,7 @@ class ModelEngine:
             "high_ai_segments": high_ai_segments,
             "all_segments": chunk_details,
             "ai_percentage": round(ai_percentage, 1),
-            "label": "AI-Generated" if weighted_ai > 0.5 else "Human-Written",
+            "label": "AI-Generated" if weighted_ai >= threshold else "Human-Written",
             "model_key": model_key
         }
 

@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 from linguistics import compute_text_linguistics
 
 def test_linguistics_empty_or_whitespace():
@@ -31,3 +31,15 @@ def test_linguistics_single_word():
     assert result is not None
     assert result["num_words"] == 1
     assert result["ttr"] == 1.0
+
+def test_language_detection_guardrail():
+    # English text
+    en_res = compute_text_linguistics("This is an authentic English text analyzing linguistic forensics and machine learning algorithms.")
+    assert en_res["language_info"]["is_english"] is True
+    assert en_res["language_info"]["warning"] is None
+
+    # Romanian text
+    ro_res = compute_text_linguistics("Acesta este un text redactat în limba română pentru a verifica modulul de detecție lingvistică.")
+    assert ro_res["language_info"]["is_english"] is False
+    assert ro_res["language_info"]["language"] == "ro"
+    assert ro_res["language_info"]["warning"] is not None

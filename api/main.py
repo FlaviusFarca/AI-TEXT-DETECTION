@@ -2,10 +2,11 @@ import io
 import csv
 import base64
 import datetime
+from contextlib import asynccontextmanager
 from typing import List, Optional
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
@@ -14,19 +15,30 @@ from stylometric_engine import stylometric_engine
 from linguistics import compute_text_linguistics
 from pdf_gen import generate_pdf_report
 
-app = FastAPI(title="TextScan AI Detector API")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Pre-warm RoBERTa neural engine and tokenizer on boot
+    engine.load()
+    yield
+
+app = FastAPI(title="TextScan AI Detector API", lifespan=lifespan)
 
 # Setup CORS for the Next.js frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000", "*"],
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 class DetectRequest(BaseModel):
-    text: str
+    text: str = Field(..., max_length=150_000)
     model: Optional[str] = "v2"  # backward compatibility
     models: Optional[List[str]] = None  # e.g. ["v2", "v1", "rf"]
     threshold: float = 0.5
@@ -71,6 +83,8 @@ def run_model_inference(m_key: str, text: str, threshold: float) -> dict:
 def detect(req: DetectRequest):
     if not req.text.strip():
         raise HTTPException(status_code=400, detail="Text cannot be empty.")
+    if len(req.text) > 150_000:
+        raise HTTPException(status_code=413, detail="Payload too large. Maximum text length is 150,000 characters (~25,000 words).")
         
     try:
         ling_stats = compute_text_linguistics(req.text)
@@ -184,10 +198,13 @@ class PDFRequest(BaseModel):
 async def download_pdf(req: PDFRequest):
     try:
         pdf_bytes = generate_pdf_report(req.result)
+        from pdf_gen import clean_latin
+        raw_fname = clean_latin(req.filename or "Manual_Text_Input").replace(" ", "_")
+        safe_fname = "".join(c for c in raw_fname if c.isalnum() or c in ("-", "_")) or "Manual_Text_Input"
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
-            headers={"Content-Disposition": f"attachment; filename=TextScan_Report_{req.filename}.pdf"}
+            headers={"Content-Disposition": f'attachment; filename="TextScan_Report_{safe_fname}.pdf"'}
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

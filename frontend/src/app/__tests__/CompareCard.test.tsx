@@ -42,7 +42,7 @@ describe('CompareCard Component', () => {
     expect(screen.getByText('RoBERTa v2 (Multi-model)')).toBeInTheDocument();
   });
 
-  it('renders AI probability and Low Confidence for human result', () => {
+  it('renders AI probability and High Confidence for decisive human result', () => {
     render(
       <CompareCard
         result={mockHumanResult}
@@ -52,7 +52,37 @@ describe('CompareCard Component', () => {
     );
 
     expect(screen.getByText('3.2')).toBeInTheDocument();
-    expect(screen.getByText(/Low Confidence/i)).toBeInTheDocument();
+    expect(screen.getByText(/High Confidence/i)).toBeInTheDocument();
+  });
+
+  it('renders Borderline Confidence for ambiguous result', () => {
+    const mockBorderline: DetectionResult = {
+      model_key: 'v1',
+      label: 'AI-Generated',
+      prob_ai: 52.0,
+      prob_human: 48.0,
+      ai_percentage: 50.0,
+      num_chunks: 1,
+      high_ai_segments: [],
+      all_segments: [
+        {
+          text: 'This is a long analytical text containing more than forty words to test the statistical calibration of the confidence rating engine. When the model probability falls near fifty percent, the application communicates borderline uncertainty rather than making high confidence assertions on ambiguous documents.',
+          ai_prob: 52.0,
+          is_data: false
+        }
+      ]
+    };
+
+    render(
+      <CompareCard
+        result={mockBorderline}
+        modelLabel="RoBERTa v1 (ChatGPT)"
+        onDownloadPDF={() => {}}
+      />
+    );
+
+    expect(screen.getByText('52.0')).toBeInTheDocument();
+    expect(screen.getByText(/Borderline Confidence/i)).toBeInTheDocument();
   });
 
   it('triggers onDownloadPDF when export button is clicked', () => {

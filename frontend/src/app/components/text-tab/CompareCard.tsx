@@ -17,14 +17,17 @@ export function CompareCard({
   const probHuman = result.prob_human || 0;
   const isAi = probAi >= 50;
 
-  // Confidence determined by AI probability level
-  let confidence = "Low Confidence";
-  if (probAi >= 70) {
+  // Confidence calibrated by both sample length and statistical margin
+  const totalWords = result.all_segments?.reduce((acc, s) => acc + (s.text ? s.text.trim().split(/\s+/).length : 0), 0) || 0;
+  let confidence = "Moderate Confidence";
+  if (totalWords > 0 && totalWords < 40) {
+    confidence = "Low Confidence (Short Sample)";
+  } else if (probAi >= 75 || probAi <= 25) {
     confidence = "High Confidence";
-  } else if (probAi >= 35) {
+  } else if (probAi >= 60 || probAi <= 40) {
     confidence = "Moderate Confidence";
   } else {
-    confidence = "Low Confidence";
+    confidence = "Borderline Confidence";
   }
 
   // Model key abbreviation for the top badge

@@ -24,6 +24,13 @@ export interface FeatureAttribution {
   impact: string;
 }
 
+export interface LanguageInfo {
+  language: string;
+  is_english: boolean;
+  confidence?: number;
+  warning?: string | null;
+}
+
 export interface LinguisticsData {
   wps?: number;
   ari?: number;
@@ -38,6 +45,7 @@ export interface LinguisticsData {
   type_token_ratio?: number;
   formal_suffixes_pct?: number;
   feature_attributions?: FeatureAttribution[];
+  language_info?: LanguageInfo;
 }
 
 export interface DetectionResponse {

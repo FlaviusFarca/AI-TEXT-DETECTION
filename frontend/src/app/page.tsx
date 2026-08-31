@@ -285,13 +285,25 @@ export default function Home() {
                     <p className="text-xs text-[#52637D] mt-2 leading-relaxed">{errorMsg}</p>
                   </div>
                 ) : resultData ? (
-                  resultData.results && resultData.results.length > 1 ? (
-                    /* MULTI-MODEL COMPARISON VIEW */
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="text-xs font-bold text-[#52637D] uppercase tracking-wider">
-                          Model Comparison ({resultData.results.length} active models)
+                  <div className="space-y-4">
+                    {/* Non-English Language Guardrail Warning */}
+                    {resultData?.linguistics?.language_info?.warning && (
+                      <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3.5 text-xs flex items-start gap-2.5 shadow-2xs">
+                        <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                        <div>
+                          <span className="font-semibold">Language Guardrail Notice:</span>{" "}
+                          {resultData.linguistics.language_info.warning}
                         </div>
+                      </div>
+                    )}
+
+                    {resultData.results && resultData.results.length > 1 ? (
+                      /* MULTI-MODEL COMPARISON VIEW */
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div className="text-xs font-bold text-[#52637D] uppercase tracking-wider">
+                            Model Comparison ({resultData.results.length} active models)
+                          </div>
                         <span className="text-[11px] font-mono text-[#52637D] bg-white border border-[#C8D6EB] px-2.5 py-0.5 rounded-md shadow-2xs">
                           {numChunks} fragment{numChunks > 1 ? "s" : ""}
                         </span>
@@ -326,8 +338,9 @@ export default function Home() {
                         onDownloadPDF={() => handleDownloadPDF(resultData.results[0], "Analysis")}
                       />
                     )
-                  )
-                ) : (
+                  )}
+                </div>
+              ) : (
                   /* IDLE PLACEHOLDER */
                   <div className="bg-white border border-[#C8D6EB] rounded-2xl p-8 shadow-xs flex flex-col items-center justify-center text-center min-h-[360px] gap-3">
                     <div className="w-12 h-12 rounded-2xl bg-[#EEF2FF] flex items-center justify-center text-[#3B49DF]">

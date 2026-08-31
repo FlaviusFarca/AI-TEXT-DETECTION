@@ -137,6 +137,9 @@ def compute_text_linguistics(text: str):
             "impact": "Standard readable prose structure"
         })
 
+    # Language Detection Guardrail
+    lang_info = detect_text_language(text)
+
     return {
         "num_words": num_words,
         "wps": round(wps, 1),
@@ -146,5 +149,33 @@ def compute_text_linguistics(text: str):
         "formal_pct": round(formal_pct, 1),
         "avg_word_len": round(avg_word_len, 1),
         "sentiment": sentiment,
-        "feature_attributions": attributions
+        "feature_attributions": attributions,
+        "language_info": lang_info
     }
+
+def detect_text_language(text: str) -> dict:
+    """
+    Detects input language using langdetect.
+    Returns language metadata and guardrail warning for non-English texts.
+    """
+    if not text or len(text.strip()) < 15:
+        return {"language": "en", "is_english": True, "confidence": 1.0, "warning": None}
+    
+    try:
+        from langdetect import detect_langs, DetectorFactory
+        DetectorFactory.seed = 0
+        langs = detect_langs(text)
+        if langs:
+            top = langs[0]
+            is_en = top.lang == "en"
+            warning = None if is_en else f"Detected language is '{top.lang.upper()}'. RoBERTa models are calibrated on English benchmarks (HC3/RAID); results may be inaccurate."
+            return {
+                "language": top.lang,
+                "is_english": is_en,
+                "confidence": round(top.prob, 2),
+                "warning": warning
+            }
+    except Exception:
+        pass
+    
+    return {"language": "en", "is_english": True, "confidence": 1.0, "warning": None}

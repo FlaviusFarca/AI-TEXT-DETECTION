@@ -59,6 +59,16 @@ def test_detect_empty_text_error(client):
     response = client.post("/api/detect", json=payload)
     assert response.status_code == 400
 
+def test_detect_payload_too_large_error(client):
+    payload = {
+        "text": "A" * 150_001,
+        "models": ["v2"],
+        "threshold": 0.5
+    }
+    response = client.post("/api/detect", json=payload)
+    # Pydantic schema rejection is 422, custom check is 413
+    assert response.status_code in [413, 422]
+
 def test_generate_pdf_report(client):
     payload = {
         "result": {
@@ -78,6 +88,28 @@ def test_generate_pdf_report(client):
             ]
         },
         "filename": "TestReport"
+    }
+    response = client.post("/api/generate-pdf", json=payload)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    assert len(response.content) > 100
+
+def test_generate_pdf_report_unicode_diacritics(client):
+    payload = {
+        "result": {
+            "model_key": "v2",
+            "model": "RoBERTa v2 — 5 AI models",
+            "label": "AI-Generated",
+            "prob_ai": 94.2,
+            "prob_human": 5.8,
+            "num_chunks": 2,
+            "ai_percentage": 50.0,
+            "all_segments": [
+                {"text": "Text cu diacritice românești: ș, ț, ă, î, â și simboluri ≥ 90% ± 5% ≠ 0.", "ai_prob": 94.2, "is_data": False},
+                {"text": "Texte français avec des accents: été, café, leçon, naïve.", "ai_prob": 15.0, "is_data": False}
+            ]
+        },
+        "filename": "Raport_Diacritice_șț"
     }
     response = client.post("/api/generate-pdf", json=payload)
     assert response.status_code == 200

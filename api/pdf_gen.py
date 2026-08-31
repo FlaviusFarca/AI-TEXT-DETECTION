@@ -1,22 +1,38 @@
+import unicodedata
 import hashlib
 import datetime
 import html as html_lib
 from fpdf import FPDF
 
 def clean_latin(text: str) -> str:
-    """Replaces common non-latin1 unicode characters with ASCII equivalents."""
+    """
+    Replaces non-latin1 / complex unicode characters (diacritics, smart quotes, dashes, etc.)
+    with standard ASCII/latin1 equivalents safe for Helvetica FPDF rendering.
+    """
     if not text:
         return ""
-    return (
-        text.replace("—", "-")
-            .replace("–", "-")
-            .replace("’", "'")
-            .replace("‘", "'")
-            .replace("“", '"')
-            .replace("”", '"')
-            .replace("…", "...")
-            .replace("•", "*")
-    )
+    
+    replacements = {
+        "ș": "s", "Ș": "S", "ş": "s", "Ş": "S",
+        "ț": "t", "Ț": "T", "ţ": "t", "Ţ": "T",
+        "ă": "a", "Ă": "A",
+        "î": "i", "Î": "I",
+        "â": "a", "Â": "A",
+        "—": "-", "–": "-",
+        "’": "'", "‘": "'", "‚": "'",
+        "“": '"', "”": '"', "„": '"',
+        "…": "...", "•": "*", "·": "-",
+        "≥": ">=", "≤": "<=", "≠": "!=",
+        "±": "+/-", "×": "x", "÷": "/",
+        "→": "->", "←": "<-",
+    }
+    for k, v in replacements.items():
+        text = text.replace(k, v)
+    
+    # Strip combining diacritical marks cleanly
+    normalized = "".join(c for c in unicodedata.normalize('NFKD', text) if not unicodedata.combining(c))
+    safe_text = normalized.encode('ascii', 'replace').decode('ascii')
+    return safe_text
 
 def generate_pdf_report(r, original_pdf_bytes=None):
     """

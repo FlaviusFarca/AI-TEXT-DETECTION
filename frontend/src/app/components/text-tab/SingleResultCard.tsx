@@ -21,14 +21,17 @@ export function SingleResultCard({
   const numChunks = result.num_chunks || 1;
   const flagged = result.high_ai_segments?.length || 0;
 
-  // Confidence determined by AI probability level
-  let confidence = "Low Confidence";
-  if (probAi >= 70) {
+  // Confidence calibrated by both sample length and statistical margin
+  const totalWords = result.all_segments?.reduce((acc, s) => acc + (s.text ? s.text.trim().split(/\s+/).length : 0), 0) || 0;
+  let confidence = "Moderate Confidence";
+  if (totalWords > 0 && totalWords < 40) {
+    confidence = "Low Confidence (Short Sample)";
+  } else if (probAi >= 75 || probAi <= 25) {
     confidence = "High Confidence";
-  } else if (probAi >= 35) {
+  } else if (probAi >= 60 || probAi <= 40) {
     confidence = "Moderate Confidence";
   } else {
-    confidence = "Low Confidence";
+    confidence = "Borderline Confidence";
   }
 
   const modelKey = result.model_key ? result.model_key.toUpperCase() : "V2";
