@@ -105,9 +105,10 @@ export default function Home() {
       setTimeout(() => {
         resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 150);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      const msg = "Analysis failed. Make sure the backend server is running on port 8000.";
+      const detail = err.response?.data?.detail;
+      const msg = typeof detail === "string" ? detail : "Analysis failed. Make sure the backend server is running on port 8000.";
       setErrorMsg(msg);
       addToast(msg, "error");
     } finally {
@@ -154,18 +155,26 @@ export default function Home() {
       const newFiles: LoadedFile[] = res.data.files || [];
       const updated = [...loadedFiles, ...newFiles];
       setLoadedFiles(updated);
-      setSelectedFileIndices(updated.map((_, i) => i));
+      // Auto-select only valid files with text content
+      const validIndices = updated
+        .map((f, i) => (f.text && f.text.trim().length > 0 && !f.error ? i : -1))
+        .filter((i) => i >= 0);
+      setSelectedFileIndices(validIndices);
       addToast(`${newFiles.length} file(s) loaded successfully.`, "success");
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      addToast("Failed to parse uploaded files. Check file format.", "error");
+      const detail = e.response?.data?.detail;
+      addToast(typeof detail === "string" ? detail : "Failed to parse uploaded files. Check file format.", "error");
     }
   };
 
   const handleRemoveFile = (idx: number) => {
     const updated = loadedFiles.filter((_, i) => i !== idx);
     setLoadedFiles(updated);
-    setSelectedFileIndices(updated.map((_, i) => i));
+    const validIndices = updated
+      .map((f, i) => (f.text && f.text.trim().length > 0 && !f.error ? i : -1))
+      .filter((i) => i >= 0);
+    setSelectedFileIndices(validIndices);
   };
 
   const handleBatchDetect = async () => {
@@ -185,9 +194,10 @@ export default function Home() {
       setBatchProgress(90);
       setBatchResults(results);
       addToast(`Batch analysis complete: ${results.length} results generated.`, "success");
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      addToast("Batch analysis encountered an error.", "error");
+      const detail = e.response?.data?.detail;
+      addToast(typeof detail === "string" ? detail : "Batch analysis encountered an error.", "error");
     } finally {
       setBatchLoading(false);
       setBatchProgress(100);

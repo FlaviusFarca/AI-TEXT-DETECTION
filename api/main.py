@@ -167,7 +167,15 @@ async def parse_files(files: List[UploadFile] = File(...)):
             elif fname.lower().endswith(".pdf"):
                 import pypdf
                 reader = pypdf.PdfReader(io.BytesIO(content))
-                extracted_text = "\n".join(page.extract_text() for page in reader.pages if page.extract_text()).strip()
+                pages_text = []
+                for page in reader.pages:
+                    try:
+                        p_txt = page.extract_text()
+                        if p_txt and p_txt.strip():
+                            pages_text.append(p_txt.strip())
+                    except Exception:
+                        continue
+                extracted_text = "\n\n".join(pages_text).strip()
             elif fname.lower().endswith(".csv"):
                 is_csv = True
                 csv_str = content.decode("utf-8", errors="replace")
@@ -196,7 +204,10 @@ async def parse_files(files: List[UploadFile] = File(...)):
             parsed_files.append({
                 "filename": fname,
                 "error": str(e),
-                "text": ""
+                "text": "",
+                "char_count": 0,
+                "is_csv": False,
+                "csv_cols": []
             })
 
     return {"files": parsed_files}

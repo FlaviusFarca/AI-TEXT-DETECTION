@@ -82,7 +82,10 @@ export function FileUploadTab({
           multiple
           accept=".csv,.pdf,.docx,.txt"
           className="hidden"
-          onChange={(e) => onFileUpload(e.target.files)}
+          onChange={(e) => {
+            onFileUpload(e.target.files);
+            e.target.value = "";
+          }}
         />
         <UploadCloud size={48} className="mx-auto text-[#3B49DF] mb-3 stroke-[1.5]" />
         <h3 className="font-display text-base font-bold text-[#0B1E3B]">Drag &amp; Drop files here</h3>
@@ -140,12 +143,16 @@ export function FileUploadTab({
           <div className="space-y-2 max-h-60 overflow-y-auto">
             {loadedFiles.map((f, idx) => {
               const isChecked = selectedFileIndices.includes(idx);
-              const isEmpty = !f.text || !f.text.trim() || f.char_count === 0;
+              const isEmpty = !f.text || !f.text.trim() || !f.char_count || f.char_count === 0 || !!f.error;
               return (
                 <div
                   key={idx}
                   className={`flex items-center gap-3 p-2.5 rounded-xl text-xs border ${
-                    isEmpty ? "bg-amber-50/60 border-amber-200" : "bg-[#F8FAFC] border-[#E2E8F5]"
+                    f.error
+                      ? "bg-red-50/60 border-red-200"
+                      : isEmpty
+                      ? "bg-amber-50/60 border-amber-200"
+                      : "bg-[#F8FAFC] border-[#E2E8F5]"
                   }`}
                 >
                   <input
@@ -161,13 +168,17 @@ export function FileUploadTab({
                   />
                   <div className="flex-1 font-medium text-[#0B1E3B] truncate flex items-center gap-2 flex-wrap">
                     <strong className="truncate max-w-[200px]">{f.filename}</strong>
-                    {isEmpty ? (
+                    {f.error ? (
+                      <span className="text-[10.5px] font-semibold text-red-700 bg-red-100 px-2 py-0.5 rounded border border-red-300">
+                        {f.error}
+                      </span>
+                    ) : isEmpty ? (
                       <span className="text-[10.5px] font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded border border-amber-300">
                         No selectable text (Scanned / Empty)
                       </span>
                     ) : (
                       <span className="text-slate-500 font-normal">
-                        · {f.char_count.toLocaleString()} chars
+                        · {(f.char_count || 0).toLocaleString()} chars
                       </span>
                     )}
                   </div>

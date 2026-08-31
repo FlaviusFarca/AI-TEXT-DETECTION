@@ -8,11 +8,14 @@ export interface TextSegment {
 
 export interface DetectionResult {
   model_key: string;
+  model?: string;
   label: string;
   ai_percentage: number;
   prob_ai: number;
   prob_human: number;
   num_chunks: number;
+  threshold_pct?: number;
+  source_filename?: string;
   high_ai_segments: TextSegment[];
   all_segments: TextSegment[];
 }
@@ -70,6 +73,7 @@ export interface LoadedFile {
   filename: string;
   text: string;
   char_count: number;
+  error?: string;
   is_csv?: boolean;
   csv_cols?: string[];
 }
