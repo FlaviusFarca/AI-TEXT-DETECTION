@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 from fastapi.testclient import TestClient
 from main import app
 
@@ -94,3 +94,20 @@ def test_parse_files_txt(client):
     assert len(data["files"]) == 1
     assert data["files"][0]["filename"] == "sample_test.txt"
     assert data["files"][0]["char_count"] > 0
+
+def test_batch_detect_endpoint(client):
+    payload = {
+        "items": [
+            {"filename": "doc1.txt", "text": "This is an authentic human document crafted with unique phrasing."},
+            {"filename": "doc2.txt", "text": "Moreover, artificial intelligence facilitates comprehensive data synthesis."}
+        ],
+        "models": ["v2"],
+        "threshold": 0.5
+    }
+    response = client.post("/api/batch-detect", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert "results" in data
+    assert len(data["results"]) == 2
+    assert "doc1.txt" in data["results"][0]["source_filename"]
+    assert "doc2.txt" in data["results"][1]["source_filename"]

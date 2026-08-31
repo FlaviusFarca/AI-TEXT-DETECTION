@@ -35,4 +35,25 @@ describe('SingleResultCard Component', () => {
     fireEvent.click(downloadBtn);
     expect(onDownload).toHaveBeenCalledTimes(1);
   });
+
+  it('renders Copy Markdown and Copy JSON academic export buttons', () => {
+    // Mock navigator.clipboard
+    Object.assign(navigator, {
+      clipboard: {
+        writeText: vi.fn().mockImplementation(() => Promise.resolve()),
+      },
+    });
+
+    render(<SingleResultCard result={mockResult} threshold={50} onDownloadPDF={() => {}} />);
+
+    const copyMdBtn = screen.getByText('Copy Markdown');
+    expect(copyMdBtn).toBeInTheDocument();
+    fireEvent.click(copyMdBtn);
+    expect(navigator.clipboard.writeText).toHaveBeenCalled();
+
+    const copyJsonBtn = screen.getByText('Copy JSON');
+    expect(copyJsonBtn).toBeInTheDocument();
+    fireEvent.click(copyJsonBtn);
+    expect(navigator.clipboard.writeText).toHaveBeenCalled();
+  });
 });

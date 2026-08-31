@@ -1,5 +1,5 @@
-import React from "react";
-import { Download } from "lucide-react";
+import React, { useState } from "react";
+import { Download, Copy, Check, FileText, Code } from "lucide-react";
 import type { DetectionResult } from "../../types";
 
 interface SingleResultCardProps {
@@ -13,6 +13,8 @@ export function SingleResultCard({
   threshold,
   onDownloadPDF,
 }: SingleResultCardProps) {
+  const [copiedType, setCopiedType] = useState<"json" | "md" | null>(null);
+
   const probAi = result.prob_ai || 0;
   const probHuman = result.prob_human || 0;
   const isAi = probAi >= threshold;
@@ -30,6 +32,26 @@ export function SingleResultCard({
   }
 
   const modelKey = result.model_key ? result.model_key.toUpperCase() : "V2";
+
+  const handleCopyJSON = () => {
+    const jsonStr = JSON.stringify(result, null, 2);
+    navigator.clipboard.writeText(jsonStr);
+    setCopiedType("json");
+    setTimeout(() => setCopiedType(null), 2000);
+  };
+
+  const handleCopyMarkdown = () => {
+    const md = `### TextScan Forensics Analysis Report
+- **Model:** RoBERTa ${modelKey}
+- **Verdict:** ${isAi ? "AI-Generated" : "Human-Written"} (${confidence})
+- **AI Probability:** ${probAi.toFixed(1)}%
+- **Human Probability:** ${probHuman.toFixed(1)}%
+- **Analyzed Fragments:** ${numChunks} (${flagged} flagged >= ${threshold}% threshold)
+- **Timestamp:** ${new Date().toISOString()}`;
+    navigator.clipboard.writeText(md);
+    setCopiedType("md");
+    setTimeout(() => setCopiedType(null), 2000);
+  };
 
   return (
     <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 shadow-xs flex flex-col gap-5">
@@ -86,17 +108,35 @@ export function SingleResultCard({
         </span>
       </div>
 
-      {/* Download PDF */}
-      {onDownloadPDF && (
-        <div className="pt-2 border-t border-[#E2E8F5]">
+      {/* Action Buttons: PDF Download + Academic Exports (JSON / Markdown) */}
+      <div className="pt-2 border-t border-[#E2E8F5] space-y-2">
+        {onDownloadPDF && (
           <button
             onClick={onDownloadPDF}
-            className="w-full bg-white hover:bg-[#EEF2FF] border border-[#C8D6EB] hover:border-[#3B49DF] text-[#0B1E3B] hover:text-[#3B49DF] text-xs font-semibold py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
+            className="w-full bg-[#3B49DF] hover:bg-[#2F3AB2] text-white text-xs font-semibold py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer"
           >
             <Download size={14} /> Download Signed PDF Report
           </button>
+        )}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            onClick={handleCopyMarkdown}
+            className="bg-white hover:bg-slate-50 border border-[#C8D6EB] text-[#52637D] hover:text-[#0B1E3B] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+            title="Copy Markdown Summary to Clipboard"
+          >
+            {copiedType === "md" ? <Check size={13} className="text-emerald-600" /> : <FileText size={13} />}
+            {copiedType === "md" ? "Copied MD" : "Copy Markdown"}
+          </button>
+          <button
+            onClick={handleCopyJSON}
+            className="bg-white hover:bg-slate-50 border border-[#C8D6EB] text-[#52637D] hover:text-[#0B1E3B] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+            title="Copy JSON Payload to Clipboard"
+          >
+            {copiedType === "json" ? <Check size={13} className="text-emerald-600" /> : <Code size={13} />}
+            {copiedType === "json" ? "Copied JSON" : "Copy JSON"}
+          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 }

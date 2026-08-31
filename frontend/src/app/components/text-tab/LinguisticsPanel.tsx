@@ -93,6 +93,53 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
           </div>
         </div>
       </div>
+
+      {/* Feature Attribution Decision Drivers (XAI Breakdown) */}
+      {linguistics.feature_attributions && linguistics.feature_attributions.length > 0 && (
+        <div className="bg-white border border-[#C8D6EB] rounded-2xl p-5 shadow-xs space-y-3">
+          <div className="flex items-center justify-between border-b border-[#E2E8F5] pb-2.5">
+            <div className="text-xs font-bold text-[#0B1E3B] uppercase tracking-wider">
+              Forensic Feature Attribution (Decision Drivers)
+            </div>
+            <span className="text-[11px] text-[#52637D] font-mono">
+              Statistical Evidence Breakdown
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {linguistics.feature_attributions.map((attr, idx) => {
+              const isAi = attr.direction === "ai";
+              const isHuman = attr.direction === "human";
+              const badgeClass = isAi
+                ? "bg-red-50 text-red-700 border-red-200"
+                : isHuman
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                : "bg-slate-50 text-slate-700 border-slate-200";
+              const badgeLabel = isAi
+                ? "AI Indicator"
+                : isHuman
+                ? "Human Indicator"
+                : "Neutral Baseline";
+
+              return (
+                <div
+                  key={idx}
+                  className="p-3 rounded-xl border border-[#E2E8F5] bg-[#F8FAFC] flex flex-col justify-between gap-1.5 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#0B1E3B]">{attr.feature}</span>
+                    <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${badgeClass}`}>
+                      {badgeLabel} · {attr.value}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#52637D] leading-relaxed">
+                    {attr.impact}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

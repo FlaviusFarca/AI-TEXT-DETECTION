@@ -17,6 +17,13 @@ export interface DetectionResult {
   all_segments: TextSegment[];
 }
 
+export interface FeatureAttribution {
+  feature: string;
+  value: string;
+  direction: "ai" | "human" | "neutral";
+  impact: string;
+}
+
 export interface LinguisticsData {
   wps?: number;
   ari?: number;
@@ -30,6 +37,7 @@ export interface LinguisticsData {
   ari_score?: number;
   type_token_ratio?: number;
   formal_suffixes_pct?: number;
+  feature_attributions?: FeatureAttribution[];
 }
 
 export interface DetectionResponse {

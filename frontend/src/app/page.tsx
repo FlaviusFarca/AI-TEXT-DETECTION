@@ -172,22 +172,17 @@ export default function Home() {
     const toRun = selectedFileIndices.map((i) => loadedFiles[i]).filter(Boolean);
     if (toRun.length === 0 || selectedModels.length === 0) return;
     setBatchLoading(true);
-    setBatchProgress(0);
-    const results: BatchResult[] = [];
+    setBatchProgress(20);
     try {
-      for (let i = 0; i < toRun.length; i++) {
-        setBatchProgress(Math.round((i / toRun.length) * 100));
-        const res = await axios.post(`${API_BASE}/api/detect`, {
-          text: toRun[i].text,
-          models: selectedModels,
-          threshold: batchThreshold / 100,
-        });
-        const fileResults = res.data.results || [];
-        fileResults.forEach((r: any) => {
-          const suffix = fileResults.length > 1 ? ` [${(r.model_key || "").toUpperCase()}]` : "";
-          results.push({ ...r, source_filename: `${toRun[i].filename}${suffix}` });
-        });
-      }
+      const items = toRun.map((f) => ({ filename: f.filename, text: f.text }));
+      setBatchProgress(50);
+      const res = await axios.post(`${API_BASE}/api/batch-detect`, {
+        items,
+        models: selectedModels,
+        threshold: batchThreshold / 100,
+      });
+      const results: BatchResult[] = res.data.results || [];
+      setBatchProgress(90);
       setBatchResults(results);
       addToast(`Batch analysis complete: ${results.length} results generated.`, "success");
     } catch (e) {

@@ -42,6 +42,101 @@ def compute_text_linguistics(text: str):
     else:
         sentiment = "Neutral"
     
+    # Feature attributions (Explainable AI)
+    attributions = []
+    
+    # 1. Lexical Diversity
+    if ttr >= 0.70:
+        attributions.append({
+            "feature": "Lexical Diversity (TTR)",
+            "value": f"{ttr:.2f} TTR",
+            "direction": "human",
+            "impact": "High vocabulary richness characteristic of human writing"
+        })
+    elif ttr < 0.55 and num_words > 50:
+        attributions.append({
+            "feature": "Lexical Diversity (TTR)",
+            "value": f"{ttr:.2f} TTR",
+            "direction": "ai",
+            "impact": "Repetitive token distributions typical of synthetic generation"
+        })
+    else:
+        attributions.append({
+            "feature": "Lexical Diversity (TTR)",
+            "value": f"{ttr:.2f} TTR",
+            "direction": "neutral",
+            "impact": "Moderate lexical diversity within expected baseline"
+        })
+
+    # 2. Sentence Length Uniformity
+    if 18.0 <= wps <= 26.0 and num_words > 40:
+        attributions.append({
+            "feature": "Sentence Length Uniformity",
+            "value": f"{wps:.1f} w/s",
+            "direction": "ai",
+            "impact": "Consistent sentence pacing characteristic of LLM responses"
+        })
+    elif wps < 16.0 or wps > 30.0:
+        attributions.append({
+            "feature": "Sentence Length Burstiness",
+            "value": f"{wps:.1f} w/s",
+            "direction": "human",
+            "impact": "Varied phrase lengths reflecting natural human prose burstiness"
+        })
+    else:
+        attributions.append({
+            "feature": "Sentence Length",
+            "value": f"{wps:.1f} w/s",
+            "direction": "neutral",
+            "impact": "Standard sentence length pacing"
+        })
+
+    # 3. Formal Academic Suffix Density
+    if formal_pct >= 7.0:
+        attributions.append({
+            "feature": "Formal Suffix Concentration",
+            "value": f"{formal_pct:.1f}%",
+            "direction": "ai",
+            "impact": "High density of formal morphemes (-tion, -ment, -ized)"
+        })
+    elif formal_pct <= 3.5:
+        attributions.append({
+            "feature": "Formal Suffix Concentration",
+            "value": f"{formal_pct:.1f}%",
+            "direction": "human",
+            "impact": "Organic distribution of conversational and colloquial morphemes"
+        })
+    else:
+        attributions.append({
+            "feature": "Formal Suffix Concentration",
+            "value": f"{formal_pct:.1f}%",
+            "direction": "neutral",
+            "impact": "Moderate usage of academic suffixes"
+        })
+
+    # 4. Readability Grade Level
+    if ari >= 13.0:
+        attributions.append({
+            "feature": "Syntactic Complexity (ARI)",
+            "value": f"Grade {int(round(ari))}",
+            "direction": "ai",
+            "impact": "Advanced collegiate syntax structures"
+        })
+    elif ari <= 9.0:
+        attributions.append({
+            "feature": "Syntactic Complexity (ARI)",
+            "value": f"Grade {int(round(ari))}",
+            "direction": "human",
+            "impact": "Direct, accessible sentence structure"
+        })
+    else:
+        attributions.append({
+            "feature": "Syntactic Complexity (ARI)",
+            "value": f"Grade {int(round(ari))}",
+            "direction": "neutral",
+            "impact": "Standard readable prose structure"
+        })
+
     return {
         "num_words": num_words,
         "wps": round(wps, 1),
@@ -50,5 +145,6 @@ def compute_text_linguistics(text: str):
         "ari": round(ari, 1),
         "formal_pct": round(formal_pct, 1),
         "avg_word_len": round(avg_word_len, 1),
-        "sentiment": sentiment
+        "sentiment": sentiment,
+        "feature_attributions": attributions
     }
