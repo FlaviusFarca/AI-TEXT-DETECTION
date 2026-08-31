@@ -63,17 +63,19 @@ export function SingleResultCard({
         <div className="flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 inline-block" />
           <span className="text-[10px] font-mono font-bold text-indigo-600 uppercase tracking-widest">
-            {result.label || `RoBERTa ${modelKey}`}
+            {result.model || `RoBERTa ${modelKey}`}
           </span>
         </div>
         <span
           className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${
-            isAi
+            result.label === "Mixed Origin"
+              ? "bg-amber-50 text-amber-800 border-amber-200"
+              : isAi
               ? "bg-red-50 text-red-800 border-red-200"
               : "bg-emerald-50 text-emerald-800 border-emerald-200"
           }`}
         >
-          {isAi ? "AI-Generated" : "Human-Written"}
+          {result.label === "Mixed Origin" ? "Mixed Origin" : isAi ? "AI-Generated" : "Human-Written"}
         </span>
       </div>
 

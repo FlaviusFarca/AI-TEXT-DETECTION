@@ -1,10 +1,12 @@
 import io
 import csv
 import base64
+import time
 import datetime
+from collections import defaultdict
 from contextlib import asynccontextmanager
 from typing import List, Optional
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,6 +16,22 @@ from model_engine import engine
 from stylometric_engine import stylometric_engine
 from linguistics import compute_text_linguistics
 from pdf_gen import generate_pdf_report
+
+class InMemoryRateLimiter:
+    def __init__(self, requests_per_minute: int = 120):
+        self.rpm = requests_per_minute
+        self.requests = defaultdict(list)
+        
+    def check(self, ip: str) -> bool:
+        now = time.time()
+        window = now - 60
+        self.requests[ip] = [t for t in self.requests[ip] if t > window]
+        if len(self.requests[ip]) >= self.rpm:
+            return False
+        self.requests[ip].append(now)
+        return True
+
+rate_limiter = InMemoryRateLimiter(requests_per_minute=120)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -80,7 +98,11 @@ def run_model_inference(m_key: str, text: str, threshold: float) -> dict:
         return res
 
 @app.post("/api/detect")
-def detect(req: DetectRequest):
+def detect(req: DetectRequest, request: Request):
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    if not rate_limiter.check(client_ip):
+        raise HTTPException(status_code=429, detail="Rate limit exceeded. Maximum 120 requests per minute.")
+
     if not req.text.strip():
         raise HTTPException(status_code=400, detail="Text cannot be empty.")
     if len(req.text) > 150_000:
@@ -110,12 +132,26 @@ def detect(req: DetectRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024  # 25 MB
+
 @app.post("/api/parse-files")
 async def parse_files(files: List[UploadFile] = File(...)):
     parsed_files = []
     for file in files:
-        fname = file.filename
+        fname = file.filename or "uploaded_file"
         content = await file.read()
+        
+        if len(content) > MAX_FILE_SIZE_BYTES:
+            parsed_files.append({
+                "filename": fname,
+                "error": f"File size ({len(content) / (1024*1024):.1f} MB) exceeds maximum allowed limit of 25 MB.",
+                "text": "",
+                "char_count": 0,
+                "is_csv": False,
+                "csv_cols": []
+            })
+            continue
+
         extracted_text = ""
         is_csv = False
         csv_rows = []
@@ -166,7 +202,11 @@ async def parse_files(files: List[UploadFile] = File(...)):
     return {"files": parsed_files}
 
 @app.post("/api/batch-detect")
-def batch_detect(req: BatchDetectRequest):
+def batch_detect(req: BatchDetectRequest, request: Request):
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    if not rate_limiter.check(client_ip):
+        raise HTTPException(status_code=429, detail="Rate limit exceeded. Maximum 120 requests per minute.")
+
     if not req.items:
         raise HTTPException(status_code=400, detail="No items provided.")
         

@@ -112,11 +112,47 @@ class ModelEngine:
             
         return chunks
 
+    def sanitize_adversarial_text(self, text: str) -> str:
+        """
+        Strips zero-width stealth characters and maps common homoglyphs to standard Latin.
+        Prevents evasion attacks targeting BPE tokenization.
+        """
+        if not text:
+            return ""
+            
+        invisible_chars = [
+            "\u200B", "\u200C", "\u200D", "\uFEFF", "\u00AD",
+            "\u200E", "\u200F", "\u2060", "\u2061", "\u2062", "\u2063", "\u2064"
+        ]
+        for ch in invisible_chars:
+            text = text.replace(ch, "")
+            
+        homoglyphs = {
+            'а': 'a', 'А': 'A',
+            'е': 'e', 'Е': 'E',
+            'о': 'o', 'О': 'O',
+            'р': 'p', 'Р': 'P',
+            'с': 'c', 'С': 'C',
+            'у': 'y', 'У': 'Y',
+            'х': 'x', 'Х': 'X',
+            'і': 'i', 'І': 'I',
+            'ј': 'j', 'Ј': 'J',
+            'ѕ': 's', 'Ѕ': 'S',
+            'ո': 'n', 'ս': 'u',
+        }
+        for k, v in homoglyphs.items():
+            text = text.replace(k, v)
+            
+        return text
+
     def predict(self, model_key: str, text: str, threshold: float = 0.5):
         import torch
 
         if self.tokenizer is None or self.model_v1 is None or self.model_v2 is None:
             self.load()
+
+        # Sanitize stealth zero-width and homoglyph evasions
+        text = self.sanitize_adversarial_text(text)
 
         model = self.model_v1 if model_key == "v1" else self.model_v2
         
@@ -171,25 +207,39 @@ class ModelEngine:
                 batch_input_ids.append(item["input_ids"] + [self.tokenizer.pad_token_id] * pad_len)
                 batch_attention_mask.append(item["attention_mask"] + [0] * pad_len)
             
-            b_input_ids = torch.tensor(batch_input_ids).to(self.device)
-            b_att_mask = torch.tensor(batch_attention_mask).to(self.device)
+            try:
+                b_input_ids = torch.tensor(batch_input_ids).to(self.device)
+                b_att_mask = torch.tensor(batch_attention_mask).to(self.device)
 
-            with torch.no_grad():
-                logits = model(input_ids=b_input_ids, attention_mask=b_att_mask).logits
-                probs = torch.softmax(logits, dim=-1).cpu().tolist()
+                with torch.no_grad():
+                    logits = model(input_ids=b_input_ids, attention_mask=b_att_mask).logits
+                    probs = torch.softmax(logits, dim=-1).cpu().tolist()
+            except RuntimeError as e:
+                if "out of memory" in str(e).lower() or "cuda" in str(e).lower():
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                    # Fallback cleanly to CPU
+                    b_input_ids = torch.tensor(batch_input_ids).to("cpu")
+                    b_att_mask = torch.tensor(batch_attention_mask).to("cpu")
+                    cpu_model = model.to("cpu")
+                    with torch.no_grad():
+                        logits = cpu_model(input_ids=b_input_ids, attention_mask=b_att_mask).logits
+                        probs = torch.softmax(logits, dim=-1).tolist()
+                else:
+                    raise e
                 
-                for j, prob in enumerate(probs):
-                    w = valid_weights[i + j]
-                    human_probs.append(prob[0])
-                    ai_probs.append(prob[1])
-                    chunk_weights.append(w)
-                    chunk_details.append({
-                        "text": valid_texts[i + j], 
-                        "ai_prob": prob[1] * 100.0, 
-                        "is_data": False, 
-                        "idx": chunk_order_map[i + j],
-                        "num_tokens": w
-                    })
+            for j, prob in enumerate(probs):
+                w = valid_weights[i + j]
+                human_probs.append(prob[0])
+                ai_probs.append(prob[1])
+                chunk_weights.append(w)
+                chunk_details.append({
+                    "text": valid_texts[i + j], 
+                    "ai_prob": prob[1] * 100.0, 
+                    "is_data": False, 
+                    "idx": chunk_order_map[i + j],
+                    "num_tokens": w
+                })
 
         chunk_details.sort(key=lambda x: x["idx"])
         for c in chunk_details:
@@ -212,6 +262,14 @@ class ModelEngine:
         high_ai_tokens = sum(c.get("num_tokens", 0) for c in high_ai_segments)
         ai_percentage = (high_ai_tokens / total_weight) * 100.0 if total_weight > 0 else 0.0
 
+        # Classification label with Mixed Origin detection for hybrid documents
+        if weighted_ai >= threshold:
+            label = "AI-Generated"
+        elif len(high_ai_segments) > 0 and len(chunk_details) > 1 and ai_percentage >= 15.0:
+            label = "Mixed Origin"
+        else:
+            label = "Human-Written"
+
         return {
             "prob_human": float(weighted_human) * 100.0,
             "prob_ai": float(weighted_ai) * 100.0,
@@ -219,7 +277,7 @@ class ModelEngine:
             "high_ai_segments": high_ai_segments,
             "all_segments": chunk_details,
             "ai_percentage": round(ai_percentage, 1),
-            "label": "AI-Generated" if weighted_ai >= threshold else "Human-Written",
+            "label": label,
             "model_key": model_key
         }
 

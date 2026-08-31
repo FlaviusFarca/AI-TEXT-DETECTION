@@ -58,7 +58,7 @@ export function CompareCard({
       <div className="space-y-2">
         <div className="relative h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
           <div
-            className={`absolute left-0 top-0 h-full rounded-full transition-all duration-700 ease-out ${isAi ? "bg-red-400" : "bg-emerald-400"}`}
+            className={`absolute left-0 top-0 h-full rounded-full transition-all duration-700 ease-out ${result.label === "Mixed Origin" ? "bg-amber-400" : isAi ? "bg-red-400" : "bg-emerald-400"}`}
             style={{ width: `${Math.max(0, Math.min(100, probAi))}%` }}
           />
         </div>

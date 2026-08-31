@@ -80,6 +80,18 @@ export function HighlightedText({
           return (
             <span
               key={idx}
+              onClick={() => {
+                if (hoveredSegment?.idx === idx) {
+                  setHoveredSegment(null);
+                } else {
+                  setHoveredSegment({
+                    text: seg.text,
+                    prob: seg.ai_prob,
+                    is_data: !!seg.is_data,
+                    idx,
+                  });
+                }
+              }}
               onMouseEnter={() =>
                 setHoveredSegment({
                   text: seg.text,

@@ -127,6 +127,16 @@ def test_parse_files_txt(client):
     assert data["files"][0]["filename"] == "sample_test.txt"
     assert data["files"][0]["char_count"] > 0
 
+def test_parse_files_size_limit(client):
+    # Simulate an oversized dummy file (e.g. 26 MB)
+    large_content = b"X" * (26 * 1024 * 1024)
+    files = {"files": ("large_file.txt", large_content, "text/plain")}
+    response = client.post("/api/parse-files", files=files)
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["files"]) == 1
+    assert "exceeds maximum allowed limit" in data["files"][0]["error"]
+
 def test_batch_detect_endpoint(client):
     payload = {
         "items": [
@@ -143,3 +153,12 @@ def test_batch_detect_endpoint(client):
     assert len(data["results"]) == 2
     assert "doc1.txt" in data["results"][0]["source_filename"]
     assert "doc2.txt" in data["results"][1]["source_filename"]
+
+def test_rate_limiter_mechanism(client):
+    from main import InMemoryRateLimiter
+    custom_limiter = InMemoryRateLimiter(requests_per_minute=3)
+    ip = "192.168.1.100"
+    assert custom_limiter.check(ip) is True
+    assert custom_limiter.check(ip) is True
+    assert custom_limiter.check(ip) is True
+    assert custom_limiter.check(ip) is False  # 4th request in same minute rejected

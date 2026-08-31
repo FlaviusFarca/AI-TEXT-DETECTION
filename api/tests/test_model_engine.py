@@ -81,3 +81,12 @@ def test_chunk_text_by_sentences(neural_engine):
     assert len(chunks) >= 1
     for chunk in chunks:
         assert len(chunk) <= 50
+
+def test_sanitize_adversarial_text(neural_engine):
+    # Text injected with zero-width characters (\u200B) and Cyrillic homoglyphs ('а', 'е', 'о')
+    dirty_text = "Th\u200Bis is а t\uFEFFest s\u200Ce\u043Etеnc\u0435."
+    clean = neural_engine.sanitize_adversarial_text(dirty_text)
+    assert "\u200B" not in clean
+    assert "\uFEFF" not in clean
+    assert "\u200C" not in clean
+    assert "This is a" in clean

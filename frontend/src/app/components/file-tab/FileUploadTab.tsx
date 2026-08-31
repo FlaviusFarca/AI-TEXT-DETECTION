@@ -38,7 +38,20 @@ export function FileUploadTab({
   onDownloadPDF,
 }: FileUploadTabProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const [filter, setFilter] = useState<"all" | "ai" | "human">("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const filteredResults = batchResults.filter((r) => {
+    const aiPct = r.ai_percentage || 0;
+    if (filter === "ai") return aiPct > 30 || r.label === "AI-Generated";
+    if (filter === "human") return aiPct <= 30 && r.label !== "AI-Generated";
+    return true;
+  });
+
+  const totalPages = Math.max(1, Math.ceil(filteredResults.length / pageSize));
+  const paginatedResults = filteredResults.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return (
     <div
@@ -247,12 +260,67 @@ export function FileUploadTab({
             </div>
           </div>
 
+          {/* Filter pills & counts */}
+          <div className="flex items-center justify-between flex-wrap gap-3 pt-2">
+            <div className="flex items-center gap-1.5 bg-[#F1F5F9] p-1 rounded-xl border border-[#E2E8F0] text-xs">
+              <button
+                onClick={() => { setFilter("all"); setCurrentPage(1); }}
+                className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
+                  filter === "all" ? "bg-white text-[#3B49DF] shadow-2xs" : "text-[#64748B] hover:text-[#0B1E3B]"
+                }`}
+              >
+                All ({batchResults.length})
+              </button>
+              <button
+                onClick={() => { setFilter("ai"); setCurrentPage(1); }}
+                className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
+                  filter === "ai" ? "bg-white text-red-600 shadow-2xs" : "text-[#64748B] hover:text-red-600"
+                }`}
+              >
+                AI Flagged ({batchResults.filter((r) => (r.ai_percentage || 0) > 30 || r.label === "AI-Generated").length})
+              </button>
+              <button
+                onClick={() => { setFilter("human"); setCurrentPage(1); }}
+                className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
+                  filter === "human" ? "bg-white text-emerald-600 shadow-2xs" : "text-[#64748B] hover:text-emerald-600"
+                }`}
+              >
+                Human-Written ({batchResults.filter((r) => (r.ai_percentage || 0) <= 30 && r.label !== "AI-Generated").length})
+              </button>
+            </div>
+
+            {totalPages > 1 && (
+              <div className="flex items-center gap-2 text-xs font-medium text-[#64748B]">
+                <span>Page {currentPage} of {totalPages}</span>
+                <div className="flex gap-1">
+                  <button
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    className="px-2.5 py-1 rounded-lg border border-[#C8D6EB] bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#F8FAFC] cursor-pointer"
+                  >
+                    Prev
+                  </button>
+                  <button
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    className="px-2.5 py-1 rounded-lg border border-[#C8D6EB] bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#F8FAFC] cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="space-y-4">
-            {batchResults.map((r, i) => {
+            {paginatedResults.map((r, i) => {
               const aiPct = r.ai_percentage || 0;
               let color = "#16a34a", bg = "#f0fdf4", border = "#86efac", verdict = "No AI fragments detected";
-              if (aiPct > 30) { color = "#dc2626"; bg = "#fef2f2"; border = "#fca5a5"; verdict = "Majority AI content"; }
-              else if (aiPct > 0) { color = "#d97706"; bg = "#fffbeb"; border = "#fcd34d"; verdict = "Minimal AI content"; }
+              if (r.label === "Mixed Origin" || (aiPct > 0 && aiPct <= 30)) {
+                color = "#d97706"; bg = "#fffbeb"; border = "#fcd34d"; verdict = "Mixed / Partial AI content";
+              } else if (aiPct > 30 || r.label === "AI-Generated") {
+                color = "#dc2626"; bg = "#fef2f2"; border = "#fca5a5"; verdict = "Majority AI content";
+              }
 
               return (
                 <div key={i} className="bg-white border border-[#C8D6EB] rounded-2xl p-5 shadow-xs grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
