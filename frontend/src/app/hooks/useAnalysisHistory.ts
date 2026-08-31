@@ -23,13 +23,11 @@ export function useAnalysisHistory() {
 
   const addEntry = useCallback(
     (inputText: string, result: DetectionResponse) => {
-      const first = result.results[0];
       const entry: HistoryEntry = {
         id: Date.now(),
         timestamp: new Date().toISOString(),
-        textPreview: inputText.trim().slice(0, 65) + (inputText.trim().length > 65 ? "..." : ""),
-        aiPct: first.ai_percentage,
-        label: first.label,
+        textSnippet: inputText.trim().slice(0, 65) + (inputText.trim().length > 65 ? "..." : ""),
+        response: result,
       };
 
       setHistory((prev) => {

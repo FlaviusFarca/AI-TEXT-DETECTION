@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { LinguisticsPanel } from '../components/text-tab/LinguisticsPanel';
-import type { LinguisticsData } from '../../types';
+import type { LinguisticsData } from '../types';
 import React from 'react';
 
 describe('LinguisticsPanel Component', () => {

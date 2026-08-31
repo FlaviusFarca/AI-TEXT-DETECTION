@@ -1,7 +1,7 @@
-﻿import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { HighlightedText } from '../components/text-tab/HighlightedText';
-import type { DetectionResult } from '../../types';
+import type { DetectionResult } from '../types';
 import React from 'react';
 
 describe('HighlightedText Component', () => {

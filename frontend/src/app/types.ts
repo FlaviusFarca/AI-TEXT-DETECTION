@@ -69,7 +69,6 @@ export interface LoadedFile {
 export interface HistoryEntry {
   id: number;
   timestamp: string;
-  textPreview: string;
-  aiPct: number;
-  label: string;
+  textSnippet: string;
+  response: DetectionResponse;
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { SingleResultCard } from '../components/text-tab/SingleResultCard';
-import type { DetectionResult } from '../../types';
+import type { DetectionResult } from '../types';
 import React from 'react';
 
 describe('SingleResultCard Component', () => {

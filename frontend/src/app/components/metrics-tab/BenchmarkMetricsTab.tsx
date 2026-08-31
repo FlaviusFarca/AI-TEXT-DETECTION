@@ -76,7 +76,7 @@ export function BenchmarkMetricsTab() {
               <XAxis type="number" domain={[0, 100]} stroke="#52637D" fontSize={11} tickLine={false} unit="%" />
               <YAxis type="category" dataKey="name" stroke="#52637D" fontSize={11} tickLine={false} width={72} />
               <RechartsTooltip
-                formatter={(value: number) => [`${value.toFixed(2)}%`, "F1-Score"]}
+                formatter={(value: any) => [`${Number(value).toFixed(2)}%`, "F1-Score"]}
                 contentStyle={{
                   backgroundColor: "#FFFFFF",
                   border: "1px solid #C8D6EB",

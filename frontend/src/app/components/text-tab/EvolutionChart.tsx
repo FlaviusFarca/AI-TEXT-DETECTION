@@ -27,7 +27,7 @@ export function EvolutionChart({ activeDisplayResult, threshold }: EvolutionChar
   const chartData = activeDisplayResult.all_segments
     .filter((s: any) => !s.is_data)
     .map((s: any, idx: number) => ({
-      name: Frag ,
+      name: `Frag ${idx + 1}`,
       ai_prob: Math.round(s.ai_prob * 10) / 10,
     }));
 
@@ -62,7 +62,7 @@ export function EvolutionChart({ activeDisplayResult, threshold }: EvolutionChar
             <XAxis dataKey="name" stroke="#9AA7C0" fontSize={10} tickLine={false} />
             <YAxis domain={[0, 100]} stroke="#9AA7C0" fontSize={10} tickLine={false} unit="%" />
             <RechartsTooltip
-              formatter={(val: number) => [`${val.toFixed(1)}%`, "AI Probability"]}
+              formatter={(val: any) => [`${Number(val).toFixed(1)}%`, "AI Probability"]}
               contentStyle={{
                 backgroundColor: "#FFFFFF",
                 border: "1px solid #C8D6EB",
