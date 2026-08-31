@@ -162,3 +162,24 @@ def test_rate_limiter_mechanism(client):
     assert custom_limiter.check(ip) is True
     assert custom_limiter.check(ip) is True
     assert custom_limiter.check(ip) is False  # 4th request in same minute rejected
+
+def test_parse_files_markdown(client):
+    md_content = b"# Document Title\n\nThis is markdown prose with synthetic tokens."
+    files = {"files": ("sample_report.md", md_content, "text/markdown")}
+    response = client.post("/api/parse-files", files=files)
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["files"]) == 1
+    assert data["files"][0]["filename"] == "sample_report.md"
+    assert data["files"][0]["char_count"] > 0
+    assert "Document Title" in data["files"][0]["text"]
+
+def test_get_client_ip_headers(client):
+    payload = {
+        "text": "Valid research text sample.",
+        "models": ["v2"],
+        "threshold": 0.5
+    }
+    # Test X-Forwarded-For header extraction
+    response = client.post("/api/detect", json=payload, headers={"X-Forwarded-For": "203.0.113.195, 70.41.3.18"})
+    assert response.status_code == 200

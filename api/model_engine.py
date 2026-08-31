@@ -82,7 +82,7 @@ class ModelEngine:
         Splits text into chunks respecting sentence boundaries so contextual attention is preserved.
         """
         import re
-        raw_sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', text) if s.strip()]
+        raw_sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n{2,}', text) if s.strip()]
         if not raw_sentences:
             raw_sentences = [text.strip()]
             
@@ -254,8 +254,8 @@ class ModelEngine:
             weighted_human = sum(p * w for p, w in zip(human_probs, chunk_weights)) / total_weight
             weighted_ai = sum(p * w for p, w in zip(ai_probs, chunk_weights)) / total_weight
         else:
-            weighted_human = 0.5
-            weighted_ai = 0.5
+            weighted_human = 1.0
+            weighted_ai = 0.0
 
         threshold_pct = threshold * 100.0
         high_ai_segments = [c for c in chunk_details if not c.get("is_data") and c["ai_prob"] >= threshold_pct]
@@ -266,7 +266,9 @@ class ModelEngine:
         ai_percentage = (high_ai_tokens / total_weight) * 100.0 if total_weight > 0 else 0.0
 
         # Classification label with Mixed Origin detection for hybrid documents
-        if weighted_ai >= threshold:
+        if total_weight == 0:
+            label = "Human-Written"
+        elif weighted_ai >= threshold:
             label = "AI-Generated"
         elif len(high_ai_segments) > 0 and len(chunk_details) > 1 and ai_percentage >= 15.0:
             label = "Mixed Origin"

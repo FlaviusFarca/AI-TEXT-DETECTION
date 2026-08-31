@@ -107,9 +107,18 @@ def run_model_inference(m_key: str, text: str, threshold: float) -> dict:
         res["threshold_pct"] = threshold * 100
         return res
 
+def get_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("X-Forwarded-For")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    real_ip = request.headers.get("X-Real-IP")
+    if real_ip:
+        return real_ip.strip()
+    return request.client.host if request.client else "127.0.0.1"
+
 @app.post("/api/detect")
 def detect(req: DetectRequest, request: Request):
-    client_ip = request.client.host if request.client else "127.0.0.1"
+    client_ip = get_client_ip(request)
     if not rate_limiter.check(client_ip):
         raise HTTPException(status_code=429, detail="Rate limit exceeded. Maximum 120 requests per minute.")
 
@@ -168,12 +177,17 @@ async def parse_files(files: List[UploadFile] = File(...)):
         csv_cols = []
 
         try:
-            if fname.lower().endswith(".txt"):
+            if fname.lower().endswith(".txt") or fname.lower().endswith(".md"):
                 extracted_text = content.decode("utf-8", errors="replace").strip()
             elif fname.lower().endswith(".docx"):
                 import docx
                 doc = docx.Document(io.BytesIO(content))
-                extracted_text = "\n".join(para.text for para in doc.paragraphs if para.text.strip()).strip()
+                para_texts = [para.text for para in doc.paragraphs if para.text.strip()]
+                table_texts = [
+                    " ".join(cell.text.strip() for cell in row.cells if cell.text.strip())
+                    for table in doc.tables for row in table.rows
+                ]
+                extracted_text = "\n".join(para_texts + [t for t in table_texts if t]).strip()
             elif fname.lower().endswith(".pdf"):
                 import pypdf
                 reader = pypdf.PdfReader(io.BytesIO(content))
@@ -224,7 +238,7 @@ async def parse_files(files: List[UploadFile] = File(...)):
 
 @app.post("/api/batch-detect")
 def batch_detect(req: BatchDetectRequest, request: Request):
-    client_ip = request.client.host if request.client else "127.0.0.1"
+    client_ip = get_client_ip(request)
     if not rate_limiter.check(client_ip):
         raise HTTPException(status_code=429, detail="Rate limit exceeded. Maximum 120 requests per minute.")
 

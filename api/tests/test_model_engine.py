@@ -90,3 +90,10 @@ def test_sanitize_adversarial_text(neural_engine):
     assert "\uFEFF" not in clean
     assert "\u200C" not in clean
     assert "This is a" in clean
+
+def test_neural_predict_pure_technical_data(neural_engine):
+    data_text = "1234567890 987654321 456789123 000111222 333444555 666777888"
+    res = neural_engine.predict("v2", data_text, threshold=0.5)
+    assert res["prob_ai"] == 0.0
+    assert res["prob_human"] == 100.0
+    assert res["label"] == "Human-Written"

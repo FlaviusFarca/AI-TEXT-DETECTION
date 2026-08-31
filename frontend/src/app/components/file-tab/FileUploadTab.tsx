@@ -84,7 +84,7 @@ export function FileUploadTab({
           ref={fileInputRef}
           type="file"
           multiple
-          accept=".csv,.pdf,.docx,.txt"
+          accept=".csv,.pdf,.docx,.txt,.md"
           className="hidden"
           onChange={(e) => {
             onFileUpload(e.target.files);
@@ -93,7 +93,7 @@ export function FileUploadTab({
         />
         <UploadCloud size={48} className="mx-auto text-[#3B49DF] mb-3 stroke-[1.5]" />
         <h3 className="font-display text-base font-bold text-[#0B1E3B]">Drag &amp; Drop files here</h3>
-        <p className="text-xs text-[#52637D] mt-1">Supports .CSV, .PDF, .DOCX, and .TXT</p>
+        <p className="text-xs text-[#52637D] mt-1">Supports .CSV, .PDF, .DOCX, .TXT, and .MD</p>
         <button
           type="button"
           className="mt-4 bg-white border border-[#C8D6EB] px-4 py-2 rounded-xl text-xs font-semibold text-[#0B1E3B] hover:border-[#3B49DF] hover:bg-[#EEF2FF] hover:text-[#3B49DF] transition-all shadow-2xs cursor-pointer"

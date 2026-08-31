@@ -83,6 +83,20 @@ export default function Home() {
 
   const activeDetectReqId = useRef(0);
 
+  const extractErrorMessage = (err: any, fallback: string): string => {
+    const detail = err?.response?.data?.detail;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+      return detail
+        .map((d: any) => (typeof d === "string" ? d : d.msg || JSON.stringify(d)))
+        .join("; ");
+    }
+    if (err?.message && typeof err.message === "string" && !err.response) {
+      return err.message;
+    }
+    return fallback;
+  };
+
   const handleDetect = async () => {
     const reqId = ++activeDetectReqId.current;
     if (!text.trim() || selectedModels.length === 0) return;
@@ -112,8 +126,10 @@ export default function Home() {
     } catch (err: any) {
       if (reqId !== activeDetectReqId.current) return;
       console.error(err);
-      const detail = err.response?.data?.detail;
-      const msg = typeof detail === "string" ? detail : "Analysis failed. Make sure the backend server is running on port 8000.";
+      const msg = extractErrorMessage(
+        err,
+        "Analysis failed. Make sure the backend server is running on port 8000."
+      );
       setErrorMsg(msg);
       addToast(msg, "error");
     } finally {
@@ -146,9 +162,10 @@ export default function Home() {
       link.remove();
       window.URL.revokeObjectURL(url);
       addToast("PDF report downloaded.", "success");
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      addToast("Could not generate PDF report. Check backend.", "error");
+      const msg = extractErrorMessage(e, "Could not generate PDF report. Check backend.");
+      addToast(msg, "error");
     }
   };
 
@@ -172,8 +189,8 @@ export default function Home() {
       addToast(`${newFiles.length} file(s) loaded successfully.`, "success");
     } catch (e: any) {
       console.error(e);
-      const detail = e.response?.data?.detail;
-      addToast(typeof detail === "string" ? detail : "Failed to parse uploaded files. Check file format.", "error");
+      const msg = extractErrorMessage(e, "Failed to parse uploaded files. Check file format.");
+      addToast(msg, "error");
     }
   };
 
@@ -205,8 +222,8 @@ export default function Home() {
       addToast(`Batch analysis complete: ${results.length} results generated.`, "success");
     } catch (e: any) {
       console.error(e);
-      const detail = e.response?.data?.detail;
-      addToast(typeof detail === "string" ? detail : "Batch analysis encountered an error.", "error");
+      const msg = extractErrorMessage(e, "Batch analysis encountered an error.");
+      addToast(msg, "error");
     } finally {
       setBatchLoading(false);
       setBatchProgress(100);

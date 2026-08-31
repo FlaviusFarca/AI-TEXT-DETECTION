@@ -152,17 +152,21 @@ def compute_text_linguistics(text: str):
         "language_info": lang_info
     }
 
+try:
+    from langdetect import detect_langs, DetectorFactory
+    DetectorFactory.seed = 0
+except ImportError:
+    detect_langs = None
+
 def detect_text_language(text: str) -> dict:
     """
     Detects input language using langdetect.
     Returns language metadata and guardrail warning for non-English texts.
     """
-    if not text or len(text.strip()) < 15:
+    if not text or len(text.strip()) < 15 or detect_langs is None:
         return {"language": "en", "is_english": True, "confidence": 1.0, "warning": None}
     
     try:
-        from langdetect import detect_langs, DetectorFactory
-        DetectorFactory.seed = 0
         langs = detect_langs(text)
         if langs:
             top = langs[0]

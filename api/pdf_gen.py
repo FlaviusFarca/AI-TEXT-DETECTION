@@ -31,7 +31,7 @@ def clean_latin(text: str) -> str:
     
     # Strip combining diacritical marks cleanly
     normalized = "".join(c for c in unicodedata.normalize('NFKD', text) if not unicodedata.combining(c))
-    safe_text = normalized.encode('ascii', 'replace').decode('ascii')
+    safe_text = normalized.encode('latin-1', 'replace').decode('latin-1')
     return safe_text
 
 def generate_pdf_report(r, original_pdf_bytes=None):
