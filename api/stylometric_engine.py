@@ -132,8 +132,8 @@ class StylometricEngine:
 
     def _empty_result(self) -> Dict[str, Any]:
         return {
-            "prob_human": 50.0,
-            "prob_ai": 50.0,
+            "prob_human": 0.0,
+            "prob_ai": 0.0,
             "num_chunks": 0,
             "high_ai_segments": [],
             "all_segments": [],

@@ -6,6 +6,8 @@ interface FileUploadTabProps {
   loadedFiles: LoadedFile[];
   selectedFileIndices: number[];
   setSelectedFileIndices: (indices: number[]) => void;
+  selectedModels: string[];
+  setSelectedModels: (models: string[]) => void;
   batchThreshold: number;
   setBatchThreshold: (t: number) => void;
   batchLoading: boolean;
@@ -24,6 +26,8 @@ export function FileUploadTab({
   loadedFiles,
   selectedFileIndices,
   setSelectedFileIndices,
+  selectedModels,
+  setSelectedModels,
   batchThreshold,
   setBatchThreshold,
   batchLoading,
@@ -129,10 +133,19 @@ export function FileUploadTab({
             <label className="flex items-center gap-2 text-xs font-medium text-[#0B1E3B] cursor-pointer">
               <input
                 type="checkbox"
-                checked={selectedFileIndices.length === loadedFiles.length}
+                checked={
+                  loadedFiles.filter((f) => f.text && f.text.trim().length > 0 && !f.error).length > 0 &&
+                  selectedFileIndices.length === loadedFiles.filter((f) => f.text && f.text.trim().length > 0 && !f.error).length
+                }
                 onChange={(e) => {
-                  if (e.target.checked) setSelectedFileIndices(loadedFiles.map((_, i) => i));
-                  else setSelectedFileIndices([]);
+                  if (e.target.checked) {
+                    const validIndices = loadedFiles
+                      .map((f, i) => (f.text && f.text.trim().length > 0 && !f.error ? i : -1))
+                      .filter((i) => i >= 0);
+                    setSelectedFileIndices(validIndices);
+                  } else {
+                    setSelectedFileIndices([]);
+                  }
                 }}
                 className="rounded accent-[#3B49DF]"
               />
@@ -196,6 +209,58 @@ export function FileUploadTab({
 
           {/* THRESHOLD + DETECT */}
           <div className="pt-2 border-t border-[#E2E8F5] space-y-4">
+            {/* Active Model Selection */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#0B1E3B]">
+                  Analysis Models ({selectedModels.length} selected)
+                </span>
+                {selectedModels.length > 1 && (
+                  <span className="text-[10px] font-semibold text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md">
+                    Multi-Model Comparison
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {[
+                  { key: "v2", name: "RoBERTa v2", sub: "5 AI models (Default)" },
+                  { key: "v1", name: "RoBERTa v1", sub: "ChatGPT only" },
+                  { key: "rf", name: "Stylometric RF", sub: "Statistical baseline" },
+                ].map(({ key, name, sub }) => {
+                  const isChecked = selectedModels.includes(key);
+                  return (
+                    <label
+                      key={key}
+                      className={`flex items-start gap-2 p-2 rounded-xl border transition-all cursor-pointer select-none ${
+                        isChecked
+                          ? "bg-[#EEF2FF]/80 border-[#3B49DF] ring-1 ring-[#3B49DF]/20"
+                          : "bg-white border-[#C8D6EB] hover:border-[#3B49DF]/50"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedModels([...selectedModels, key]);
+                          } else {
+                            if (selectedModels.length > 1) {
+                              setSelectedModels(selectedModels.filter((m) => m !== key));
+                            }
+                          }
+                        }}
+                        className="mt-0.5 rounded accent-[#3B49DF] cursor-pointer"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#0B1E3B] truncate">{name}</div>
+                        <div className="text-[10px] text-[#52637D] truncate">{sub}</div>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
             <div>
               <div className="flex justify-between text-xs font-semibold text-[#0B1E3B] mb-1">
                 <span>Decision Threshold (%)</span>

@@ -20,8 +20,14 @@ export function HistoryDrawer({
   if (!showHistory) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-xs">
-      <div className="bg-white w-full max-w-md h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto">
+    <div
+      onClick={() => setShowHistory(false)}
+      className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-xs cursor-pointer"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white w-full max-w-md h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto cursor-default"
+      >
         <div>
           <div className="flex items-center justify-between pb-4 border-b border-[#C8D6EB]">
             <div className="flex items-center gap-2">
@@ -47,11 +53,20 @@ export function HistoryDrawer({
                 return (
                   <div
                     key={item.id}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onRestore(item);
+                        setShowHistory(false);
+                      }
+                    }}
                     onClick={() => {
                       onRestore(item);
                       setShowHistory(false);
                     }}
-                    className="p-3 border border-[#C8D6EB] rounded-xl hover:border-[#3B49DF] hover:bg-[#F8FAFC] cursor-pointer transition-all space-y-1.5 shadow-2xs"
+                    className="p-3 border border-[#C8D6EB] rounded-xl hover:border-[#3B49DF] hover:bg-[#F8FAFC] cursor-pointer transition-all space-y-1.5 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
                   >
                     <div className="flex justify-between items-center text-[11px]">
                       <span className="font-mono text-[#52637D]">

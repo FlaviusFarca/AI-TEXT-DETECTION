@@ -18,8 +18,8 @@ def test_is_technical_data(neural_engine):
 def test_neural_predict_empty_text(neural_engine):
     res = neural_engine.predict("v2", "")
     assert res["num_chunks"] == 0
-    assert res["prob_human"] == 50.0
-    assert res["prob_ai"] == 50.0
+    assert res["prob_human"] == 0.0
+    assert res["prob_ai"] == 0.0
     assert res["high_ai_segments"] == []
     assert res["all_segments"] == []
 

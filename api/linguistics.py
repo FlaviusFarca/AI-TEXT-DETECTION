@@ -1,6 +1,5 @@
 import re
 import math
-import textstat
 from textblob import TextBlob
 
 def compute_text_linguistics(text: str):

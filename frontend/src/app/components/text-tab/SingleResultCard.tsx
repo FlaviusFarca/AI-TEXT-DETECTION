@@ -44,9 +44,10 @@ export function SingleResultCard({
   };
 
   const handleCopyMarkdown = () => {
+    const verdict = result.label === "Mixed Origin" ? "Mixed Origin" : isAi ? "AI-Generated" : "Human-Written";
     const md = `### TextScan Forensics Analysis Report
 - **Model:** RoBERTa ${modelKey}
-- **Verdict:** ${isAi ? "AI-Generated" : "Human-Written"} (${confidence})
+- **Verdict:** ${verdict} (${confidence})
 - **AI Probability:** ${probAi.toFixed(1)}%
 - **Human Probability:** ${probHuman.toFixed(1)}%
 - **Analyzed Fragments:** ${numChunks} (${flagged} flagged >= ${threshold}% threshold)
@@ -94,7 +95,7 @@ export function SingleResultCard({
         <div className="relative h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
           <div
             className={`absolute left-0 top-0 h-full rounded-full transition-all duration-700 ease-out ${
-              isAi ? "bg-red-400" : "bg-emerald-400"
+              result.label === "Mixed Origin" ? "bg-amber-400" : isAi ? "bg-red-400" : "bg-emerald-400"
             }`}
             style={{ width: `${Math.max(0, Math.min(100, probAi))}%` }}
           />

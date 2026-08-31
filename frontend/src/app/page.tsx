@@ -81,7 +81,10 @@ export default function Home() {
     setErrorMsg(null);
   };
 
+  const activeDetectReqId = useRef(0);
+
   const handleDetect = async () => {
+    const reqId = ++activeDetectReqId.current;
     if (!text.trim() || selectedModels.length === 0) return;
     setLoading(true);
     setErrorMsg(null);
@@ -91,6 +94,7 @@ export default function Home() {
         models: selectedModels,
         threshold: threshold / 100,
       });
+      if (reqId !== activeDetectReqId.current) return;
       setResultData(res.data);
       if (res.data.results && res.data.results.length > 0) {
         setCompareActiveModel(res.data.results[0].model_key || "v2");
@@ -106,17 +110,21 @@ export default function Home() {
         resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 150);
     } catch (err: any) {
+      if (reqId !== activeDetectReqId.current) return;
       console.error(err);
       const detail = err.response?.data?.detail;
       const msg = typeof detail === "string" ? detail : "Analysis failed. Make sure the backend server is running on port 8000.";
       setErrorMsg(msg);
       addToast(msg, "error");
     } finally {
-      setLoading(false);
+      if (reqId === activeDetectReqId.current) {
+        setLoading(false);
+      }
     }
   };
 
   const handleClear = () => {
+    activeDetectReqId.current++;
     setText("");
     setResultData(null);
     setErrorMsg(null);
@@ -136,6 +144,7 @@ export default function Home() {
       document.body.appendChild(link);
       link.click();
       link.remove();
+      window.URL.revokeObjectURL(url);
       addToast("PDF report downloaded.", "success");
     } catch (e) {
       console.error(e);
@@ -226,13 +235,18 @@ export default function Home() {
     link.href = url;
     link.download = `TextScan_BatchReport_${Date.now()}.txt`;
     link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   const exportBatchCSV = () => {
     if (batchResults.length === 0) return;
     let csv = "Filename,AI_Probability,Human_Probability,Verdict,Model,Chunks_Analyzed\n";
     batchResults.forEach((r) => {
-      csv += `"${r.source_filename}",${r.prob_ai.toFixed(2)},${r.prob_human.toFixed(2)},"${r.label}","${r.model}",${r.num_chunks}\n`;
+      const safeFname = (r.source_filename || "").replace(/"/g, '""');
+      const safeVerdict = (r.label || "").replace(/"/g, '""');
+      const safeModel = (r.model || "").replace(/"/g, '""');
+      csv += `"${safeFname}",${r.prob_ai.toFixed(2)},${r.prob_human.toFixed(2)},"${safeVerdict}","${safeModel}",${r.num_chunks}\n`;
     });
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -240,6 +254,8 @@ export default function Home() {
     link.href = url;
     link.download = `TextScan_BatchReport_${Date.now()}.csv`;
     link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   // ── RENDER ───────────────────────────────────────────────────────────────
@@ -394,6 +410,8 @@ export default function Home() {
             loadedFiles={loadedFiles}
             selectedFileIndices={selectedFileIndices}
             setSelectedFileIndices={setSelectedFileIndices}
+            selectedModels={selectedModels}
+            setSelectedModels={setSelectedModels}
             batchThreshold={batchThreshold}
             setBatchThreshold={setBatchThreshold}
             batchLoading={batchLoading}
@@ -428,7 +446,7 @@ export default function Home() {
         history={history}
         clearHistory={clearHistory}
         onRestore={(entry) => {
-          setText(entry.textSnippet);
+          setText(entry.fullText || entry.textSnippet);
           setResultData(entry.response);
           setErrorMsg(null);
         }}

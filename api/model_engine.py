@@ -218,13 +218,16 @@ class ModelEngine:
                 if "out of memory" in str(e).lower() or "cuda" in str(e).lower():
                     if torch.cuda.is_available():
                         torch.cuda.empty_cache()
-                    # Fallback cleanly to CPU
+                    # Fallback cleanly to CPU for this batch
                     b_input_ids = torch.tensor(batch_input_ids).to("cpu")
                     b_att_mask = torch.tensor(batch_attention_mask).to("cpu")
                     cpu_model = model.to("cpu")
                     with torch.no_grad():
                         logits = cpu_model(input_ids=b_input_ids, attention_mask=b_att_mask).logits
                         probs = torch.softmax(logits, dim=-1).tolist()
+                    # Restore model back to CUDA device for subsequent batches
+                    if self.device and self.device.type == "cuda":
+                        model.to(self.device)
                 else:
                     raise e
                 
@@ -283,8 +286,8 @@ class ModelEngine:
 
     def _empty_result(self):
         return {
-            "prob_human": 50.0,
-            "prob_ai": 50.0,
+            "prob_human": 0.0,
+            "prob_ai": 0.0,
             "num_chunks": 0,
             "high_ai_segments": [],
             "all_segments": [],

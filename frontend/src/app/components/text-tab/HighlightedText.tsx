@@ -1,6 +1,6 @@
 import React from "react";
 import { Info } from "lucide-react";
-import type { DetectionResult } from "../../types";
+import type { DetectionResult, TextSegment } from "../../types";
 
 interface HighlightedTextProps {
   activeDisplayResult: DetectionResult | null;
@@ -62,7 +62,7 @@ export function HighlightedText({
 
       {/* Highlighted spans */}
       <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 leading-loose text-[15px] font-sans text-[#1F2937] shadow-xs select-text">
-        {activeDisplayResult.all_segments.map((seg: any, idx: number) => {
+        {activeDisplayResult.all_segments.map((seg: TextSegment, idx: number) => {
           const prob = seg.ai_prob;
           let bg = "#bbf7d0";
           let border = "#86efac";
@@ -80,6 +80,23 @@ export function HighlightedText({
           return (
             <span
               key={idx}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  if (hoveredSegment?.idx === idx) {
+                    setHoveredSegment(null);
+                  } else {
+                    setHoveredSegment({
+                      text: seg.text,
+                      prob: seg.ai_prob,
+                      is_data: !!seg.is_data,
+                      idx,
+                    });
+                  }
+                }
+              }}
               onClick={() => {
                 if (hoveredSegment?.idx === idx) {
                   setHoveredSegment(null);
@@ -105,7 +122,7 @@ export function HighlightedText({
                 backgroundColor: bg,
                 borderBottom: isHovered ? "2px solid #3B49DF" : `2px solid ${border}`,
               }}
-              className={`px-1 py-0.5 rounded-xs mx-0.5 cursor-pointer transition-colors duration-150 ${
+              className={`px-1 py-0.5 rounded-xs mx-0.5 cursor-pointer transition-colors duration-150 focus:outline-none focus:ring-1 focus:ring-[#3B49DF] ${
                 isHovered
                   ? "brightness-90 filter"
                   : "hover:brightness-95"

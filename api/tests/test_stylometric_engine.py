@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 from stylometric_engine import StylometricEngine
 
 @pytest.fixture(scope="module")
@@ -27,8 +27,8 @@ def test_feature_extraction(stylometric_engine):
 def test_predict_empty_text(stylometric_engine):
     res = stylometric_engine.predict("")
     assert res["num_chunks"] == 0
-    assert res["prob_human"] == 50.0
-    assert res["prob_ai"] == 50.0
+    assert res["prob_human"] == 0.0
+    assert res["prob_ai"] == 0.0
     assert res["label"] == "Unknown"
 
 def test_predict_valid_text(stylometric_engine):

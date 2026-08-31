@@ -82,5 +82,6 @@ export interface HistoryEntry {
   id: number;
   timestamp: string;
   textSnippet: string;
+  fullText?: string;
   response: DetectionResponse;
 }

@@ -27,6 +27,7 @@ export function useAnalysisHistory() {
         id: Date.now(),
         timestamp: new Date().toISOString(),
         textSnippet: inputText.trim().slice(0, 65) + (inputText.trim().length > 65 ? "..." : ""),
+        fullText: inputText,
         response: result,
       };
 

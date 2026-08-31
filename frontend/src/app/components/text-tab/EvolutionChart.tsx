@@ -7,8 +7,9 @@ import {
   CartesianGrid,
   Tooltip as RechartsTooltip,
   ResponsiveContainer,
+  ReferenceLine,
 } from "recharts";
-import type { DetectionResult } from "../../types";
+import type { DetectionResult, TextSegment } from "../../types";
 
 interface EvolutionChartProps {
   activeDisplayResult: DetectionResult | null;
@@ -25,8 +26,8 @@ export function EvolutionChart({ activeDisplayResult, threshold }: EvolutionChar
   }
 
   const chartData = activeDisplayResult.all_segments
-    .filter((s: any) => !s.is_data)
-    .map((s: any, idx: number) => ({
+    .filter((s: TextSegment) => !s.is_data)
+    .map((s: TextSegment, idx: number) => ({
       name: `Frag ${idx + 1}`,
       ai_prob: Math.round(s.ai_prob * 10) / 10,
     }));
@@ -61,6 +62,7 @@ export function EvolutionChart({ activeDisplayResult, threshold }: EvolutionChar
             <CartesianGrid strokeDasharray="3 3" stroke="#EEF2F6" />
             <XAxis dataKey="name" stroke="#9AA7C0" fontSize={10} tickLine={false} />
             <YAxis domain={[0, 100]} stroke="#9AA7C0" fontSize={10} tickLine={false} unit="%" />
+            <ReferenceLine y={threshold} stroke="#f87171" strokeDasharray="4 4" strokeWidth={1.5} />
             <RechartsTooltip
               formatter={(val: any) => [`${Number(val).toFixed(1)}%`, "AI Probability"]}
               contentStyle={{

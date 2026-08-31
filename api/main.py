@@ -25,6 +25,12 @@ class InMemoryRateLimiter:
     def check(self, ip: str) -> bool:
         now = time.time()
         window = now - 60
+        # Periodic cleanup of expired IP keys when tracking table grows
+        if len(self.requests) > 500:
+            dead_ips = [k for k, v in list(self.requests.items()) if not v or v[-1] <= window]
+            for k in dead_ips:
+                self.requests.pop(k, None)
+
         self.requests[ip] = [t for t in self.requests[ip] if t > window]
         if len(self.requests[ip]) >= self.rpm:
             return False
@@ -61,8 +67,12 @@ class DetectRequest(BaseModel):
     models: Optional[List[str]] = None  # e.g. ["v2", "v1", "rf"]
     threshold: float = 0.5
 
+class BatchItem(BaseModel):
+    filename: Optional[str] = "Document"
+    text: str = Field(..., max_length=150_000)
+
 class BatchDetectRequest(BaseModel):
-    items: List[dict]  # [{"filename": "...", "text": "..."}]
+    items: List[BatchItem]
     model: Optional[str] = "v2"
     models: Optional[List[str]] = None
     threshold: float = 0.5
@@ -226,8 +236,8 @@ def batch_detect(req: BatchDetectRequest, request: Request):
         target_models = req.models if (req.models and len(req.models) > 0) else ([req.model] if req.model != "compare" else ["v1", "v2"])
         
         for item in req.items:
-            fname = item.get("filename", "Document")
-            text = item.get("text", "")
+            fname = item.filename or "Document"
+            text = item.text
             if not text.strip():
                 continue
             
