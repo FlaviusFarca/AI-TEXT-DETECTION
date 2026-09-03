@@ -2,69 +2,61 @@ import React from "react";
 
 export function HeroBanner() {
   return (
-    <>
-      {/* ── HERO CARD ── */}
-      <div className="hero-gradient-bg border border-[#C5D7F0] rounded-2xl py-4 px-6 mb-3 shadow-xs relative overflow-hidden flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+    <div className="bg-white border border-[#D5E1F2] rounded-2xl p-5 mb-5 shadow-xs">
+      {/* ── HEADER TITLE & DESCRIPTOR ── */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-1 pb-4 border-b border-[#E2E8F5]">
         <div>
-          <div className="text-[11px] font-mono font-bold text-[#3B49DF] tracking-wider uppercase mb-1">
-            Linguistic Forensics · Peer-Reviewed Baseline
-          </div>
-          <h1 className="font-display text-2xl md:text-[28px] font-extrabold text-[#0B1E3B] tracking-tight leading-tight">
+          <h1 className="font-display text-xl md:text-2xl font-bold text-[#0B1E3B] tracking-tight leading-tight">
             AI Generated Text Detection
           </h1>
-          <p className="text-xs md:text-sm font-medium text-[#475569] mt-0.5">
+          <p className="text-xs md:text-sm text-[#475569] mt-0.5">
             <span className="font-semibold text-[#0B1E3B]">Neural (RoBERTa) &amp; Stylometric Forensics</span> · Binary classification, Human / AI
           </p>
         </div>
-        <div className="hidden md:flex items-center gap-2 text-[11px] font-mono font-semibold text-[#0B1E3B] bg-white/90 border border-[#C5D7F0] px-3 py-1.5 rounded-xl shadow-2xs">
-          RAID &amp; HC3 Verified
-        </div>
       </div>
 
-      {/* ── TRUST STRIP / BENCHMARK BANNER (4 METRICS) ── */}
-      <div className="bg-white border border-[#C8D6EB] rounded-2xl py-2.5 px-5 mb-5 shadow-xs text-xs md:text-sm">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0 lg:divide-x divide-[#D5E1F2]">
-          {/* Metric 1 */}
-          <div className="flex items-center gap-3 lg:px-4 first:pl-1">
-            <span className="font-display text-2xl md:text-[26px] font-extrabold text-[#0B1E3B] tracking-tight leading-none tabular-nums">
-              96.1%
-            </span>
-            <span className="text-[11px] md:text-xs font-medium text-[#475569] max-w-[130px] leading-tight">
-              accuracy on GPT-4 (RAID benchmark)
-            </span>
-          </div>
+      {/* ── COMPACT BENCHMARK TRUST ROW (4 METRICS) ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3.5 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F5]">
+        {/* Metric 1 */}
+        <div className="flex items-center gap-2.5 sm:px-3 first:pl-0">
+          <span className="font-display text-xl md:text-2xl font-extrabold text-[#0B1E3B] tracking-tight tabular-nums">
+            96.1%
+          </span>
+          <span className="text-[11px] font-medium text-[#475569] leading-tight">
+            accuracy on GPT-4 (RAID benchmark)
+          </span>
+        </div>
 
-          {/* Metric 2 */}
-          <div className="flex items-center gap-3 lg:px-4">
-            <span className="font-display text-2xl md:text-[26px] font-extrabold text-[#0B1E3B] tracking-tight leading-none tabular-nums">
-              88.5%
-            </span>
-            <span className="text-[11px] md:text-xs font-medium text-[#475569] max-w-[130px] leading-tight">
-              cross-model generalization (11 LLMs)
-            </span>
-          </div>
+        {/* Metric 2 */}
+        <div className="flex items-center gap-2.5 sm:px-3 pt-2 sm:pt-0">
+          <span className="font-display text-xl md:text-2xl font-extrabold text-[#0B1E3B] tracking-tight tabular-nums">
+            88.5%
+          </span>
+          <span className="text-[11px] font-medium text-[#475569] leading-tight">
+            cross-model generalization (11 LLMs)
+          </span>
+        </div>
 
-          {/* Metric 3 */}
-          <div className="flex items-center gap-3 lg:px-4">
-            <span className="font-display text-2xl md:text-[26px] font-extrabold text-[#0B1E3B] tracking-tight leading-none tabular-nums">
-              99.6%
-            </span>
-            <span className="text-[11px] md:text-xs font-medium text-[#475569] max-w-[130px] leading-tight">
-              in-domain accuracy (HC3 dataset)
-            </span>
-          </div>
+        {/* Metric 3 */}
+        <div className="flex items-center gap-2.5 sm:px-3 pt-2 sm:pt-0">
+          <span className="font-display text-xl md:text-2xl font-extrabold text-[#0B1E3B] tracking-tight tabular-nums">
+            99.6%
+          </span>
+          <span className="text-[11px] font-medium text-[#475569] leading-tight">
+            in-domain accuracy (HC3 dataset)
+          </span>
+        </div>
 
-          {/* Metric 4 */}
-          <div className="flex items-center gap-3 lg:px-4 last:pr-1">
-            <span className="font-display text-2xl md:text-[26px] font-extrabold text-[#0B1E3B] tracking-tight leading-none tabular-nums">
-              3
-            </span>
-            <span className="text-[11px] md:text-xs font-medium text-[#475569] max-w-[130px] leading-tight">
-              forensics engines (Neural &amp; Stylometric)
-            </span>
-          </div>
+        {/* Metric 4 */}
+        <div className="flex items-center gap-2.5 sm:px-3 pt-2 sm:pt-0 last:pr-0">
+          <span className="font-display text-xl md:text-2xl font-extrabold text-[#0B1E3B] tracking-tight tabular-nums">
+            3
+          </span>
+          <span className="text-[11px] font-medium text-[#475569] leading-tight">
+            forensics engines (Neural &amp; Stylometric)
+          </span>
         </div>
       </div>
-    </>
+    </div>
   );
 }

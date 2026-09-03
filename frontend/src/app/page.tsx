@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import axios from "axios";
-import { AlertCircle, FileCheck } from "lucide-react";
+import { AlertCircle, FileCheck, Clock } from "lucide-react";
 import type {
   DetectionResponse,
   DetectionResult,
@@ -468,50 +468,76 @@ export default function Home() {
                   )}
                 </div>
               ) : (
-                  /* IDLE PLACEHOLDER (FORENSIC PIPELINE PREVIEW) */
-                  <div className="bg-white border border-[#C8D6EB] rounded-2xl p-5 shadow-xs flex flex-col justify-between min-h-[360px] gap-3">
+                  /* FUNCTIONAL WORKSPACE IDLE STATE: RECENT VERIFICATIONS OR READINESS */
+                  <div className="bg-white border border-[#D5E1F2] rounded-2xl p-5 shadow-xs flex flex-col justify-between min-h-[360px] gap-3">
                     <div>
                       <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F5]">
                         <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-[#3B49DF]" />
+                          <Clock size={15} className="text-[#3B49DF]" />
                           <span className="text-xs font-bold text-[#0B1E3B] uppercase tracking-wider">
-                            Forensic Pipeline Status
+                            Recent Verifications
                           </span>
                         </div>
-                        <span className="text-[11px] font-mono text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md font-semibold">
-                          Ready
-                        </span>
+                        {history.length > 0 ? (
+                          <button
+                            onClick={() => setShowHistory(true)}
+                            className="text-[11px] font-mono text-[#3B49DF] hover:underline font-semibold cursor-pointer"
+                          >
+                            View all ({history.length})
+                          </button>
+                        ) : (
+                          <span className="text-[11px] font-mono text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md font-semibold">
+                            Ready
+                          </span>
+                        )}
                       </div>
-                      <div className="mt-3 space-y-2.5">
-                        <div className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-0.5">
-                          <div className="text-xs font-bold text-[#0B1E3B] flex items-center justify-between">
-                            <span>1. Sentence Boundary Chunking</span>
-                            <span className="text-[10px] font-mono text-[#475569]">RoBERTa 126-tok</span>
-                          </div>
-                          <p className="text-[11px] text-[#475569] leading-relaxed">
-                            Preserves natural syntax boundaries to calculate token-weighted AI origin probabilities.
-                          </p>
+
+                      {history.length > 0 ? (
+                        <div className="mt-3 space-y-2">
+                          {history.slice(0, 3).map((item) => {
+                            const primary = item.response.results?.[0];
+                            const aiPct = primary?.prob_ai ?? 0;
+                            const isAi = aiPct >= 50;
+                            return (
+                              <div
+                                key={item.id}
+                                onClick={() => {
+                                  setText(item.response.results?.[0]?.all_segments?.map(s => s.text).join(" ") || item.textSnippet);
+                                  setResultData(item.response);
+                                }}
+                                className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] hover:border-[#3B49DF] transition-all cursor-pointer space-y-1 group"
+                              >
+                                <div className="flex items-center justify-between text-[11px]">
+                                  <span className="font-mono text-[#64748B]">
+                                    {new Date(item.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                  </span>
+                                  <span
+                                    className={`font-semibold px-1.5 py-0.2 rounded text-[10px] ${
+                                      isAi ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"
+                                    }`}
+                                  >
+                                    {isAi ? "AI" : "Human"} ({aiPct.toFixed(0)}%)
+                                  </span>
+                                </div>
+                                <p className="text-xs text-[#0B1E3B] line-clamp-1 italic group-hover:text-[#3B49DF] transition-colors">
+                                  &ldquo;{item.textSnippet}&rdquo;
+                                </p>
+                              </div>
+                            );
+                          })}
                         </div>
-                        <div className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-0.5">
-                          <div className="text-xs font-bold text-[#0B1E3B] flex items-center justify-between">
-                            <span>2. Stylometric Baselines</span>
-                            <span className="text-[10px] font-mono text-[#475569]">ARI · TTR · WPS</span>
+                      ) : (
+                        <div className="mt-3 space-y-2.5">
+                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] text-xs text-[#475569] space-y-1">
+                            <div className="font-bold text-[#0B1E3B]">Workspace Ready</div>
+                            <p className="leading-relaxed">
+                              Paste an article, essay, or academic fragment on the left to evaluate neural generation probabilities.
+                            </p>
                           </div>
-                          <p className="text-[11px] text-[#475569] leading-relaxed">
-                            Evaluates lexical repetition and syntactic uniformity against empirical benchmarks.
-                          </p>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-0.5">
-                          <div className="text-xs font-bold text-[#0B1E3B] flex items-center justify-between">
-                            <span>3. Verifiable Audit Trail</span>
-                            <span className="text-[10px] font-mono text-[#475569]">SHA-256 Digest</span>
-                          </div>
-                          <p className="text-[11px] text-[#475569] leading-relaxed">
-                            Generates cryptographic forensic verification and timestamped PDF report documentation.
-                          </p>
-                        </div>
-                      </div>
+                      )}
                     </div>
+
                     <div className="pt-2.5 border-t border-[#E2E8F5] flex items-center justify-between text-[11px] text-[#475569]">
                       <span>Select a sample or paste text to evaluate</span>
                       <span className="font-mono text-[#3B49DF] font-semibold">Ctrl + Enter</span>
@@ -593,12 +619,12 @@ export default function Home() {
       />
 
       {/* ── FOOTER ── */}
-      <footer className="border-t border-[#C8D6EB] mt-16 py-6 text-center bg-white/50">
-        <p className="text-xs text-[#475569] font-mono">
-          TextScan SaaS · Neural (RoBERTa) &amp; Stylometric Forensics · v2.1 Enterprise Edition
+      <footer className="border-t border-[#D5E1F2] mt-16 py-6 text-center text-xs text-[#64748B]">
+        <p className="font-semibold text-[#0B1E3B]">
+          TextScan · Neural (RoBERTa) &amp; Stylometric Forensics
         </p>
-        <p className="text-[11px] text-[#64748B] mt-1">
-          Zero Data Retention Certified · End-to-End Encrypted Verification
+        <p className="text-[11px] text-[#64748B] mt-0.5">
+          Validated against RAID &amp; HC3 benchmark corpora
         </p>
       </footer>
 
