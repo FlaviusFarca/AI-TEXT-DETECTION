@@ -180,18 +180,18 @@ export function TextEditorPanel({
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {[
-            { key: "v2", name: "RoBERTa v2", sub: "5 AI models (Default)" },
-            { key: "v1", name: "RoBERTa v1", sub: "ChatGPT only" },
-            { key: "rf", name: "Stylometric RF", sub: "Statistical baseline" },
-          ].map(({ key, name, sub }) => {
+            { key: "v2", name: "RoBERTa v2", sub: "5 AI models (Default)", logo: "/brand/model_v2.png" },
+            { key: "v1", name: "RoBERTa v1", sub: "ChatGPT only", logo: "/brand/model_v1.png" },
+            { key: "rf", name: "Stylometric RF", sub: "Statistical baseline", logo: "/brand/model_rf.png" },
+          ].map(({ key, name, sub, logo }) => {
             const isChecked = selectedModels.includes(key);
             return (
               <label
                 key={key}
-                className={`flex items-start gap-2.5 p-2.5 rounded-xl border transition-all duration-150 cursor-pointer select-none active:scale-[0.99] ${
+                className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition-all duration-150 cursor-pointer select-none active:scale-[0.99] ${
                   isChecked
                     ? "bg-[#EEF2FF]/80 border-[#3B49DF] shadow-xs ring-1 ring-[#3B49DF]/20"
-                    : "bg-white border-[#C8D6EB] hover:border-[#3B49DF]/50 hover:bg-[#F8FAFC] hover:shadow-2xs"
+                    : "bg-white border-[#D5E1F2] hover:border-[#3B49DF]/50 hover:bg-[#F8FAFC] hover:shadow-2xs"
                 }`}
               >
                 <input
@@ -208,11 +208,14 @@ export function TextEditorPanel({
                       }
                     }
                   }}
-                  className="mt-0.5 rounded accent-[#3B49DF] cursor-pointer"
+                  className="rounded accent-[#3B49DF] cursor-pointer"
                 />
+                <div className="w-5 h-5 rounded-md border border-[#D5E1F2] bg-white p-0.5 shrink-0 flex items-center justify-center overflow-hidden">
+                  <img src={logo} alt={name} className="w-full h-full object-contain" />
+                </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold text-[#0B1E3B] leading-tight truncate">{name}</div>
-                  <div className="text-[10px] text-[#52637D] mt-0.5 leading-snug">{sub}</div>
+                  <div className="text-[10px] text-[#475569] mt-0.5 leading-snug">{sub}</div>
                 </div>
               </label>
             );

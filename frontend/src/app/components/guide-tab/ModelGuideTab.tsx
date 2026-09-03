@@ -81,8 +81,10 @@ export function ModelGuideTab() {
             </thead>
             <tbody className="divide-y divide-[#E2E8F5] text-[#0B1E3B]">
               <tr className="hover:bg-[#F8FAFC] transition-colors">
-                <td className="p-3.5 pl-4 font-bold flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <td className="p-3.5 pl-4 font-bold flex items-center gap-2.5">
+                  <div className="w-5 h-5 rounded-md border border-[#D5E1F2] bg-white p-0.5 shrink-0 flex items-center justify-center overflow-hidden">
+                    <img src="/brand/model_v2.png" alt="RoBERTa v2" className="w-full h-full object-contain" />
+                  </div>
                   RoBERTa v2
                   <span className="text-[10px] font-mono bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded">
                     Default
@@ -96,8 +98,10 @@ export function ModelGuideTab() {
                 <td className="p-3.5 text-[#475569]">Token-Weighted Attention</td>
               </tr>
               <tr className="hover:bg-[#F8FAFC] transition-colors">
-                <td className="p-3.5 pl-4 font-bold flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#3B49DF]" />
+                <td className="p-3.5 pl-4 font-bold flex items-center gap-2.5">
+                  <div className="w-5 h-5 rounded-md border border-[#D5E1F2] bg-white p-0.5 shrink-0 flex items-center justify-center overflow-hidden">
+                    <img src="/brand/model_v1.png" alt="RoBERTa v1" className="w-full h-full object-contain" />
+                  </div>
                   RoBERTa v1
                 </td>
                 <td className="p-3.5 font-mono text-[11px]">RoBERTa-base (125M)</td>
@@ -108,8 +112,10 @@ export function ModelGuideTab() {
                 <td className="p-3.5 text-[#475569]">OpenAI Token Bias</td>
               </tr>
               <tr className="hover:bg-[#F8FAFC] transition-colors">
-                <td className="p-3.5 pl-4 font-bold flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-amber-500" />
+                <td className="p-3.5 pl-4 font-bold flex items-center gap-2.5">
+                  <div className="w-5 h-5 rounded-md border border-[#D5E1F2] bg-white p-0.5 shrink-0 flex items-center justify-center overflow-hidden">
+                    <img src="/brand/model_rf.png" alt="Stylometric RF" className="w-full h-full object-contain" />
+                  </div>
                   Stylometric RF
                 </td>
                 <td className="p-3.5 font-mono text-[11px]">Random Forest (100 Trees)</td>

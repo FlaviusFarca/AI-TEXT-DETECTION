@@ -105,7 +105,21 @@ export default function Home() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("modal") === "pricing") setShowPricingModal(true);
-      if (params.get("modal") === "api") setShowApiKeysModal(true);
+      if (params.get("modal") === "share") {
+        setShareTargetResult({
+          model: "RoBERTa v2",
+          model_key: "v2",
+          prob_ai: 98.4,
+          prob_human: 1.6,
+          label: "AI-Generated",
+          threshold: 0.5,
+          num_chunks: 4,
+          high_ai_segments: [],
+          all_segments: [],
+          sha256_hash: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        });
+        setShowShareModal(true);
+      }
       if (params.get("drawer") === "history") setShowHistory(true);
       const tabParam = params.get("tab");
       if (tabParam === "guide" || tabParam === "metrics" || tabParam === "file") {
