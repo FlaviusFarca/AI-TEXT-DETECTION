@@ -106,6 +106,10 @@ export default function Home() {
       const params = new URLSearchParams(window.location.search);
       if (params.get("modal") === "pricing") setShowPricingModal(true);
       if (params.get("modal") === "api") setShowApiKeysModal(true);
+      const tabParam = params.get("tab");
+      if (tabParam === "guide" || tabParam === "metrics" || tabParam === "file") {
+        setActiveTab(tabParam as TabKey);
+      }
     }
   }, []);
 

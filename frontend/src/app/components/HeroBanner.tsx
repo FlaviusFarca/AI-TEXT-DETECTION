@@ -6,9 +6,8 @@ export function HeroBanner() {
       {/* ── HERO CARD ── */}
       <div className="hero-gradient-bg border border-[#C5D7F0] rounded-2xl py-4 px-6 mb-3 shadow-xs relative overflow-hidden flex flex-col md:flex-row md:items-center md:justify-between gap-2">
         <div>
-          <div className="text-[11px] font-mono font-bold text-[#3B49DF] tracking-widest uppercase flex items-center gap-2 mb-1">
-            <span className="w-2 h-2 rounded-full bg-[#3B49DF] animate-pulse" />
-            Linguistic Forensics
+          <div className="text-[11px] font-mono font-bold text-[#3B49DF] tracking-wider uppercase mb-1">
+            Linguistic Forensics · Peer-Reviewed Baseline
           </div>
           <h1 className="font-display text-2xl md:text-[28px] font-extrabold text-[#0B1E3B] tracking-tight leading-tight">
             AI Generated Text Detection
@@ -17,8 +16,8 @@ export function HeroBanner() {
             <span className="font-semibold text-[#0B1E3B]">Neural (RoBERTa) &amp; Stylometric Forensics</span> · Binary classification, Human / AI
           </p>
         </div>
-        <div className="hidden md:flex items-center gap-2 text-[11px] font-mono font-semibold text-[#3B49DF] bg-white/80 border border-[#C5D7F0] px-3 py-1.5 rounded-xl shadow-2xs">
-          Empirical Evaluation Baseline
+        <div className="hidden md:flex items-center gap-2 text-[11px] font-mono font-semibold text-[#0B1E3B] bg-white/90 border border-[#C5D7F0] px-3 py-1.5 rounded-xl shadow-2xs">
+          RAID &amp; HC3 Verified
         </div>
       </div>
 
