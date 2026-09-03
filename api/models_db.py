@@ -1,0 +1,50 @@
+import datetime
+from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey
+from sqlalchemy.orm import relationship
+from database import Base
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(255), unique=True, index=True, nullable=False)
+    full_name = Column(String(255), nullable=False)
+    plan = Column(String(50), default="Free Starter")
+    words_used = Column(Integer, default=0)
+    words_limit = Column(Integer, default=5000)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
+
+    api_keys = relationship("ApiKey", back_populates="user", cascade="all, delete-orphan")
+    scan_records = relationship("ScanRecord", back_populates="user", cascade="all, delete-orphan")
+
+class ApiKey(Base):
+    __tablename__ = "api_keys"
+
+    id = Column(String(50), primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    name = Column(String(255), nullable=False)
+    key = Column(String(255), unique=True, index=True, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
+    last_used = Column(String(100), default="Never")
+
+    user = relationship("User", back_populates="api_keys")
+
+class ScanRecord(Base):
+    __tablename__ = "scan_records"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    source_filename = Column(String(255), default="Direct Input")
+    text_snippet = Column(Text, nullable=False)
+    full_text = Column(Text, nullable=True)
+    word_count = Column(Integer, default=0)
+    char_count = Column(Integer, default=0)
+    prob_ai = Column(Float, nullable=False)
+    prob_human = Column(Float, nullable=False)
+    verdict = Column(String(50), nullable=False)
+    model_key = Column(String(50), nullable=False)
+    num_chunks = Column(Integer, default=1)
+    sha256_hash = Column(String(64), index=True, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
+
+    user = relationship("User", back_populates="scan_records")

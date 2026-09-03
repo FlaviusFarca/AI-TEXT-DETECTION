@@ -1,3 +1,4 @@
+import datetime
 import pytest
 from fastapi.testclient import TestClient
 from main import app
@@ -219,3 +220,27 @@ def test_saas_verify_hash(client):
     assert data["verified"] is True
     assert data["sha256"] == dummy_hash
     assert data["zero_retention_guarantee"] is True
+
+def test_saas_history_and_real_hash_lookup(client):
+    # 1. Trigger detection to create a persistent ScanRecord in SQL database
+    unique_text = f"Empirical astrophysical evaluation of stellar kinematics {datetime.datetime.now().isoformat()}."
+    detect_res = client.post("/api/detect", json={"text": unique_text, "models": ["v2"]})
+    assert detect_res.status_code == 200
+    doc_hash = detect_res.json()["sha256_hash"]
+
+    # 2. Query history to verify record was written to SQL
+    hist_res = client.get("/api/saas/history")
+    assert hist_res.status_code == 200
+    history = hist_res.json()["history"]
+    assert len(history) > 0
+    assert any(h["sha256_hash"] == doc_hash for h in history)
+
+    # 3. Verify real record lookup
+    verify_res = client.get(f"/api/saas/verify/{doc_hash}")
+    assert verify_res.status_code == 200
+    v_data = verify_res.json()
+    assert v_data["verified"] is True
+    assert v_data["found_in_database"] is True
+    assert v_data["sha256"] == doc_hash
+    assert "verdict" in v_data
+
