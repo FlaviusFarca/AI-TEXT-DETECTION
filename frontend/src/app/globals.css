@@ -18,10 +18,6 @@ body {
   letter-spacing: -0.025em;
 }
 
-.font-serif-display {
-  font-family: 'Instrument Serif', Georgia, serif;
-}
-
 .font-mono {
   font-family: var(--font-jetbrains-mono), monospace;
 }

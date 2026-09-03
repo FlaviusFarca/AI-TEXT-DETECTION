@@ -319,7 +319,30 @@ export default function Home() {
 
               {/* RIGHT: RESULT PANEL */}
               <div className="flex flex-col gap-4">
-                {errorMsg ? (
+                {loading ? (
+                  /* SKELETON LOADER STATE */
+                  <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 shadow-xs flex flex-col justify-between min-h-[360px] animate-pulse">
+                    <div className="flex justify-between items-center">
+                      <div className="h-4 w-32 bg-[#EEF2FF] rounded-md" />
+                      <div className="h-5 w-24 bg-slate-100 rounded-md" />
+                    </div>
+                    <div className="text-center py-6 space-y-3">
+                      <div className="h-16 w-36 bg-slate-100 rounded-xl mx-auto" />
+                      <div className="h-3.5 w-52 bg-slate-100 rounded-md mx-auto" />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="h-2.5 w-full bg-slate-100 rounded-full" />
+                      <div className="flex justify-between">
+                        <div className="h-3 w-16 bg-slate-100 rounded" />
+                        <div className="h-3 w-16 bg-slate-100 rounded" />
+                      </div>
+                    </div>
+                    <div className="pt-3 border-t border-[#EEF2F6] flex justify-between items-center">
+                      <div className="h-3 w-28 bg-slate-100 rounded" />
+                      <div className="h-8 w-28 bg-[#EEF2FF] rounded-xl" />
+                    </div>
+                  </div>
+                ) : errorMsg ? (
                   <div className="bg-white border border-red-200 rounded-2xl p-7 shadow-xs">
                     <div className="flex items-center gap-3 text-red-600 font-bold text-sm">
                       <AlertCircle size={18} />
@@ -384,15 +407,54 @@ export default function Home() {
                   )}
                 </div>
               ) : (
-                  /* IDLE PLACEHOLDER */
-                  <div className="bg-white border border-[#C8D6EB] rounded-2xl p-8 shadow-xs flex flex-col items-center justify-center text-center min-h-[360px] gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-[#EEF2FF] flex items-center justify-center text-[#3B49DF]">
-                      <FileCheck size={24} />
+                  /* IDLE PLACEHOLDER (FORENSIC PIPELINE PREVIEW) */
+                  <div className="bg-white border border-[#C8D6EB] rounded-2xl p-5 shadow-xs flex flex-col justify-between min-h-[360px] gap-3">
+                    <div>
+                      <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F5]">
+                        <div className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-[#3B49DF]" />
+                          <span className="text-xs font-bold text-[#0B1E3B] uppercase tracking-wider">
+                            Forensic Pipeline Status
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-mono text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md font-semibold">
+                          Ready
+                        </span>
+                      </div>
+                      <div className="mt-3 space-y-2.5">
+                        <div className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-0.5">
+                          <div className="text-xs font-bold text-[#0B1E3B] flex items-center justify-between">
+                            <span>1. Sentence Boundary Chunking</span>
+                            <span className="text-[10px] font-mono text-[#475569]">RoBERTa 126-tok</span>
+                          </div>
+                          <p className="text-[11px] text-[#475569] leading-relaxed">
+                            Preserves natural syntax boundaries to calculate token-weighted AI origin probabilities.
+                          </p>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-0.5">
+                          <div className="text-xs font-bold text-[#0B1E3B] flex items-center justify-between">
+                            <span>2. Stylometric Baselines</span>
+                            <span className="text-[10px] font-mono text-[#475569]">ARI · TTR · WPS</span>
+                          </div>
+                          <p className="text-[11px] text-[#475569] leading-relaxed">
+                            Evaluates lexical repetition and syntactic uniformity against empirical benchmarks.
+                          </p>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-0.5">
+                          <div className="text-xs font-bold text-[#0B1E3B] flex items-center justify-between">
+                            <span>3. Verifiable Audit Trail</span>
+                            <span className="text-[10px] font-mono text-[#475569]">SHA-256 Digest</span>
+                          </div>
+                          <p className="text-[11px] text-[#475569] leading-relaxed">
+                            Generates cryptographic forensic verification and timestamped PDF report documentation.
+                          </p>
+                        </div>
+                      </div>
                     </div>
-                    <div className="font-display font-bold text-sm text-[#0B1E3B]">Awaiting text input</div>
-                    <p className="text-xs text-[#52637D] max-w-[260px] leading-relaxed">
-                      Select your forensic model and click &ldquo;Detect text&rdquo; to begin classification.
-                    </p>
+                    <div className="pt-2.5 border-t border-[#E2E8F5] flex items-center justify-between text-[11px] text-[#475569]">
+                      <span>Select a sample or paste text to evaluate</span>
+                      <span className="font-mono text-[#3B49DF] font-semibold">Ctrl + Enter</span>
+                    </div>
                   </div>
                 )}
               </div>

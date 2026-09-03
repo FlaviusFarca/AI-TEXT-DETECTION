@@ -80,7 +80,7 @@ export function TextEditorPanel({
       {/* TEXTAREA */}
       <div className="bg-white border border-[#C8D6EB] rounded-xl overflow-hidden shadow-xs focus-within:border-[#3B49DF] focus-within:ring-4 focus-within:ring-[#3B49DF]/10 transition-all duration-200">
         <textarea
-          className="w-full h-[220px] p-4 resize-none focus:outline-none text-[14px] leading-relaxed text-[#0B1E3B] placeholder-[#9AA7C0] font-sans"
+          className="w-full h-[180px] p-3.5 resize-none focus:outline-none text-[14px] leading-relaxed text-[#0B1E3B] placeholder-[#64748B] font-sans"
           placeholder="Paste or write the text you want to analyze..."
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -90,13 +90,13 @@ export function TextEditorPanel({
             }
           }}
         />
-        <div className="flex items-center justify-between px-3.5 py-2 border-t border-[#E2E8F5] bg-[#FAFBFC] text-[11px] text-[#64748B]">
+        <div className="flex items-center justify-between px-3.5 py-1.5 border-t border-[#E2E8F5] bg-[#FAFBFC] text-xs text-[#475569]">
           <span>
             {wordsCount > 0 ? (
               <>
                 <span className="font-semibold text-[#0B1E3B]">{wordsCount}</span> words
                 {wordsCount < 80 && (
-                  <span className="text-amber-600 font-medium ml-1.5">
+                  <span className="text-amber-700 font-medium ml-1.5">
                     (80+ recommended for full forensic depth)
                   </span>
                 )}
@@ -105,21 +105,21 @@ export function TextEditorPanel({
               "Ready for English text"
             )}
           </span>
-          <span className="text-[#94A3B8] font-mono text-[10px]">
+          <span className="text-[#475569] font-mono text-[11px] font-semibold">
             {charsCount} chars
           </span>
         </div>
       </div>
 
       {/* METRICS STRIP */}
-      <div className="bg-gray-50/70 border border-gray-200 rounded-xl py-2.5 px-0 flex items-center divide-x divide-gray-200 shadow-2xs">
+      <div className="bg-[#F8FAFC] border border-[#E2E8F5] rounded-xl py-2 px-0 flex items-center divide-x divide-[#E2E8F5] shadow-2xs">
         {[
           {
             label: "Tokens",
             value: text.trim() ? (
               <>
                 {tokensCount}{" "}
-                <span className="text-[10px] text-[#64748B] font-normal">
+                <span className="text-[10px] text-[#475569] font-normal">
                   ({numChunks}f)
                 </span>
               </>
@@ -133,7 +133,7 @@ export function TextEditorPanel({
               <span>
                 {wordsCount}
                 {wordsCount < 80 && (
-                  <span className="text-[10px] text-amber-600 block font-normal -mt-0.5">
+                  <span className="text-[10px] text-amber-700 block font-normal -mt-0.5">
                     &lt; 80 rec.
                   </span>
                 )}
@@ -149,7 +149,7 @@ export function TextEditorPanel({
           },
         ].map(({ label, value }) => (
           <div key={label} className="flex-1 text-center py-0.5 px-1">
-            <div className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider">
+            <div className="text-[10px] font-bold text-[#475569] uppercase tracking-wider">
               {label}
             </div>
             <div className="font-mono text-xs md:text-sm font-bold text-[#0B1E3B] mt-0.5">
@@ -253,7 +253,7 @@ export function TextEditorPanel({
         <button
           onClick={onDetect}
           disabled={loading || !text.trim()}
-          className="bg-[#3B49DF] hover:bg-[#2F3AB2] disabled:bg-[#EEF2FF] disabled:text-[#9AA7C0] disabled:border-[#D5E1F2] text-white border border-[#2F3AB2] font-semibold text-sm py-3 px-5 rounded-xl shadow-md shadow-[#3B49DF]/20 hover:shadow-lg hover:shadow-[#3B49DF]/25 transition-all duration-200 active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+          className="bg-[#3B49DF] hover:bg-[#2F3AB2] active:scale-[0.98] disabled:bg-[#EEF2FF] disabled:text-[#64748B] disabled:border-[#D5E1F2] text-white border border-[#2F3AB2] font-semibold text-sm py-3 px-5 rounded-xl shadow-md shadow-[#3B49DF]/20 hover:shadow-lg hover:shadow-[#3B49DF]/25 transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
         >
           {loading ? (
             <>
@@ -266,7 +266,7 @@ export function TextEditorPanel({
         </button>
         <button
           onClick={onClear}
-          className="bg-white hover:bg-gray-50 hover:border-gray-300 text-[#52637D] hover:text-[#0B1E3B] border border-[#C8D6EB] font-medium text-sm py-3 px-5 rounded-xl transition-colors duration-200 flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+          className="bg-white hover:bg-gray-50 active:scale-[0.98] hover:border-gray-300 text-[#475569] hover:text-[#0B1E3B] border border-[#C8D6EB] font-medium text-sm py-3 px-5 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
         >
           Clear text
         </button>

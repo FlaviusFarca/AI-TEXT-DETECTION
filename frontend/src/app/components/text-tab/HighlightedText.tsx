@@ -122,9 +122,9 @@ export function HighlightedText({
                 backgroundColor: bg,
                 borderBottom: isHovered ? "2px solid #3B49DF" : `2px solid ${border}`,
               }}
-              className={`px-1 py-0.5 rounded-xs mx-0.5 cursor-pointer transition-colors duration-150 focus:outline-none focus:ring-1 focus:ring-[#3B49DF] ${
+              className={`px-1.5 py-0.5 rounded-md mx-0.5 cursor-pointer transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#3B49DF] ${
                 isHovered
-                  ? "brightness-90 filter"
+                  ? "ring-2 ring-[#3B49DF] shadow-xs scale-[1.01]"
                   : "hover:brightness-95"
               }`}
             >
