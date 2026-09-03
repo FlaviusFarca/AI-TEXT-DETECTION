@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Copy, Check, Share2, ShieldCheck, Lock, ExternalLink } from "lucide-react";
+import { X, Copy, Check, Share2, ShieldCheck } from "lucide-react";
 import type { DetectionResult } from "../../types";
 
 interface ShareReportModalProps {
@@ -30,13 +30,14 @@ export function ShareReportModal({
 
   if (!isOpen || !result) return null;
 
-  // Generate deterministic SHA-256-like mock hash if none provided
+  // Use genuine SHA-256 hash or deterministic fallback
   const reportHash =
+    result.sha256_hash ||
     result.model_key +
-    "_" +
-    Math.abs(Math.round(result.prob_ai * 1000)).toString(16) +
-    "c8a17f2e4b9981d50c" +
-    (result.num_chunks || 1);
+      "_" +
+      Math.abs(Math.round(result.prob_ai * 1000)).toString(16) +
+      "c8a17f2e4b9981d50c" +
+      (result.num_chunks || 1);
 
   const publicUrl = `https://textscan.ai/verify/${reportHash}`;
 
@@ -56,23 +57,23 @@ export function ShareReportModal({
       />
 
       {/* Modal Container */}
-      <div className="relative w-full max-w-lg bg-white border border-[#C8D6EB] rounded-3xl shadow-2xl p-6 sm:p-8 z-10 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-lg bg-white border border-[#D5E1F2] rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-8 z-10 overflow-y-auto max-h-[92vh] my-auto animate-in fade-in zoom-in-95 duration-200">
         
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-xl text-[#475569] hover:text-[#0B1E3B] hover:bg-[#EEF2FF] transition-colors cursor-pointer"
+          className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2 rounded-xl text-[#475569] hover:text-[#0B1E3B] hover:bg-[#EEF2FF] transition-colors cursor-pointer"
         >
           <X size={20} />
         </button>
 
         {/* Header */}
-        <div className="flex items-center gap-3 mb-5">
-          <div className="w-10 h-10 rounded-2xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center">
+        <div className="flex items-start sm:items-center gap-3 mb-5 pr-10">
+          <div className="w-10 h-10 rounded-2xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
             <Share2 size={20} />
           </div>
           <div>
-            <h2 className="font-display text-xl font-bold text-[#0B1E3B]">Share Forensic Verification</h2>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#0B1E3B] leading-tight">Share Forensic Verification</h2>
             <p className="text-xs text-[#475569] mt-0.5">
               Provide verifiable cryptographic proof to universities, editors, or clients.
             </p>
@@ -109,7 +110,7 @@ export function ShareReportModal({
 
           <div className="flex items-center justify-between text-xs pt-2 border-t border-[#E2E8F5]">
             <span className="font-semibold text-[#475569]">SHA-256 Audit Digest</span>
-            <span className="font-mono text-[11px] text-[#0B1E3B] truncate max-w-[200px]">
+            <span className="font-mono text-[11px] text-[#0B1E3B] truncate max-w-[180px] sm:max-w-[200px]">
               {reportHash}
             </span>
           </div>
@@ -118,7 +119,7 @@ export function ShareReportModal({
         {/* Public Share Link Bar */}
         <div className="space-y-2 mb-6">
           <label className="text-xs font-bold text-[#0B1E3B]">Public Verification URL</label>
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               readOnly
@@ -127,10 +128,10 @@ export function ShareReportModal({
             />
             <button
               onClick={handleCopy}
-              className="flex items-center gap-1.5 bg-[#3B49DF] hover:bg-[#2F3AB2] text-white px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-2xs"
+              className="flex items-center justify-center gap-1.5 bg-[#3B49DF] hover:bg-[#2F3CBF] text-white px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap"
             >
               {copied ? <Check size={14} /> : <Copy size={14} />}
-              <span>{copied ? "Copied" : "Copy"}</span>
+              <span>{copied ? "Copied" : "Copy Link"}</span>
             </button>
           </div>
         </div>
@@ -148,7 +149,7 @@ export function ShareReportModal({
         <div className="mt-6 pt-4 border-t border-[#EEF2F6] flex items-center justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-[#D5E1F2] text-xs font-semibold text-[#0B1E3B] hover:bg-gray-50 transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-[#D5E1F2] text-xs font-semibold text-[#0B1E3B] hover:bg-gray-50 transition-colors cursor-pointer active:scale-[0.98]"
           >
             Close
           </button>

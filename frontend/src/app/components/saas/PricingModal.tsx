@@ -100,18 +100,18 @@ export function PricingModal({
       />
 
       {/* Modal Container */}
-      <div className="relative w-full max-w-5xl bg-white border border-[#C8D6EB] rounded-3xl shadow-2xl p-6 sm:p-8 z-10 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-5xl bg-white border border-[#D5E1F2] rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-8 z-10 overflow-y-auto max-h-[92vh] my-auto animate-in fade-in zoom-in-95 duration-200">
         
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-xl text-[#475569] hover:text-[#0B1E3B] hover:bg-[#EEF2FF] transition-colors cursor-pointer"
+          className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2 rounded-xl text-[#475569] hover:text-[#0B1E3B] hover:bg-[#EEF2FF] transition-colors cursor-pointer"
         >
           <X size={20} />
         </button>
 
         {/* Title & Billing Toggle */}
-        <div className="text-center max-w-2xl mx-auto mb-8">
+        <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF2FF] text-[#3B49DF] text-[11px] font-mono font-bold uppercase tracking-wider mb-2">
             <Zap size={12} />
             Subscription Plans
@@ -139,22 +139,24 @@ export function PricingModal({
               onClick={() => setAnnualBilling(true)}
               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 annualBilling
-                  ? "bg-[#3B49DF] text-white shadow-2xs"
+                  ? "bg-[#3B49DF] text-white shadow-xs"
                   : "text-[#475569] hover:text-[#0B1E3B]"
               }`}
             >
               <span>Annual Billing</span>
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
-                annualBilling ? "bg-white/20 text-white" : "bg-emerald-100 text-emerald-800"
-              }`}>
+              <span
+                className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-md ${
+                  annualBilling ? "bg-white/20 text-white" : "bg-emerald-100 text-emerald-800"
+                }`}
+              >
                 Save 20%
               </span>
             </button>
           </div>
         </div>
 
-        {/* Pricing Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+        {/* Plan Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {plans.map((p) => {
             const Icon = p.icon;
             const price = annualBilling ? p.priceAnnual : p.priceMonthly;
@@ -162,7 +164,7 @@ export function PricingModal({
             return (
               <div
                 key={p.id}
-                className={`rounded-2xl p-6 flex flex-col justify-between transition-all duration-200 relative ${
+                className={`rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all duration-200 relative ${
                   p.highlight
                     ? "bg-[#FBFCFF] border-2 border-[#3B49DF] shadow-md ring-4 ring-[#3B49DF]/5"
                     : "bg-white border border-[#D5E1F2] hover:border-[#C5D7F0] shadow-xs"

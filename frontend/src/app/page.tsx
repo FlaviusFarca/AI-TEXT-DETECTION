@@ -106,9 +106,17 @@ export default function Home() {
       const params = new URLSearchParams(window.location.search);
       if (params.get("modal") === "pricing") setShowPricingModal(true);
       if (params.get("modal") === "api") setShowApiKeysModal(true);
+      if (params.get("drawer") === "history") setShowHistory(true);
       const tabParam = params.get("tab");
       if (tabParam === "guide" || tabParam === "metrics" || tabParam === "file") {
         setActiveTab(tabParam as TabKey);
+      }
+      const sampleParam = params.get("sample");
+      if (sampleParam && (sampleParam === "ai" || sampleParam === "human" || sampleParam === "hybrid")) {
+        setText(SAMPLES[sampleParam]);
+      }
+      if (params.get("models") === "compare") {
+        setSelectedModels(["v2", "rf"]);
       }
     }
   }, []);

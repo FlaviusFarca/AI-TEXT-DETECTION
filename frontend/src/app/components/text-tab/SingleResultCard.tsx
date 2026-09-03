@@ -60,12 +60,12 @@ export function SingleResultCard({
   };
 
   return (
-    <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 shadow-xs flex flex-col gap-5">
+    <div className="bg-white border border-[#D5E1F2] rounded-2xl p-6 shadow-xs flex flex-col gap-5">
       {/* Top: Model key + status chip */}
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 inline-block" />
-          <span className="text-[10px] font-mono font-bold text-indigo-600 uppercase tracking-widest">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#3B49DF] inline-block" />
+          <span className="text-[10px] font-mono font-bold text-[#3B49DF] uppercase tracking-widest">
             {result.model || `RoBERTa ${modelKey}`}
           </span>
         </div>
@@ -84,11 +84,11 @@ export function SingleResultCard({
 
       {/* Primary metric — Large neutral number centered */}
       <div className="text-center py-2">
-        <div className="font-display text-6xl font-black text-[#0F172A] tracking-tight leading-none tabular-nums">
-          {probAi.toFixed(1)}<span className="text-3xl font-bold text-slate-400">%</span>
+        <div className="font-display text-6xl font-black text-[#0B1E3B] tracking-tight leading-none tabular-nums">
+          {probAi.toFixed(1)}<span className="text-3xl font-bold text-[#64748B]">%</span>
         </div>
-        <div className="text-xs text-slate-500 font-medium mt-2 leading-tight">
-          Probability of AI Origin &nbsp;·&nbsp; <span className="text-slate-400 font-semibold">{confidence}</span>
+        <div className="text-xs text-[#475569] font-medium mt-2 leading-tight">
+          Probability of AI Origin &nbsp;·&nbsp; <span className="text-[#64748B] font-semibold">{confidence}</span>
         </div>
       </div>
 
@@ -102,14 +102,14 @@ export function SingleResultCard({
             style={{ width: `${Math.max(0, Math.min(100, probAi))}%` }}
           />
         </div>
-        <div className="flex justify-between items-center text-xs font-mono text-slate-400">
-          <span>AI <span className="text-slate-700 font-semibold">{probAi.toFixed(1)}%</span></span>
-          <span>Human <span className="text-slate-700 font-semibold">{probHuman.toFixed(1)}%</span></span>
+        <div className="flex justify-between items-center text-xs font-mono text-[#64748B]">
+          <span>AI <span className="text-[#0B1E3B] font-semibold">{probAi.toFixed(1)}%</span></span>
+          <span>Human <span className="text-[#0B1E3B] font-semibold">{probHuman.toFixed(1)}%</span></span>
         </div>
       </div>
 
       {/* Fragment overview note */}
-      <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-[11.5px] text-slate-600 leading-relaxed flex items-center justify-between">
+      <div className="bg-[#F8FAFC] border border-[#E2E8F5] rounded-xl p-3 text-[11.5px] text-[#475569] leading-relaxed flex items-center justify-between">
         <span>
           Analyzed across <strong>{numChunks}</strong> fragment{numChunks > 1 ? "s" : ""}.
           {flagged > 0 ? ` ${flagged} flagged \u2265 ${threshold}% threshold.` : " No fragments exceeded threshold."}
@@ -130,7 +130,7 @@ export function SingleResultCard({
           {onShare && (
             <button
               onClick={onShare}
-              className="w-full bg-[#EEF2FF] hover:bg-[#3B49DF] hover:text-white text-[#3B49DF] border border-[#C5D7F0] active:scale-[0.98] text-xs font-semibold py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+              className="w-full bg-[#EEF2FF] hover:bg-[#3B49DF] hover:text-white text-[#3B49DF] border border-[#D5E1F2] active:scale-[0.98] text-xs font-semibold py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
             >
               <Share2 size={14} /> Share &amp; Verify
             </button>
@@ -139,7 +139,7 @@ export function SingleResultCard({
         <div className="grid grid-cols-2 gap-2">
           <button
             onClick={handleCopyMarkdown}
-            className="bg-white hover:bg-slate-50 border border-[#C8D6EB] text-[#475569] hover:text-[#0B1E3B] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+            className="bg-white hover:bg-slate-50 border border-[#D5E1F2] text-[#475569] hover:text-[#0B1E3B] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-[0.98]"
             title="Copy Markdown Summary to Clipboard"
           >
             {copiedType === "md" ? <Check size={13} className="text-emerald-600" /> : <FileText size={13} />}
@@ -147,7 +147,7 @@ export function SingleResultCard({
           </button>
           <button
             onClick={handleCopyJSON}
-            className="bg-white hover:bg-slate-50 border border-[#C8D6EB] text-[#475569] hover:text-[#0B1E3B] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+            className="bg-white hover:bg-slate-50 border border-[#D5E1F2] text-[#475569] hover:text-[#0B1E3B] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-[0.98]"
             title="Copy JSON Payload to Clipboard"
           >
             {copiedType === "json" ? <Check size={13} className="text-emerald-600" /> : <Code size={13} />}

@@ -9,35 +9,37 @@ interface NavigationTabsProps {
 }
 
 export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) {
-  const tabs: { key: TabKey; label: string; icon: React.ReactNode }[] = [
-    { key: "text", label: "Write / Paste text", icon: <FileText size={15} /> },
-    { key: "file", label: "Upload file", icon: <UploadCloud size={15} /> },
-    { key: "guide", label: "Model Guide", icon: <Cpu size={15} /> },
-    { key: "metrics", label: "Performance Metrics", icon: <BarChart2 size={15} /> },
+  const tabs: { key: TabKey; fullLabel: string; shortLabel: string; icon: React.ReactNode }[] = [
+    { key: "text", fullLabel: "Write / Paste text", shortLabel: "Text", icon: <FileText size={15} /> },
+    { key: "file", fullLabel: "Upload file", shortLabel: "Upload", icon: <UploadCloud size={15} /> },
+    { key: "guide", fullLabel: "Model Guide", shortLabel: "Guide", icon: <Cpu size={15} /> },
+    { key: "metrics", fullLabel: "Performance Metrics", shortLabel: "Metrics", icon: <BarChart2 size={15} /> },
   ];
 
   return (
     <div
       role="tablist"
       aria-label="Detection sections"
-      className="flex gap-2 border-b border-[#D5E1F2] mb-6 px-1 pb-1 overflow-x-auto scrollbar-none"
+      className="grid grid-cols-4 sm:flex sm:flex-row gap-1.5 sm:gap-2 border-b border-[#D5E1F2] mb-6 px-0.5 pb-1"
     >
-      {tabs.map(({ key, label, icon }) => (
+      {tabs.map(({ key, fullLabel, shortLabel, icon }) => (
         <button
           key={key}
           role="tab"
           id={`tab-${key}`}
+          aria-label={fullLabel}
           aria-selected={activeTab === key}
           aria-controls={`panel-${key}`}
           onClick={() => onSelectTab(key)}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs md:text-sm transition-all whitespace-nowrap cursor-pointer shrink-0 active:scale-[0.98] ${
+          className={`flex items-center justify-center gap-1.5 px-2 sm:px-3.5 py-2 rounded-xl font-semibold text-xs md:text-sm transition-all whitespace-nowrap cursor-pointer active:scale-[0.98] ${
             activeTab === key
               ? "bg-[#3B49DF] text-white shadow-xs"
               : "text-[#475569] hover:text-[#0B1E3B] hover:bg-[#EEF2FF]/60"
           }`}
         >
           {icon}
-          {label}
+          <span className="hidden sm:inline">{fullLabel}</span>
+          <span className="inline sm:hidden">{shortLabel}</span>
         </button>
       ))}
     </div>

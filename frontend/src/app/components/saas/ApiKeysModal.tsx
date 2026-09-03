@@ -125,23 +125,23 @@ print(response.json())`;
       />
 
       {/* Modal Container */}
-      <div className="relative w-full max-w-3xl bg-white border border-[#C8D6EB] rounded-3xl shadow-2xl p-6 sm:p-8 z-10 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-3xl bg-white border border-[#D5E1F2] rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-8 z-10 overflow-y-auto max-h-[92vh] my-auto animate-in fade-in zoom-in-95 duration-200">
         
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-xl text-[#475569] hover:text-[#0B1E3B] hover:bg-[#EEF2FF] transition-colors cursor-pointer"
+          className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2 rounded-xl text-[#475569] hover:text-[#0B1E3B] hover:bg-[#EEF2FF] transition-colors cursor-pointer"
         >
           <X size={20} />
         </button>
 
         {/* Header */}
-        <div className="flex items-center gap-3 mb-5">
-          <div className="w-10 h-10 rounded-2xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center">
+        <div className="flex items-start sm:items-center gap-3 mb-5 pr-10">
+          <div className="w-10 h-10 rounded-2xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
             <KeyRound size={20} />
           </div>
           <div>
-            <h2 className="font-display text-xl font-bold text-[#0B1E3B]">Developer API &amp; Webhooks</h2>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#0B1E3B] leading-tight">Developer API &amp; Webhooks</h2>
             <p className="text-xs text-[#475569] mt-0.5">
               Automate text classification through our REST API endpoints.
             </p>
@@ -149,10 +149,10 @@ print(response.json())`;
         </div>
 
         {/* Tab Toggle */}
-        <div className="flex items-center gap-2 border-b border-[#EEF2F6] mb-5">
+        <div className="flex items-center gap-4 border-b border-[#EEF2F6] mb-5 overflow-x-auto scrollbar-none">
           <button
             onClick={() => setActiveTab("keys")}
-            className={`pb-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+            className={`pb-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === "keys"
                 ? "border-[#3B49DF] text-[#3B49DF]"
                 : "border-transparent text-[#475569] hover:text-[#0B1E3B]"
@@ -162,7 +162,7 @@ print(response.json())`;
           </button>
           <button
             onClick={() => setActiveTab("docs")}
-            className={`pb-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+            className={`pb-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === "docs"
                 ? "border-[#3B49DF] text-[#3B49DF]"
                 : "border-transparent text-[#475569] hover:text-[#0B1E3B]"
@@ -177,7 +177,7 @@ print(response.json())`;
         {activeTab === "keys" && (
           <div className="space-y-5">
             {/* Create Key Bar */}
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 placeholder="Key name (e.g. Moodle LMS Connector)"
@@ -186,11 +186,11 @@ print(response.json())`;
                 onKeyDown={(e) => {
                   if (e.key === "Enter") handleCreateKey();
                 }}
-                className="flex-1 px-3.5 py-2 rounded-xl border border-[#D5E1F2] text-xs text-[#0B1E3B] placeholder-[#64748B] focus:outline-none focus:border-[#3B49DF] focus:ring-2 focus:ring-[#3B49DF]/10"
+                className="flex-1 px-3.5 py-2 rounded-xl border border-[#D5E1F2] text-xs focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
               />
               <button
                 onClick={handleCreateKey}
-                className="flex items-center gap-1.5 bg-[#3B49DF] hover:bg-[#2F3AB2] text-white px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-2xs"
+                className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#3B49DF] text-white text-xs font-semibold hover:bg-[#2F3CBF] transition-colors cursor-pointer shadow-2xs whitespace-nowrap active:scale-[0.98]"
               >
                 <Plus size={14} />
                 Generate Key
