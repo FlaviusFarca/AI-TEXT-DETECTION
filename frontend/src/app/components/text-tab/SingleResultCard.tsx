@@ -1,17 +1,19 @@
 import React, { useState } from "react";
-import { Download, Copy, Check, FileText, Code } from "lucide-react";
+import { Download, Copy, Check, FileText, Code, Share2 } from "lucide-react";
 import type { DetectionResult } from "../../types";
 
 interface SingleResultCardProps {
   result: DetectionResult;
   threshold: number;
   onDownloadPDF?: () => void;
+  onShare?: () => void;
 }
 
 export function SingleResultCard({
   result,
   threshold,
   onDownloadPDF,
+  onShare,
 }: SingleResultCardProps) {
   const [copiedType, setCopiedType] = useState<"json" | "md" | null>(null);
 
@@ -114,20 +116,30 @@ export function SingleResultCard({
         </span>
       </div>
 
-      {/* Action Buttons: PDF Download + Academic Exports (JSON / Markdown) */}
+      {/* Action Buttons: PDF Download + Share & Verify + Academic Exports (JSON / Markdown) */}
       <div className="pt-2 border-t border-[#E2E8F5] space-y-2">
-        {onDownloadPDF && (
-          <button
-            onClick={onDownloadPDF}
-            className="w-full bg-[#3B49DF] hover:bg-[#2F3AB2] text-white text-xs font-semibold py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-          >
-            <Download size={14} /> Download Signed PDF Report
-          </button>
-        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {onDownloadPDF && (
+            <button
+              onClick={onDownloadPDF}
+              className="w-full bg-[#3B49DF] hover:bg-[#2F3AB2] active:scale-[0.98] text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+            >
+              <Download size={14} /> Download Signed PDF Report
+            </button>
+          )}
+          {onShare && (
+            <button
+              onClick={onShare}
+              className="w-full bg-[#EEF2FF] hover:bg-[#3B49DF] hover:text-white text-[#3B49DF] border border-[#C5D7F0] active:scale-[0.98] text-xs font-semibold py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+            >
+              <Share2 size={14} /> Share &amp; Verify
+            </button>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-2">
           <button
             onClick={handleCopyMarkdown}
-            className="bg-white hover:bg-slate-50 border border-[#C8D6EB] text-[#52637D] hover:text-[#0B1E3B] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+            className="bg-white hover:bg-slate-50 border border-[#C8D6EB] text-[#475569] hover:text-[#0B1E3B] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
             title="Copy Markdown Summary to Clipboard"
           >
             {copiedType === "md" ? <Check size={13} className="text-emerald-600" /> : <FileText size={13} />}
@@ -135,7 +147,7 @@ export function SingleResultCard({
           </button>
           <button
             onClick={handleCopyJSON}
-            className="bg-white hover:bg-slate-50 border border-[#C8D6EB] text-[#52637D] hover:text-[#0B1E3B] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+            className="bg-white hover:bg-slate-50 border border-[#C8D6EB] text-[#475569] hover:text-[#0B1E3B] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
             title="Copy JSON Payload to Clipboard"
           >
             {copiedType === "json" ? <Check size={13} className="text-emerald-600" /> : <Code size={13} />}

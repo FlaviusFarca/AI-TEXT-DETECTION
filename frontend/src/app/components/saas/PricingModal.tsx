@@ -1,0 +1,251 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { X, Check, Shield, Sparkles, Building2, Zap } from "lucide-react";
+
+interface PricingModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  currentPlan?: string;
+  onSelectPlan?: (planName: string) => void;
+}
+
+export function PricingModal({
+  isOpen,
+  onClose,
+  currentPlan = "Free Starter",
+  onSelectPlan,
+}: PricingModalProps) {
+  const [annualBilling, setAnnualBilling] = useState(true);
+
+  // Close on Escape key
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && isOpen) onClose();
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const plans = [
+    {
+      id: "free",
+      name: "Free Starter",
+      desc: "For occasional academic validation and individual evaluation.",
+      priceMonthly: 0,
+      priceAnnual: 0,
+      words: "5,000 words / month",
+      icon: Shield,
+      features: [
+        "RoBERTa v2 primary neural model",
+        "Sentence-level segment inspection",
+        "Standard web GUI access",
+        "Basic linguistic statistics (ARI, TTR)",
+        "Single file upload at a time",
+      ],
+      cta: "Current Plan",
+      isCurrent: currentPlan === "Free Starter",
+      highlight: false,
+    },
+    {
+      id: "pro",
+      name: "Pro Researcher",
+      desc: "For researchers, professors, and technical editors requiring multi-model certainty.",
+      priceMonthly: 29,
+      priceAnnual: 24,
+      words: "150,000 words / month",
+      icon: Sparkles,
+      features: [
+        "All 3 Forensic Engines (Multi-model comparison)",
+        "Priority GPU acceleration (sub-500ms inference)",
+        "Batch processing (up to 50 files simultaneously)",
+        "Official PDF reports with SHA-256 signatures",
+        "Chrome & Google Docs add-on integration",
+        "Full history persistence & export to CSV",
+      ],
+      cta: "Upgrade to Pro",
+      isCurrent: currentPlan === "Pro Researcher",
+      highlight: true,
+    },
+    {
+      id: "institutional",
+      name: "Institutional & Lab",
+      desc: "For universities, academic departments, and publishing houses.",
+      priceMonthly: 199,
+      priceAnnual: 159,
+      words: "2,000,000 words / month",
+      icon: Building2,
+      features: [
+        "Everything in Pro with unlimited team seats",
+        "50 Dedicated REST API Keys with high rate-limits",
+        "Canvas / Moodle / Blackboard LTI integration",
+        "Zero Data Retention SLA (guaranteed non-storage)",
+        "Custom decision threshold presets per department",
+        "Dedicated account manager & 99.9% uptime SLA",
+      ],
+      cta: "Activate Institutional",
+      isCurrent: currentPlan === "Institutional",
+      highlight: false,
+    },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+      {/* Backdrop */}
+      <div
+        onClick={onClose}
+        className="fixed inset-0 bg-[#0B1E3B]/45 backdrop-blur-xs transition-opacity duration-200"
+      />
+
+      {/* Modal Container */}
+      <div className="relative w-full max-w-5xl bg-white border border-[#C8D6EB] rounded-3xl shadow-2xl p-6 sm:p-8 z-10 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        
+        {/* Close Button */}
+        <button
+          onClick={onClose}
+          className="absolute top-5 right-5 p-2 rounded-xl text-[#475569] hover:text-[#0B1E3B] hover:bg-[#EEF2FF] transition-colors cursor-pointer"
+        >
+          <X size={20} />
+        </button>
+
+        {/* Title & Billing Toggle */}
+        <div className="text-center max-w-2xl mx-auto mb-8">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF2FF] text-[#3B49DF] text-[11px] font-mono font-bold uppercase tracking-wider mb-2">
+            <Zap size={12} />
+            Subscription Plans
+          </div>
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B1E3B] tracking-tight">
+            Transparent Forensic Capacity
+          </h2>
+          <p className="text-xs sm:text-sm text-[#475569] mt-1.5 leading-relaxed">
+            Scale your document verification with multi-model neural inference and cryptographic audit trails.
+          </p>
+
+          {/* Billing Cycle Toggle */}
+          <div className="mt-5 inline-flex items-center gap-2 p-1 rounded-2xl bg-[#F4F7FC] border border-[#D5E1F2]">
+            <button
+              onClick={() => setAnnualBilling(false)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                !annualBilling
+                  ? "bg-white text-[#0B1E3B] shadow-2xs"
+                  : "text-[#475569] hover:text-[#0B1E3B]"
+              }`}
+            >
+              Monthly Billing
+            </button>
+            <button
+              onClick={() => setAnnualBilling(true)}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                annualBilling
+                  ? "bg-[#3B49DF] text-white shadow-2xs"
+                  : "text-[#475569] hover:text-[#0B1E3B]"
+              }`}
+            >
+              <span>Annual Billing</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
+                annualBilling ? "bg-white/20 text-white" : "bg-emerald-100 text-emerald-800"
+              }`}>
+                Save 20%
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Pricing Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+          {plans.map((p) => {
+            const Icon = p.icon;
+            const price = annualBilling ? p.priceAnnual : p.priceMonthly;
+
+            return (
+              <div
+                key={p.id}
+                className={`rounded-2xl p-6 flex flex-col justify-between transition-all duration-200 relative ${
+                  p.highlight
+                    ? "bg-[#FBFCFF] border-2 border-[#3B49DF] shadow-md ring-4 ring-[#3B49DF]/5"
+                    : "bg-white border border-[#D5E1F2] hover:border-[#C5D7F0] shadow-xs"
+                }`}
+              >
+                {p.highlight && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#3B49DF] text-white text-[10px] font-mono font-bold tracking-wider uppercase px-3 py-0.5 rounded-full shadow-xs">
+                    Most Popular
+                  </div>
+                )}
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <div className="w-8 h-8 rounded-xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center">
+                      <Icon size={18} />
+                    </div>
+                    <span className="text-[11px] font-mono font-semibold text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md">
+                      {p.words}
+                    </span>
+                  </div>
+
+                  <h3 className="font-display text-lg font-bold text-[#0B1E3B]">{p.name}</h3>
+                  <p className="text-xs text-[#475569] mt-1 leading-relaxed min-h-[36px]">{p.desc}</p>
+
+                  {/* Price */}
+                  <div className="my-5 flex items-baseline gap-1">
+                    <span className="font-display text-3xl font-extrabold text-[#0B1E3B] tracking-tight">
+                      ${price}
+                    </span>
+                    <span className="text-xs text-[#475569] font-medium">/ month</span>
+                    {annualBilling && price > 0 && (
+                      <span className="text-[10px] text-[#475569] ml-1">billed annually</span>
+                    )}
+                  </div>
+
+                  {/* Features List */}
+                  <div className="space-y-2.5 pt-4 border-t border-[#EEF2F6] text-xs text-[#0B1E3B]">
+                    {p.features.map((f, i) => (
+                      <div key={i} className="flex items-start gap-2.5">
+                        <div className="w-4 h-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+                          <Check size={11} strokeWidth={2.5} />
+                        </div>
+                        <span className="leading-snug">{f}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* CTA Button */}
+                <div className="mt-6 pt-4 border-t border-[#EEF2F6]">
+                  <button
+                    disabled={p.isCurrent}
+                    onClick={() => {
+                      if (onSelectPlan) onSelectPlan(p.name);
+                      onClose();
+                    }}
+                    className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all duration-150 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 ${
+                      p.isCurrent
+                        ? "bg-[#F1F5F9] text-[#64748B] border border-[#E2E8F5] cursor-default"
+                        : p.highlight
+                        ? "bg-[#3B49DF] hover:bg-[#2F3AB2] text-white shadow-sm shadow-[#3B49DF]/20"
+                        : "bg-white hover:bg-[#F8FAFC] text-[#0B1E3B] border border-[#C8D6EB] hover:border-[#3B49DF]"
+                    }`}
+                  >
+                    {p.cta}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Footer Guarantee */}
+        <div className="mt-8 pt-4 border-t border-[#EEF2F6] flex flex-wrap items-center justify-between gap-3 text-xs text-[#475569]">
+          <div className="flex items-center gap-2">
+            <Shield size={14} className="text-[#3B49DF]" />
+            <span>Zero Data Retention SLA: Customer text is never used to train neural models.</span>
+          </div>
+          <div className="font-mono text-[11px] text-[#475569]">
+            Instant activation · Cancel anytime
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

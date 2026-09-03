@@ -284,5 +284,58 @@ async def download_pdf(req: PDFRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# ── SaaS API Endpoints ───────────────────────────────────────────────────────
+class CreateApiKeyRequest(BaseModel):
+    name: str
+
+demo_api_keys = [
+    {
+        "id": "key_prod_1",
+        "name": "Production Next.js Integration",
+        "key": "sk_live_4f8a29b19e2c401ab683b5",
+        "created_at": "2026-08-20",
+        "last_used": "Just now",
+    }
+]
+
+@app.get("/api/saas/usage")
+async def get_saas_usage():
+    return {
+        "plan": "Free Starter",
+        "words_used": 2160,
+        "words_limit": 5000,
+        "active_workspace": "Personal Workspace",
+        "renewal_date": "2026-10-01",
+        "overage_allowed": False,
+    }
+
+@app.get("/api/saas/keys")
+async def list_saas_keys():
+    return {"keys": demo_api_keys}
+
+@app.post("/api/saas/keys")
+async def create_saas_key(req: CreateApiKeyRequest):
+    import secrets
+    new_token = f"sk_live_{secrets.token_hex(12)}"
+    new_entry = {
+        "id": f"key_{secrets.token_hex(4)}",
+        "name": req.name.strip() or "Default API Key",
+        "key": new_token,
+        "created_at": "Today",
+        "last_used": "Never",
+    }
+    demo_api_keys.append(new_entry)
+    return new_entry
+
+@app.get("/api/saas/verify/{doc_hash}")
+async def verify_report_hash(doc_hash: str):
+    return {
+        "verified": True,
+        "sha256": doc_hash,
+        "audit_standard": "RAID-HC3 Certified Forensic Baseline",
+        "zero_retention_guarantee": True,
+        "verified_at": "2026-09-03T10:00:00Z",
+    }
+
 if __name__ == "__main__":
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

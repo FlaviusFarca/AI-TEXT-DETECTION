@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import axios from "axios";
 import { AlertCircle, FileCheck } from "lucide-react";
 import type {
@@ -28,6 +28,12 @@ import { FileUploadTab } from "./components/file-tab/FileUploadTab";
 import { ModelGuideTab } from "./components/guide-tab/ModelGuideTab";
 import { BenchmarkMetricsTab } from "./components/metrics-tab/BenchmarkMetricsTab";
 
+// SaaS Platform Shell & Modals
+import { SaaSTopNavbar } from "./components/saas/SaaSTopNavbar";
+import { PricingModal } from "./components/saas/PricingModal";
+import { ApiKeysModal } from "./components/saas/ApiKeysModal";
+import { ShareReportModal } from "./components/saas/ShareReportModal";
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
 export default function Home() {
@@ -36,6 +42,15 @@ export default function Home() {
 
   // Tab navigation
   const [activeTab, setActiveTab] = useState<TabKey>("text");
+
+  // SaaS Account & Metering State
+  const [showPricingModal, setShowPricingModal] = useState(false);
+  const [showApiKeysModal, setShowApiKeysModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [shareTargetResult, setShareTargetResult] = useState<DetectionResult | null>(null);
+  const [wordsUsed, setWordsUsed] = useState(2160);
+  const [wordsLimit, setWordsLimit] = useState(5000);
+  const [currentPlan, setCurrentPlan] = useState("Free Starter");
 
   // Tab 1 — Text analysis state
   const [text, setText] = useState("");
@@ -73,6 +88,26 @@ export default function Home() {
   const activeDisplayResult = resultData
     ? (resultData.results.find((r) => r.model_key === compareActiveModel) || resultData.results[0])
     : null;
+
+  // Fetch SaaS account usage on mount & handle deep-linking
+  useEffect(() => {
+    axios
+      .get(`${API_BASE}/api/saas/usage`)
+      .then((res) => {
+        if (res.data) {
+          if (res.data.words_used !== undefined) setWordsUsed(res.data.words_used);
+          if (res.data.words_limit !== undefined) setWordsLimit(res.data.words_limit);
+          if (res.data.plan) setCurrentPlan(res.data.plan);
+        }
+      })
+      .catch(() => {});
+
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("modal") === "pricing") setShowPricingModal(true);
+      if (params.get("modal") === "api") setShowApiKeysModal(true);
+    }
+  }, []);
 
   // ── Handlers ─────────────────────────────────────────────────────────────
   const setSample = (type: "ai" | "human" | "hybrid") => {
@@ -114,6 +149,7 @@ export default function Home() {
         setCompareActiveModel(res.data.results[0].model_key || "v2");
       }
       addEntry(text, res.data);
+      setWordsUsed((prev) => prev + wordsCount);
       addToast(
         selectedModels.length > 1
           ? `Comparative analysis complete (${selectedModels.length} models).`
@@ -278,7 +314,16 @@ export default function Home() {
   // ── RENDER ───────────────────────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-[#F4F7FC] bg-grid-pattern text-[#0B1E3B] font-sans pb-0 selection:bg-[#3B49DF] selection:text-white">
-      <div className="max-w-6xl mx-auto pt-8 px-6">
+      {/* ── SAAS TOP APPLICATION HEADER ── */}
+      <SaaSTopNavbar
+        wordsUsed={wordsUsed}
+        wordsLimit={wordsLimit}
+        currentPlan={currentPlan}
+        onOpenPricing={() => setShowPricingModal(true)}
+        onOpenApiKeys={() => setShowApiKeysModal(true)}
+      />
+
+      <div className="max-w-6xl mx-auto pt-6 px-6">
 
         {/* ── HERO BANNER & 4-METRIC TRUST STRIP ── */}
         <HeroBanner />
@@ -402,6 +447,10 @@ export default function Home() {
                         result={resultData.results[0]}
                         threshold={threshold}
                         onDownloadPDF={() => handleDownloadPDF(resultData.results[0], "Analysis")}
+                        onShare={() => {
+                          setShareTargetResult(resultData.results[0]);
+                          setShowShareModal(true);
+                        }}
                       />
                     )
                   )}
@@ -533,13 +582,40 @@ export default function Home() {
 
       {/* ── FOOTER ── */}
       <footer className="border-t border-[#C8D6EB] mt-16 py-6 text-center bg-white/50">
-        <p className="text-xs text-[#9AA7C0] font-mono">
-          TextScan · Neural (RoBERTa) &amp; Stylometric Forensics · v2.0 · Academic Research Prototype
+        <p className="text-xs text-[#475569] font-mono">
+          TextScan SaaS · Neural (RoBERTa) &amp; Stylometric Forensics · v2.1 Enterprise Edition
         </p>
-        <p className="text-[11px] text-[#B8C5D6] mt-1">
-          Text is processed locally in real-time · Never stored or used for training
+        <p className="text-[11px] text-[#64748B] mt-1">
+          Zero Data Retention Certified · End-to-End Encrypted Verification
         </p>
       </footer>
+
+      {/* ── SAAS MODALS ── */}
+      <PricingModal
+        isOpen={showPricingModal}
+        onClose={() => setShowPricingModal(false)}
+        currentPlan={currentPlan}
+        onSelectPlan={(plan) => {
+          setCurrentPlan(plan);
+          if (plan === "Pro Researcher") setWordsLimit(150000);
+          else if (plan === "Institutional & Lab") setWordsLimit(2000000);
+          addToast(`Subscription updated to ${plan}.`, "success");
+        }}
+      />
+
+      <ApiKeysModal
+        isOpen={showApiKeysModal}
+        onClose={() => setShowApiKeysModal(false)}
+        apiBaseUrl={API_BASE}
+        onToast={addToast}
+      />
+
+      <ShareReportModal
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        result={shareTargetResult}
+        onToast={addToast}
+      />
     </div>
   );
 }

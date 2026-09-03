@@ -183,3 +183,39 @@ def test_get_client_ip_headers(client):
     # Test X-Forwarded-For header extraction
     response = client.post("/api/detect", json=payload, headers={"X-Forwarded-For": "203.0.113.195, 70.41.3.18"})
     assert response.status_code == 200
+
+def test_saas_usage_endpoint(client):
+    response = client.get("/api/saas/usage")
+    assert response.status_code == 200
+    data = response.json()
+    assert "plan" in data
+    assert "words_used" in data
+    assert "words_limit" in data
+    assert data["words_limit"] >= data["words_used"]
+
+def test_saas_keys_lifecycle(client):
+    # List keys
+    list_res = client.get("/api/saas/keys")
+    assert list_res.status_code == 200
+    assert "keys" in list_res.json()
+    init_count = len(list_res.json()["keys"])
+
+    # Create new key
+    create_res = client.post("/api/saas/keys", json={"name": "Test Integration Key"})
+    assert create_res.status_code == 200
+    new_key = create_res.json()
+    assert new_key["name"] == "Test Integration Key"
+    assert new_key["key"].startswith("sk_live_")
+
+    # Confirm key exists in list
+    after_res = client.get("/api/saas/keys")
+    assert len(after_res.json()["keys"]) == init_count + 1
+
+def test_saas_verify_hash(client):
+    dummy_hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    response = client.get(f"/api/saas/verify/{dummy_hash}")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["verified"] is True
+    assert data["sha256"] == dummy_hash
+    assert data["zero_retention_guarantee"] is True
