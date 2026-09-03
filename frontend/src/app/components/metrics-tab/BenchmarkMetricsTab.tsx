@@ -21,18 +21,18 @@ export function BenchmarkMetricsTab() {
       className="max-w-4xl mx-auto space-y-6"
     >
       <div>
-        <h3 className="font-display text-xl font-bold text-[#0B1E3B]">Transparent Performance Metrics</h3>
-        <p className="text-xs text-[#52637D] mt-1 leading-relaxed">
-          Unlike commercial &ldquo;black box&rdquo; AI detectors that conceal exact accuracy numbers, TextScan is built upon peer-reviewable academic benchmarks.
+        <h3 className="font-display text-xl font-bold text-[#0B1E3B]">Empirical Benchmark Evaluations</h3>
+        <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+          Evaluated across 11 LLM generator families against the standardized RAID (Robust AI Detection) benchmark and HC3 (Human ChatGPT Comparison Corpus).
         </p>
       </div>
 
       {/* GENERALIZATION TABLE */}
-      <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 shadow-xs space-y-4">
+      <div className="bg-white border border-[#D5E1F2] rounded-2xl p-6 shadow-xs space-y-4">
         <h4 className="font-display text-sm font-bold text-[#0B1E3B]">Model Evolution &amp; Generalization</h4>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F5] text-[#52637D] font-semibold">
+            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F5] text-[#475569] font-bold">
               <tr>
                 <th className="p-3">Model</th>
                 <th className="p-3">In-domain Accuracy</th>
@@ -56,12 +56,12 @@ export function BenchmarkMetricsTab() {
       </div>
 
       {/* F1-SCORE BAR CHART */}
-      <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 shadow-xs space-y-4">
+      <div className="bg-white border border-[#D5E1F2] rounded-2xl p-6 shadow-xs space-y-4">
         <div>
           <h4 className="font-display text-sm font-bold text-[#0B1E3B]">
             RoBERTa v2: F1-Score by AI Generator
           </h4>
-          <p className="text-xs text-[#52637D] mt-0.5">
+          <p className="text-xs text-[#475569] mt-0.5">
             RAID benchmark — higher is better. Color indicates performance tier.
           </p>
         </div>
@@ -73,13 +73,13 @@ export function BenchmarkMetricsTab() {
               margin={{ top: 0, right: 54, left: 60, bottom: 0 }}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F5" horizontal={false} />
-              <XAxis type="number" domain={[0, 100]} stroke="#52637D" fontSize={11} tickLine={false} unit="%" />
-              <YAxis type="category" dataKey="name" stroke="#52637D" fontSize={11} tickLine={false} width={72} />
+              <XAxis type="number" domain={[0, 100]} stroke="#64748B" fontSize={11} tickLine={false} unit="%" />
+              <YAxis type="category" dataKey="name" stroke="#475569" fontSize={11} tickLine={false} width={72} />
               <RechartsTooltip
                 formatter={(value: any) => [`${Number(value).toFixed(2)}%`, "F1-Score"]}
                 contentStyle={{
                   backgroundColor: "#FFFFFF",
-                  border: "1px solid #C8D6EB",
+                  border: "1px solid #D5E1F2",
                   borderRadius: "10px",
                   fontSize: "12px",
                   boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
@@ -102,13 +102,13 @@ export function BenchmarkMetricsTab() {
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="flex items-center gap-5 text-[11px] text-[#52637D] pt-1">
+        <div className="flex items-center gap-5 text-[11px] text-[#475569] pt-1">
           {[
             { color: "#10B981", label: "F1 \u2265 90% (High)" },
             { color: "#F59E0B", label: "F1 60\u201390% (Medium)" },
             { color: "#EF4444", label: "F1 < 60% (Low)" },
           ].map(({ color, label }) => (
-            <span key={label} className="flex items-center gap-1.5">
+            <span key={label} className="flex items-center gap-1.5 font-medium">
               <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: color }} />
               {label}
             </span>
@@ -117,14 +117,16 @@ export function BenchmarkMetricsTab() {
       </div>
 
       {/* RAID TABLE */}
-      <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 shadow-xs space-y-4">
-        <h4 className="font-display text-sm font-bold text-[#0B1E3B]">RoBERTa v2: RAID Benchmark Validation</h4>
-        <p className="text-xs text-[#52637D]">
-          Externally validated across 11 AI generators on the standardized RAID benchmark.
-        </p>
+      <div className="bg-white border border-[#D5E1F2] rounded-2xl p-6 shadow-xs space-y-4">
+        <div>
+          <h4 className="font-display text-sm font-bold text-[#0B1E3B]">RoBERTa v2: RAID Benchmark Validation</h4>
+          <p className="text-xs text-[#475569] mt-0.5">
+            Externally validated across 11 AI generators on the standardized RAID benchmark.
+          </p>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F5] text-[#52637D] font-semibold">
+            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F5] text-[#475569] font-bold">
               <tr>
                 <th className="p-2.5">AI Generator</th>
                 <th className="p-2.5">Accuracy</th>

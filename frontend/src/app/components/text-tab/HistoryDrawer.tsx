@@ -44,7 +44,7 @@ export function HistoryDrawer({
 
           <div className="mt-4 space-y-3">
             {history.length === 0 ? (
-              <p className="text-xs text-[#9AA7C0] text-center py-8">No analyses recorded yet.</p>
+              <p className="text-xs text-[#64748B] text-center py-8">No analyses recorded yet.</p>
             ) : (
               history.map((item) => {
                 const primary = item.response.results?.[0];
@@ -66,23 +66,36 @@ export function HistoryDrawer({
                       onRestore(item);
                       setShowHistory(false);
                     }}
-                    className="p-3 border border-[#C8D6EB] rounded-xl hover:border-[#3B49DF] hover:bg-[#F8FAFC] cursor-pointer transition-all space-y-1.5 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
+                    className="p-3.5 border border-[#D5E1F2] rounded-xl hover:border-[#3B49DF] hover:bg-[#F8FAFC] cursor-pointer transition-all space-y-2 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#3B49DF] active:scale-[0.99]"
                   >
                     <div className="flex justify-between items-center text-[11px]">
-                      <span className="font-mono text-[#52637D]">
-                        {new Date(item.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                      </span>
+                      <div className="flex items-center gap-1.5 font-mono text-[#64748B]">
+                        <span>{new Date(item.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                        {primary?.model_key && (
+                          <span className="bg-[#EEF2FF] text-[#3B49DF] px-1.5 py-0.5 rounded font-semibold text-[9.5px]">
+                            {primary.model_key.toUpperCase()}
+                          </span>
+                        )}
+                      </div>
                       <span
-                        className={`font-semibold px-2 py-0.5 rounded text-[10px] ${
-                          isAi ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"
+                        className={`font-semibold px-2 py-0.5 rounded-md text-[10px] ${
+                          isAi ? "bg-red-50 text-red-700 border border-red-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"
                         }`}
                       >
                         {isAi ? "AI-Generated" : "Human"} ({aiPct.toFixed(0)}%)
                       </span>
                     </div>
-                    <p className="text-xs text-[#0B1E3B] line-clamp-2 italic">
+                    <p className="text-xs text-[#0B1E3B] line-clamp-2 italic leading-relaxed">
                       &ldquo;{item.textSnippet}&rdquo;
                     </p>
+                    {primary?.sha256_hash && (
+                      <div className="flex items-center justify-between text-[10.5px] text-[#64748B] pt-0.5 border-t border-[#F1F5F9]">
+                        <span className="font-mono truncate max-w-[180px]">
+                          sha256: {primary.sha256_hash.slice(0, 12)}...
+                        </span>
+                        <span className="text-emerald-700 font-semibold text-[10px]">Verifiable SQL Audit</span>
+                      </div>
+                    )}
                   </div>
                 );
               })

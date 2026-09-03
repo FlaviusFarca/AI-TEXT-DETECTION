@@ -76,7 +76,7 @@ export function FileUploadTab({
         className={`border-2 border-dashed rounded-2xl p-10 text-center transition-all cursor-pointer ${
           isDragging
             ? "border-[#3B49DF] bg-[#EEF2FF]/60 scale-[1.005]"
-            : "border-[#C8D6EB] bg-white hover:border-[#3B49DF] hover:bg-[#F8FAFC]"
+            : "border-[#D5E1F2] bg-white hover:border-[#3B49DF] hover:bg-[#F8FAFC]"
         }`}
         onClick={() => fileInputRef.current?.click()}
       >
@@ -91,12 +91,12 @@ export function FileUploadTab({
             e.target.value = "";
           }}
         />
-        <UploadCloud size={48} className="mx-auto text-[#3B49DF] mb-3 stroke-[1.5]" />
+        <UploadCloud size={44} className="mx-auto text-[#3B49DF] mb-3 stroke-[1.5]" />
         <h3 className="font-display text-base font-bold text-[#0B1E3B]">Drag &amp; Drop files here</h3>
-        <p className="text-xs text-[#52637D] mt-1">Supports .CSV, .PDF, .DOCX, .TXT, and .MD</p>
+        <p className="text-xs text-[#475569] mt-1 font-medium">Supports .CSV, .PDF, .DOCX, .TXT, and .MD (up to 25 MB)</p>
         <button
           type="button"
-          className="mt-4 bg-white border border-[#C8D6EB] px-4 py-2 rounded-xl text-xs font-semibold text-[#0B1E3B] hover:border-[#3B49DF] hover:bg-[#EEF2FF] hover:text-[#3B49DF] transition-all shadow-2xs cursor-pointer"
+          className="mt-4 bg-white border border-[#D5E1F2] px-4 py-2 rounded-xl text-xs font-semibold text-[#0B1E3B] hover:border-[#3B49DF] hover:bg-[#EEF2FF] hover:text-[#3B49DF] transition-all shadow-2xs cursor-pointer active:scale-[0.98]"
         >
           Browse Files
         </button>
@@ -104,21 +104,43 @@ export function FileUploadTab({
 
       {/* EMPTY STATE HINT (when no files loaded) */}
       {loadedFiles.length === 0 && (
-        <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 shadow-xs space-y-4">
-          <div className="text-[11px] font-bold text-[#52637D] uppercase tracking-wider">
-            How batch analysis works
+        <div className="bg-white border border-[#D5E1F2] rounded-2xl p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-[#E2E8F5] pb-3">
+            <div className="text-[11px] font-mono font-bold text-[#475569] uppercase tracking-wider">
+              Batch Ingestion &amp; Verification Pipeline
+            </div>
+            <span className="text-[11px] font-mono text-[#475569]">
+              Sequential Execution · Up to 50 Files
+            </span>
           </div>
-          <div className="space-y-3">
-            {[
-              { icon: <UploadCloud size={15} className="text-[#3B49DF]" />, text: "Upload one or multiple documents at once. Each file is analyzed independently." },
-              { icon: <Cpu size={15} className="text-[#3B49DF]" />, text: "Analysis runs sequentially per file, showing real-time progress for each document." },
-              { icon: <Download size={15} className="text-[#3B49DF]" />, text: "Export all results as a single TXT or CSV report, or download individual signed PDF reports." },
-            ].map(({ icon, text }, i) => (
-              <div key={i} className="flex items-start gap-3 text-xs text-[#52637D] leading-relaxed">
-                <div className="w-7 h-7 rounded-lg bg-[#EEF2FF] flex items-center justify-center shrink-0">{icon}</div>
-                <span className="mt-1">{text}</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+            <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-md bg-[#EEF2FF] text-[#3B49DF] font-mono text-xs font-bold flex items-center justify-center">1</span>
+                <span className="text-xs font-bold text-[#0B1E3B]">Multi-Format Ingestion</span>
               </div>
-            ))}
+              <p className="text-[11.5px] text-[#475569] leading-relaxed">
+                Accepts .PDF, .DOCX, .TXT, .MD, and .CSV. Formatted text and tabular structures are parsed into clean normalized UTF-8 tokens.
+              </p>
+            </div>
+            <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-md bg-[#EEF2FF] text-[#3B49DF] font-mono text-xs font-bold flex items-center justify-center">2</span>
+                <span className="text-xs font-bold text-[#0B1E3B]">Parallel Neural Scans</span>
+              </div>
+              <p className="text-[11.5px] text-[#475569] leading-relaxed">
+                Evaluates each document against RoBERTa v2, v1, or Random Forest baselines, reporting individual chunk confidence distributions.
+              </p>
+            </div>
+            <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-md bg-[#EEF2FF] text-[#3B49DF] font-mono text-xs font-bold flex items-center justify-center">3</span>
+                <span className="text-xs font-bold text-[#0B1E3B]">Signed Audit Exports</span>
+              </div>
+              <p className="text-[11.5px] text-[#475569] leading-relaxed">
+                Export complete aggregated batch summaries in CSV or TXT, or download signed SHA-256 tamper-proof PDF verification certificates.
+              </p>
+            </div>
           </div>
         </div>
       )}

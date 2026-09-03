@@ -317,7 +317,7 @@ export default function Home() {
 
   // ── RENDER ───────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-[#F4F7FC] bg-grid-pattern text-[#0B1E3B] font-sans pb-0 selection:bg-[#3B49DF] selection:text-white">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0B1E3B] font-sans pb-0 selection:bg-[#3B49DF] selection:text-white">
       {/* ── SAAS TOP APPLICATION HEADER ── */}
       <SaaSTopNavbar
         wordsUsed={wordsUsed}

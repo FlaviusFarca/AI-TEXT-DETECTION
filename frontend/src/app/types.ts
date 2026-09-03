@@ -18,6 +18,7 @@ export interface DetectionResult {
   source_filename?: string;
   high_ai_segments: TextSegment[];
   all_segments: TextSegment[];
+  sha256_hash?: string;
 }
 
 export interface FeatureAttribution {
@@ -55,6 +56,7 @@ export interface DetectionResponse {
   mode: "single" | "compare";
   results: DetectionResult[];
   linguistics?: LinguisticsData;
+  sha256_hash?: string;
 }
 
 export interface BatchResult {

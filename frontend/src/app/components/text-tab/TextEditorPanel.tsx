@@ -49,11 +49,11 @@ export function TextEditorPanel({
   return (
     <div className="flex flex-col gap-4">
       {/* HEADER & PRESETS */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-mono font-bold text-[#475569] uppercase tracking-wider flex items-center gap-1.5">
+      <div className="flex items-center justify-between gap-2 overflow-x-auto scrollbar-none pb-0.5">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="text-[11px] font-mono font-bold text-[#475569] uppercase tracking-wider flex items-center gap-1 mr-0.5">
             <Sparkles size={13} className="text-[#3B49DF]" />
-            Test Benchmarks
+            Benchmarks
           </span>
           {(["ai", "human", "hybrid"] as const).map((type) => (
             <button
@@ -66,9 +66,9 @@ export function TextEditorPanel({
                   ? "Photoemission paper written by human researchers"
                   : "Hybrid text with injected synthetic sentences"
               }
-              className="bg-white border border-[#D5E1F2] hover:border-[#3B49DF] text-[#0B1E3B] hover:text-[#3B49DF] px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+              className="bg-white border border-[#D5E1F2] hover:border-[#3B49DF] text-[#0B1E3B] hover:text-[#3B49DF] px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-2xs whitespace-nowrap active:scale-[0.98]"
             >
-              {type === "ai" ? "GPT-4 Astrophysics" : type === "human" ? "Human Physics Paper" : "Synthetic Hybrid"}
+              {type === "ai" ? "GPT-4" : type === "human" ? "Human Paper" : "50/50 Hybrid"}
             </button>
           ))}
         </div>
@@ -76,9 +76,9 @@ export function TextEditorPanel({
         {historyCount > 0 && (
           <button
             onClick={onOpenHistory}
-            className="flex items-center gap-1.5 text-xs text-[#52637D] hover:text-[#0B1E3B] bg-white border border-[#C8D6EB] hover:border-[#3B49DF] px-2.5 py-1 rounded-lg font-medium shadow-2xs transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-xs text-[#475569] hover:text-[#0B1E3B] bg-white border border-[#D5E1F2] hover:border-[#3B49DF] px-2.5 py-1 rounded-lg font-semibold shadow-2xs transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
           >
-            <Clock size={13} />
+            <Clock size={13} className="text-[#3B49DF]" />
             History ({historyCount})
           </button>
         )}
