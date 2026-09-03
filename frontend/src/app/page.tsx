@@ -109,10 +109,11 @@ export default function Home() {
         setShareTargetResult({
           model: "RoBERTa v2",
           model_key: "v2",
+          ai_percentage: 98.4,
           prob_ai: 98.4,
           prob_human: 1.6,
           label: "AI-Generated",
-          threshold: 0.5,
+          threshold_pct: 50,
           num_chunks: 4,
           high_ai_segments: [],
           all_segments: [],

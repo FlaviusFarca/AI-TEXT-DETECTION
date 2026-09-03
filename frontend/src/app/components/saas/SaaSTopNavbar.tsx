@@ -81,27 +81,48 @@ export function SaaSTopNavbar({
               onClick={() => setShowWorkspaceMenu(!showWorkspaceMenu)}
               className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[#D5E1F2] hover:border-[#3B49DF]/50 bg-[#F8FAFC] text-xs font-semibold text-[#0B1E3B] hover:bg-[#EEF2FF]/40 transition-colors cursor-pointer"
             >
-              <Building2 size={13} className="text-[#3B49DF]" />
+              <div className="w-4 h-4 rounded-sm border border-[#D5E1F2] bg-white p-0.5 shrink-0 flex items-center justify-center overflow-hidden">
+                <img
+                  src={
+                    currentWorkspace === "University Lab"
+                      ? "/brand/ws_academic.png"
+                      : currentWorkspace === "Editorial Desk"
+                      ? "/brand/ws_editorial.png"
+                      : "/brand/ws_personal.png"
+                  }
+                  alt={currentWorkspace}
+                  className="w-full h-full object-contain"
+                />
+              </div>
               <span className="truncate max-w-[130px]">{currentWorkspace}</span>
               <ChevronDown size={12} className="text-[#475569]" />
             </button>
 
             {showWorkspaceMenu && (
-              <div className="absolute left-0 mt-1.5 w-52 bg-white border border-[#C8D6EB] rounded-xl shadow-lg p-1.5 text-xs z-50 animate-in fade-in duration-150">
+              <div className="absolute left-0 mt-1.5 w-52 bg-white border border-[#D5E1F2] rounded-xl shadow-lg p-1.5 text-xs z-50 animate-in fade-in duration-150">
                 <div className="px-2.5 py-1 text-[10px] font-bold text-[#475569] uppercase tracking-wider">
                   Workspaces
                 </div>
-                {["Personal Research", "University Lab", "Editorial Desk"].map((ws) => (
+                {[
+                  { name: "Personal Research", logo: "/brand/ws_personal.png" },
+                  { name: "University Lab", logo: "/brand/ws_academic.png" },
+                  { name: "Editorial Desk", logo: "/brand/ws_editorial.png" },
+                ].map(({ name, logo }) => (
                   <button
-                    key={ws}
+                    key={name}
                     onClick={() => {
-                      setCurrentWorkspace(ws);
+                      setCurrentWorkspace(name);
                       setShowWorkspaceMenu(false);
                     }}
                     className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left hover:bg-[#EEF2FF] hover:text-[#3B49DF] transition-colors cursor-pointer"
                   >
-                    <span>{ws}</span>
-                    {currentWorkspace === ws && <Check size={13} className="text-[#3B49DF]" />}
+                    <div className="flex items-center gap-2">
+                      <div className="w-4 h-4 rounded-sm border border-[#D5E1F2] bg-white p-0.5 shrink-0 flex items-center justify-center overflow-hidden">
+                        <img src={logo} alt={name} className="w-full h-full object-contain" />
+                      </div>
+                      <span>{name}</span>
+                    </div>
+                    {currentWorkspace === name && <Check size={13} className="text-[#3B49DF]" />}
                   </button>
                 ))}
               </div>

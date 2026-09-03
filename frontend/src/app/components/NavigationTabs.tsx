@@ -1,5 +1,4 @@
 import React from "react";
-import { FileText, UploadCloud, Cpu, BarChart2 } from "lucide-react";
 
 export type TabKey = "text" | "file" | "guide" | "metrics";
 
@@ -9,11 +8,11 @@ interface NavigationTabsProps {
 }
 
 export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) {
-  const tabs: { key: TabKey; fullLabel: string; shortLabel: string; icon: React.ReactNode }[] = [
-    { key: "text", fullLabel: "Write / Paste text", shortLabel: "Text", icon: <FileText size={15} /> },
-    { key: "file", fullLabel: "Upload file", shortLabel: "Upload", icon: <UploadCloud size={15} /> },
-    { key: "guide", fullLabel: "Model Guide", shortLabel: "Guide", icon: <Cpu size={15} /> },
-    { key: "metrics", fullLabel: "Performance Metrics", shortLabel: "Metrics", icon: <BarChart2 size={15} /> },
+  const tabs: { key: TabKey; fullLabel: string; shortLabel: string; logo: string }[] = [
+    { key: "text", fullLabel: "Write / Paste text", shortLabel: "Text", logo: "/brand/tab_text.png" },
+    { key: "file", fullLabel: "Upload file", shortLabel: "Upload", logo: "/brand/tab_upload.png" },
+    { key: "guide", fullLabel: "Model Guide", shortLabel: "Guide", logo: "/brand/tab_guide.png" },
+    { key: "metrics", fullLabel: "Performance Metrics", shortLabel: "Metrics", logo: "/brand/tab_metrics.png" },
   ];
 
   return (
@@ -22,7 +21,7 @@ export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) 
       aria-label="Detection sections"
       className="grid grid-cols-4 sm:flex sm:flex-row gap-1.5 sm:gap-2 border-b border-[#D5E1F2] mb-6 px-0.5 pb-1"
     >
-      {tabs.map(({ key, fullLabel, shortLabel, icon }) => (
+      {tabs.map(({ key, fullLabel, shortLabel, logo }) => (
         <button
           key={key}
           role="tab"
@@ -37,7 +36,9 @@ export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) 
               : "text-[#475569] hover:text-[#0B1E3B] hover:bg-[#EEF2FF]/60"
           }`}
         >
-          {icon}
+          <div className="w-4 h-4 rounded-sm overflow-hidden shrink-0 flex items-center justify-center p-0.5 bg-white/90 shadow-2xs">
+            <img src={logo} alt={shortLabel} className="w-full h-full object-contain" />
+          </div>
           <span className="hidden sm:inline">{fullLabel}</span>
           <span className="inline sm:hidden">{shortLabel}</span>
         </button>
