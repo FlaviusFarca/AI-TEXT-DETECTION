@@ -60,8 +60,8 @@ export function SaaSTopNavbar({
         {/* LEFT: BRAND & WORKSPACE SELECTOR */}
         <div className="flex items-center gap-3 md:gap-5">
           <div className="flex items-center gap-2.5 select-none">
-            <div className="w-9 h-9 rounded-xl bg-[#3B49DF] text-white flex items-center justify-center shadow-xs">
-              <ShieldCheck size={20} strokeWidth={2.2} />
+            <div className="w-9 h-9 rounded-xl bg-white border border-[#D5E1F2] p-1 flex items-center justify-center shadow-xs overflow-hidden">
+              <img src="/brand/icon.png" alt="TextScan Logo" className="w-full h-full object-contain" />
             </div>
             <div>
               <div className="font-display font-black text-[15px] tracking-tight text-[#0B1E3B] leading-none">
