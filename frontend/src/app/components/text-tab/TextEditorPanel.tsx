@@ -221,7 +221,7 @@ export function TextEditorPanel({
       </div>
 
       {/* ADVANCED SETTINGS */}
-      <div className="bg-white border border-[#C8D6EB] rounded-xl overflow-hidden shadow-2xs">
+      <div className="bg-white border border-[#D5E1F2] rounded-xl overflow-hidden shadow-2xs">
         <button
           onClick={() => setShowAdvanced(!showAdvanced)}
           className="w-full p-3 flex items-center justify-between text-xs font-semibold text-[#0B1E3B] hover:bg-gray-50 transition-colors cursor-pointer"
@@ -237,7 +237,7 @@ export function TextEditorPanel({
         {showAdvanced && (
           <div className="p-4 border-t border-[#E2E8F5] bg-[#FBFCFF] space-y-3">
             <div className="flex justify-between items-center text-xs">
-              <span className="font-medium text-[#52637D]">Decision Threshold (%)</span>
+              <span className="font-medium text-[#475569]">Decision Threshold (%)</span>
               <span className="font-mono font-bold text-[#3B49DF]">{threshold}%</span>
             </div>
             <input
@@ -248,7 +248,7 @@ export function TextEditorPanel({
               onChange={(e) => setThreshold(Number(e.target.value))}
               className="w-full accent-[#3B49DF] cursor-pointer"
             />
-            <p className="text-[11px] text-[#52637D] leading-relaxed">
+            <p className="text-[11px] text-[#475569] leading-relaxed">
               Any text fragment with AI probability &ge; this threshold is flagged as artificially generated.
             </p>
           </div>
@@ -260,7 +260,7 @@ export function TextEditorPanel({
         <button
           onClick={onDetect}
           disabled={loading || !text.trim()}
-          className="bg-[#3B49DF] hover:bg-[#2F3AB2] active:scale-[0.98] disabled:bg-[#EEF2FF] disabled:text-[#64748B] disabled:border-[#D5E1F2] text-white border border-[#2F3AB2] font-semibold text-sm py-3 px-5 rounded-xl shadow-md shadow-[#3B49DF]/20 hover:shadow-lg hover:shadow-[#3B49DF]/25 transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+          className="bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 text-white font-semibold text-sm py-3 px-6 rounded-xl shadow-sm hover:shadow transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
         >
           {loading ? (
             <>
@@ -273,7 +273,7 @@ export function TextEditorPanel({
         </button>
         <button
           onClick={onClear}
-          className="bg-white hover:bg-gray-50 active:scale-[0.98] hover:border-gray-300 text-[#475569] hover:text-[#0B1E3B] border border-[#C8D6EB] font-medium text-sm py-3 px-5 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+          className="bg-white hover:bg-slate-50 active:scale-[0.98] text-[#475569] hover:text-[#0B1E3B] border border-[#D5E1F2] font-medium text-sm py-3 px-5 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
         >
           Clear text
         </button>

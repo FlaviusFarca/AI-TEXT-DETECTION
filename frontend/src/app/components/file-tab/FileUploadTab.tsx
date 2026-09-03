@@ -102,44 +102,57 @@ export function FileUploadTab({
         </button>
       </div>
 
-      {/* EMPTY STATE HINT (when no files loaded) */}
+      {/* UTILITARIAN PROCESSING SPECIFICATIONS (when no files loaded) */}
       {loadedFiles.length === 0 && (
         <div className="bg-white border border-[#D5E1F2] rounded-2xl p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-[#E2E8F5] pb-3">
-            <div className="text-[11px] font-mono font-bold text-[#475569] uppercase tracking-wider">
-              Batch Ingestion &amp; Verification Pipeline
-            </div>
+            <span className="text-xs font-bold text-[#0B1E3B] uppercase tracking-wider">
+              Batch Ingestion &amp; Processing Parameters
+            </span>
             <span className="text-[11px] font-mono text-[#475569]">
-              Sequential Execution · Up to 50 Files
+              Capacity: up to 50 documents
             </span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-            <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-1.5">
-              <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-md bg-[#EEF2FF] text-[#3B49DF] font-mono text-xs font-bold flex items-center justify-center">1</span>
-                <span className="text-xs font-bold text-[#0B1E3B]">Multi-Format Ingestion</span>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Ingestion Specs */}
+            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-2">
+              <div className="text-xs font-bold text-[#0B1E3B]">Document Extraction Support</div>
+              <div className="space-y-1.5 text-xs text-[#475569]">
+                <div className="flex justify-between">
+                  <span>Supported Extensions</span>
+                  <span className="font-mono text-[#0B1E3B] font-semibold">.PDF, .DOCX, .TXT, .MD, .CSV</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>File Size Ceiling</span>
+                  <span className="font-mono text-[#0B1E3B] font-semibold">25 MB per document</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Extraction Architecture</span>
+                  <span className="font-mono text-[#0B1E3B] font-semibold">UTF-8 Normalized &amp; Tabular</span>
+                </div>
               </div>
-              <p className="text-[11.5px] text-[#475569] leading-relaxed">
-                Accepts .PDF, .DOCX, .TXT, .MD, and .CSV. Formatted text and tabular structures are parsed into clean normalized UTF-8 tokens.
-              </p>
             </div>
-            <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-1.5">
-              <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-md bg-[#EEF2FF] text-[#3B49DF] font-mono text-xs font-bold flex items-center justify-center">2</span>
-                <span className="text-xs font-bold text-[#0B1E3B]">Parallel Neural Scans</span>
+
+            {/* Pipeline Configuration */}
+            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-2">
+              <div className="text-xs font-bold text-[#0B1E3B]">Active Processing Configuration</div>
+              <div className="space-y-1.5 text-xs text-[#475569]">
+                <div className="flex justify-between">
+                  <span>Forensic Engine</span>
+                  <span className="font-mono text-[#3B49DF] font-semibold">
+                    {selectedModels.map((m) => (m === "v2" ? "RoBERTa v2" : m === "v1" ? "RoBERTa v1" : "Stylometric RF")).join(" + ")}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Batch Threshold</span>
+                  <span className="font-mono text-[#0B1E3B] font-semibold">{batchThreshold}% decision boundary</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Audit Export Artifacts</span>
+                  <span className="font-mono text-[#0B1E3B] font-semibold">Signed PDF &amp; Consolidated CSV</span>
+                </div>
               </div>
-              <p className="text-[11.5px] text-[#475569] leading-relaxed">
-                Evaluates each document against RoBERTa v2, v1, or Random Forest baselines, reporting individual chunk confidence distributions.
-              </p>
-            </div>
-            <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-1.5">
-              <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-md bg-[#EEF2FF] text-[#3B49DF] font-mono text-xs font-bold flex items-center justify-center">3</span>
-                <span className="text-xs font-bold text-[#0B1E3B]">Signed Audit Exports</span>
-              </div>
-              <p className="text-[11.5px] text-[#475569] leading-relaxed">
-                Export complete aggregated batch summaries in CSV or TXT, or download signed SHA-256 tamper-proof PDF verification certificates.
-              </p>
             </div>
           </div>
         </div>
@@ -147,9 +160,9 @@ export function FileUploadTab({
 
       {/* LOADED FILES LIST */}
       {loadedFiles.length > 0 && (
-        <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 shadow-xs space-y-4">
+        <div className="bg-white border border-[#D5E1F2] rounded-2xl p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-[#E2E8F5] pb-3">
-            <div className="text-xs font-semibold text-[#52637D]">
+            <div className="text-xs font-semibold text-[#475569]">
               {loadedFiles.length} file(s) loaded — select which to analyze:
             </div>
             <label className="flex items-center gap-2 text-xs font-medium text-[#0B1E3B] cursor-pointer">
@@ -256,7 +269,7 @@ export function FileUploadTab({
                       className={`flex items-start gap-2 p-2 rounded-xl border transition-all cursor-pointer select-none ${
                         isChecked
                           ? "bg-[#EEF2FF]/80 border-[#3B49DF] ring-1 ring-[#3B49DF]/20"
-                          : "bg-white border-[#C8D6EB] hover:border-[#3B49DF]/50"
+                          : "bg-white border-[#D5E1F2] hover:border-[#3B49DF]/50"
                       }`}
                     >
                       <input
@@ -275,7 +288,7 @@ export function FileUploadTab({
                       />
                       <div className="min-w-0">
                         <div className="text-xs font-bold text-[#0B1E3B] truncate">{name}</div>
-                        <div className="text-[10px] text-[#52637D] truncate">{sub}</div>
+                        <div className="text-[10px] text-[#475569] truncate">{sub}</div>
                       </div>
                     </label>
                   );
@@ -298,7 +311,7 @@ export function FileUploadTab({
             {/* Progress bar (visible during analysis) */}
             {batchLoading && (
               <div>
-                <div className="flex justify-between text-xs text-[#52637D] mb-1">
+                <div className="flex justify-between text-xs text-[#475569] mb-1">
                   <span className="font-medium">Analyzing files...</span>
                   <span className="font-mono font-bold text-[#3B49DF]">{batchProgress}%</span>
                 </div>
@@ -314,7 +327,7 @@ export function FileUploadTab({
             <button
               onClick={onBatchDetect}
               disabled={batchLoading || selectedFileIndices.length === 0}
-              className="w-full bg-[#3B49DF] hover:bg-[#2F3AB2] disabled:bg-[#EEF2FF] disabled:text-[#9AA7C0] text-white font-semibold text-sm py-3 rounded-xl shadow-md shadow-[#3B49DF]/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+              className="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:bg-slate-100 disabled:text-slate-400 text-white font-semibold text-sm py-3 rounded-xl shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
             >
               {batchLoading ? (
                 <>
