@@ -511,36 +511,42 @@ export default function Home() {
 
                     {resultData.results && resultData.results.length > 1 ? (
                       /* MULTI-MODEL COMPARISON VIEW */
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <div className="text-xs font-bold text-[#52637D] uppercase tracking-wider">
-                            Model Comparison ({resultData.results.length} active models)
+                      <div className="space-y-3.5">
+                        <div className="flex items-center justify-between pb-1 border-b border-[#E2E8F0]">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[#0052CC] font-mono text-xs font-bold leading-none select-none">+</span>
+                            <span className="font-mono text-[10.5px] font-bold text-[#0052CC] uppercase tracking-widest">
+                              Model Comparison
+                            </span>
+                            <span className="font-mono text-[9.5px] text-[#0052CC] bg-[#F0F7FF] border border-[#0052CC]/20 px-1.5 py-0.2 rounded font-semibold">
+                              {resultData.results.length} Engines Evaluated
+                            </span>
                           </div>
-                        <span className="text-[11px] font-mono text-[#52637D] bg-white border border-[#C8D6EB] px-2.5 py-0.5 rounded-md shadow-2xs">
-                          {numChunks} fragment{numChunks > 1 ? "s" : ""}
-                        </span>
-                      </div>
+                          <span className="text-[11px] font-mono text-[#64748B]">
+                            {numChunks} fragment{numChunks > 1 ? "s" : ""}
+                          </span>
+                        </div>
 
-                      <div className={`grid gap-4 ${resultData.results.length === 2 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-3"}`}>
-                        {resultData.results.map((resItem) => {
-                          const mKey = resItem.model_key || "v2";
-                          const label =
-                            mKey === "v2"
-                              ? "RoBERTa v2 (Multi-model)"
-                              : mKey === "v1"
-                              ? "RoBERTa v1 (ChatGPT)"
-                              : "Stylometric Random Forest";
-                          return (
-                            <CompareCard
-                              key={mKey}
-                              result={resItem}
-                              modelLabel={label}
-                              onDownloadPDF={() => handleDownloadPDF(resItem, `Analysis_${mKey.toUpperCase()}`)}
-                            />
-                          );
-                        })}
+                        <div className="space-y-3.5">
+                          {resultData.results.map((resItem) => {
+                            const mKey = resItem.model_key || "v2";
+                            const label =
+                              mKey === "v2"
+                                ? "RoBERTa v2 (Multi-model)"
+                                : mKey === "v1"
+                                ? "RoBERTa v1 (ChatGPT)"
+                                : "Stylometric Random Forest";
+                            return (
+                              <CompareCard
+                                key={mKey}
+                                result={resItem}
+                                modelLabel={label}
+                                onDownloadPDF={() => handleDownloadPDF(resItem, `Analysis_${mKey.toUpperCase()}`)}
+                              />
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
                   ) : (
                     /* SINGLE MODEL VIEW */
                     resultData.results && resultData.results[0] && (
@@ -763,16 +769,6 @@ export default function Home() {
           setErrorMsg(null);
         }}
       />
-
-      {/* ── FOOTER ── */}
-      <footer className="border-t border-[#D5E1F2] mt-16 py-6 text-center text-xs text-[#64748B]">
-        <p className="font-semibold text-[#0B1E3B]">
-          TextScan · Neural (RoBERTa) &amp; Stylometric Forensics
-        </p>
-        <p className="text-[11px] text-[#64748B] mt-0.5">
-          Validated against RAID &amp; HC3 benchmark corpora
-        </p>
-      </footer>
 
       {/* ── SAAS MODALS ── */}
       <PricingModal
