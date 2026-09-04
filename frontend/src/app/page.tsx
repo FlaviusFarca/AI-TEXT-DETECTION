@@ -340,7 +340,7 @@ export default function Home() {
 
   // ── RENDER ───────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0B1E3B] font-sans pb-0 selection:bg-[#3B49DF] selection:text-white">
+    <div className="min-h-screen bg-[#F1F5F9] bg-forensic-grid text-[#0F172A] font-sans pb-0 selection:bg-[#0052CC] selection:text-white">
       {/* ── SAAS TOP APPLICATION HEADER ── */}
       <SaaSTopNavbar
         wordsUsed={wordsUsed}
@@ -566,7 +566,20 @@ export default function Home() {
 
             {/* EXPANDED ANALYSIS SECTIONS (WHEN RESULTS READY) */}
             {resultData && (
-              <div ref={resultRef} className="pt-6 border-t border-[#CBD5E1] space-y-8 animate-in fade-in duration-300">
+              <div ref={resultRef} className="pt-2 space-y-8 animate-in fade-in duration-300">
+                {/* DOMAIN-SPECIFIC FORENSIC EVIDENCE SEPARATOR WITH CENTERED MONO LABEL */}
+                <div className="relative py-3 select-none">
+                  <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                    <div className="w-full border-t border-dashed border-[#CBD5E1]" />
+                  </div>
+                  <div className="relative flex justify-center">
+                    <span className="bg-[#F1F5F9] px-4 font-mono text-[10px] font-semibold tracking-[0.2em] uppercase text-[#64748B] flex items-center gap-2">
+                      <span className="text-[#0052CC] font-bold">+</span>
+                      FORENSIC EVIDENCE &amp; ATTRIBUTION HEADS
+                      <span className="text-[#0052CC] font-bold">+</span>
+                    </span>
+                  </div>
+                </div>
                 {/* 1. HIGHLIGHTED TEXT INSPECTOR */}
                 <HighlightedText
                   activeDisplayResult={activeDisplayResult}

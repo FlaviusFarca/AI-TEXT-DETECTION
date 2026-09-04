@@ -39,6 +39,18 @@ body {
   background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
 }
 
+/* Subtle Forensic Engineering Dot Grid */
+.bg-forensic-grid {
+  background-image: radial-gradient(rgba(100, 116, 139, 0.18) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Scanline / Calibration line */
+.forensic-scanline {
+  background: linear-gradient(90deg, transparent, rgba(0, 82, 204, 0.4) 50%, transparent);
+  height: 1px;
+}
+
 /* Hide scrollbar for clean horizontal mobile swipes */
 .scrollbar-none::-webkit-scrollbar {
   display: none;

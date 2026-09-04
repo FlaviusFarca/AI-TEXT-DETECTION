@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Check, Shield, Sparkles, Building2, Zap } from "lucide-react";
+import { X, Check, Shield, Layers, Building2, Zap } from "lucide-react";
 
 interface PricingModalProps {
   isOpen: boolean;
@@ -56,7 +56,7 @@ export function PricingModal({
       priceMonthly: 29,
       priceAnnual: 24,
       words: "150,000 words / month",
-      icon: Sparkles,
+      icon: Layers,
       features: [
         "All 3 Forensic Engines (Multi-model comparison)",
         "Priority GPU acceleration (sub-500ms inference)",
@@ -167,31 +167,31 @@ export function PricingModal({
                 className={`rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all duration-200 relative ${
                   p.highlight
                     ? "bg-[#FBFCFF] border-2 border-[#3B49DF] shadow-md ring-4 ring-[#3B49DF]/5"
-                    : "bg-white border border-[#D5E1F2] hover:border-[#C5D7F0] shadow-xs"
+                    : "bg-white border border-[#CBD5E1] hover:border-[#0052CC]/50"
                 }`}
               >
                 {p.highlight && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#3B49DF] text-white text-[10px] font-mono font-bold tracking-wider uppercase px-3 py-0.5 rounded-full shadow-xs">
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#0052CC] text-white text-[10px] font-mono font-bold tracking-wider uppercase px-3 py-0.5 rounded-full">
                     Most Popular
                   </div>
                 )}
 
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="w-8 h-8 rounded-xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-xl bg-[#F0F7FF] text-[#0052CC] flex items-center justify-center border border-[#0052CC]/20">
                       <Icon size={18} />
                     </div>
-                    <span className="text-[11px] font-mono font-semibold text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md">
+                    <span className="text-[11px] font-mono font-semibold text-[#0052CC] bg-[#F0F7FF] border border-[#0052CC]/20 px-2 py-0.5 rounded-md">
                       {p.words}
                     </span>
                   </div>
 
-                  <h3 className="font-display text-lg font-bold text-[#0B1E3B]">{p.name}</h3>
+                  <h3 className="font-display text-lg font-bold text-[#0F172A]">{p.name}</h3>
                   <p className="text-xs text-[#475569] mt-1 leading-relaxed min-h-[36px]">{p.desc}</p>
 
                   {/* Price */}
                   <div className="my-5 flex items-baseline gap-1">
-                    <span className="font-display text-3xl font-extrabold text-[#0B1E3B] tracking-tight">
+                    <span className="font-display text-3xl font-extrabold text-[#0F172A] tracking-tight">
                       ${price}
                     </span>
                     <span className="text-xs text-[#475569] font-medium">/ month</span>
@@ -201,7 +201,7 @@ export function PricingModal({
                   </div>
 
                   {/* Features List */}
-                  <div className="space-y-2.5 pt-4 border-t border-[#EEF2F6] text-xs text-[#0B1E3B]">
+                  <div className="space-y-2.5 pt-4 border-t border-[#E2E8F0] text-xs text-[#0F172A]">
                     {p.features.map((f, i) => (
                       <div key={i} className="flex items-start gap-2.5">
                         <div className="w-4 h-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
@@ -214,7 +214,7 @@ export function PricingModal({
                 </div>
 
                 {/* CTA Button */}
-                <div className="mt-6 pt-4 border-t border-[#EEF2F6]">
+                <div className="mt-6 pt-4 border-t border-[#E2E8F0]">
                   <button
                     disabled={p.isCurrent}
                     onClick={() => {
@@ -223,10 +223,10 @@ export function PricingModal({
                     }}
                     className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all duration-150 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 ${
                       p.isCurrent
-                        ? "bg-[#F1F5F9] text-[#64748B] border border-[#E2E8F5] cursor-default"
+                        ? "bg-[#F1F5F9] text-[#64748B] border border-[#E2E8F0] cursor-default"
                         : p.highlight
-                        ? "bg-[#3B49DF] hover:bg-[#2F3AB2] text-white shadow-sm shadow-[#3B49DF]/20"
-                        : "bg-white hover:bg-[#F8FAFC] text-[#0B1E3B] border border-[#C8D6EB] hover:border-[#3B49DF]"
+                        ? "bg-[#0052CC] hover:bg-[#0040A8] text-white shadow-[0_1px_2px_rgba(0,82,204,0.2)]"
+                        : "bg-white hover:bg-[#F8FAFC] text-[#0F172A] border border-[#CBD5E1] hover:border-[#0052CC]"
                     }`}
                   >
                     {p.cta}

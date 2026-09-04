@@ -71,7 +71,7 @@ export function SingleResultCard({
       {/* Top: Model key + status chip */}
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#0052CC] inline-block" />
+          <span className="text-[#0052CC] font-mono text-xs font-bold leading-none select-none">+</span>
           <span className="text-[10px] font-mono font-bold text-[#0052CC] uppercase tracking-widest">
             {result.model || `RoBERTa ${modelKey}`}
           </span>
@@ -123,8 +123,20 @@ export function SingleResultCard({
         </span>
       </div>
 
+      {/* Personality Separator: Dashed Line with Centered Mono Label */}
+      <div className="relative py-1 select-none">
+        <div className="absolute inset-0 flex items-center" aria-hidden="true">
+          <div className="w-full border-t border-dashed border-[#CBD5E1]" />
+        </div>
+        <div className="relative flex justify-center">
+          <span className="bg-white px-2.5 font-mono text-[9px] font-medium tracking-[0.16em] uppercase text-[#64748B]">
+            FORENSIC AUDIT ACTIONS
+          </span>
+        </div>
+      </div>
+
       {/* Action Buttons: PDF Download + Share & Verify + Academic Exports (JSON / Markdown) */}
-      <div className="pt-2 border-t border-[#E2E8F0] space-y-2">
+      <div className="space-y-2">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {onDownloadPDF && (
             <button

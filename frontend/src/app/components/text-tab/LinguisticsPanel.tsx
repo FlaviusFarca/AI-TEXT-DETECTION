@@ -96,15 +96,30 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
 
       {/* Feature Attribution Decision Drivers (XAI Breakdown) */}
       {linguistics.feature_attributions && linguistics.feature_attributions.length > 0 && (
-        <div className="bg-white border border-[#CBD5E1] rounded-2xl p-5 space-y-3">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-            <div className="text-xs font-bold text-[#0F172A] uppercase tracking-wider">
-              Forensic Feature Attribution (Decision Drivers)
+        <div className="space-y-4">
+          <div className="relative py-1 select-none">
+            <div className="absolute inset-0 flex items-center" aria-hidden="true">
+              <div className="w-full border-t border-dashed border-[#CBD5E1]" />
             </div>
-            <span className="text-[11px] text-[#64748B] font-mono">
-              Statistical Evidence Breakdown
-            </span>
+            <div className="relative flex justify-center">
+              <span className="bg-[#F1F5F9] px-3 font-mono text-[9.5px] font-semibold tracking-[0.16em] uppercase text-[#64748B] flex items-center gap-1.5">
+                <span className="text-[#0052CC] font-bold">+</span>
+                FEATURE ATTRIBUTION MATRIX
+                <span className="text-[#0052CC] font-bold">+</span>
+              </span>
+            </div>
           </div>
+
+          <div className="bg-white border border-[#CBD5E1] rounded-2xl p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
+              <div className="text-xs font-bold text-[#0F172A] uppercase tracking-wider flex items-center gap-1.5">
+                <span className="text-[#0052CC] font-mono text-xs font-bold">+</span>
+                Forensic Feature Attribution (Decision Drivers)
+              </div>
+              <span className="text-[11px] text-[#64748B] font-mono">
+                Statistical Evidence Breakdown
+              </span>
+            </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {linguistics.feature_attributions.map((attr, idx) => {
               const isAi = attr.direction === "ai";
@@ -139,7 +154,8 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
             })}
           </div>
         </div>
-      )}
+      </div>
+    )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import React from "react";
-import { Sparkles, Clock, ChevronDown, ChevronRight, Loader2 } from "lucide-react";
+import { Clock, ChevronDown, ChevronRight, Loader2 } from "lucide-react";
 
 interface TextEditorPanelProps {
   text: string;
@@ -51,8 +51,10 @@ export function TextEditorPanel({
       {/* HEADER & PRESETS (COMPACT UTILITY BAR) */}
       <div className="flex items-center justify-between gap-2 overflow-x-auto scrollbar-none pb-0.5">
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-[#64748B] flex items-center gap-1.5 mr-1">
-            <Sparkles size={12} className="text-[#0052CC]" />
+          <span className="font-mono text-[9.5px] font-semibold text-[#0052CC] bg-[#F0F7FF] border border-[#0052CC]/25 px-1.5 py-0.5 rounded mr-1 select-none">
+            CORPUS
+          </span>
+          <span className="font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-[#64748B] mr-1">
             Benchmarks
           </span>
           {(["ai", "human", "hybrid"] as const).map((type) => (
@@ -86,6 +88,18 @@ export function TextEditorPanel({
 
       {/* TEXTAREA (DOMINANT HERO WORKBENCH - EXPANDED CANVAS & GENEROUS PADDING) */}
       <div className="bg-white border border-[#CBD5E1] rounded-2xl overflow-hidden focus-within:border-[#0052CC] focus-within:ring-2 focus-within:ring-[#0052CC]/20 transition-all duration-150">
+        {/* Domain-specific forensic workbench header */}
+        <div className="flex items-center justify-between px-5 py-2 border-b border-[#F1F5F9] bg-[#FAFBFC] select-none text-[10px] font-mono text-[#64748B]">
+          <span className="flex items-center gap-1.5 uppercase font-semibold text-[#0F172A]">
+            <span className="text-[#0052CC] font-bold">+</span>
+            <span>INPUT BUFFER</span>
+            <span className="text-slate-300">/</span>
+            <span className="text-[#64748B] font-normal">CH-01</span>
+          </span>
+          <span className="text-[9.5px] text-[#94A3B8] tracking-widest uppercase hidden sm:inline">
+            RAW TEXT STREAM &middot; LATENT CHUNKS: {numChunks || 1}
+          </span>
+        </div>
         <textarea
           className="w-full min-h-[260px] sm:min-h-[290px] p-5 sm:p-6 resize-none focus:outline-none text-[15px] font-normal leading-relaxed text-[#0F172A] placeholder-[#94A3B8] font-sans"
           placeholder="Paste or write the text you want to analyze..."
