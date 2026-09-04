@@ -30,13 +30,13 @@ export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) 
           aria-selected={activeTab === key}
           aria-controls={`panel-${key}`}
           onClick={() => onSelectTab(key)}
-          className={`flex items-center justify-center gap-1.5 px-2 sm:px-3.5 py-2 rounded-xl font-semibold text-xs md:text-sm transition-all whitespace-nowrap cursor-pointer active:scale-[0.98] ${
+          className={`flex items-center justify-center gap-2 px-2.5 sm:px-4 py-2.5 rounded-xl font-semibold text-xs md:text-sm transition-all whitespace-nowrap cursor-pointer active:scale-[0.98] ${
             activeTab === key
               ? "bg-[#3B49DF] text-white shadow-xs"
               : "text-[#475569] hover:text-[#0B1E3B] hover:bg-[#EEF2FF]/60"
           }`}
         >
-          <div className="w-4 h-4 rounded-sm overflow-hidden shrink-0 flex items-center justify-center p-0.5 bg-white/90 shadow-2xs">
+          <div className="w-5 h-5 rounded-md overflow-hidden shrink-0 flex items-center justify-center p-0.5 bg-white shadow-2xs">
             <img src={logo} alt={shortLabel} className="w-full h-full object-contain" />
           </div>
           <span className="hidden sm:inline">{fullLabel}</span>

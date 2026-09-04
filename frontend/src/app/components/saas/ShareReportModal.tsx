@@ -68,8 +68,8 @@ export function ShareReportModal({
         </button>
 
         {/* Header with Custom Forensic Verification Seal */}
-        <div className="flex items-start sm:items-center gap-3.5 mb-5 pr-10">
-          <div className="w-12 h-12 rounded-2xl border border-[#D5E1F2] bg-white p-1 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+        <div className="flex items-start sm:items-center gap-4 mb-5 pr-10">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-[#D5E1F2] bg-white p-1.5 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
             <img src="/brand/verification_seal.png" alt="Verification Seal" className="w-full h-full object-contain" />
           </div>
           <div>
