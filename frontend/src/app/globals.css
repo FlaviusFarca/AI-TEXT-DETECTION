@@ -1,9 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --background: #F8FAFC;
-  --foreground: #0B1E3B;
-  --card-border: #D5E1F2;
+  --background: #F1F5F9;
+  --foreground: #0F172A;
+  --card-border: #CBD5E1;
+  --brand-primary: #0052CC;
+  --brand-primary-hover: #0040A8;
 }
 
 body {

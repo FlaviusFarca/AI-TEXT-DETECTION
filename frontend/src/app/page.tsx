@@ -484,11 +484,11 @@ export default function Home() {
                 </div>
               ) : (
                   /* FUNCTIONAL WORKSPACE IDLE STATE: RECENT VERIFICATIONS OR READINESS */
-                  <div className="bg-white border border-[#D5E1F2] rounded-2xl p-5 shadow-xs flex flex-col justify-between min-h-[360px] gap-3">
+                  <div className="bg-white border border-[#CBD5E1] rounded-2xl p-5 shadow-xs flex flex-col justify-between min-h-[360px] gap-3">
                     <div>
-                      <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F5]">
+                      <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div className="flex items-center gap-2">
-                          <Clock size={15} className="text-[#3B49DF]" />
+                          <Clock size={15} className="text-[#0052CC]" />
                           <span className="font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase text-[#64748B]">
                             Recent Verifications
                           </span>
@@ -496,12 +496,12 @@ export default function Home() {
                         {history.length > 0 ? (
                           <button
                             onClick={() => setShowHistory(true)}
-                            className="font-mono text-[11px] text-[#3B49DF] hover:underline font-medium cursor-pointer"
+                            className="font-mono text-[11px] text-[#0052CC] hover:underline font-medium cursor-pointer"
                           >
                             View all ({history.length})
                           </button>
                         ) : (
-                          <span className="font-mono text-[10px] text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md font-medium">
+                          <span className="font-mono text-[10px] text-[#0052CC] bg-[#F0F7FF] border border-[#0052CC]/20 px-2 py-0.5 rounded-md font-medium">
                             Ready
                           </span>
                         )}
@@ -520,7 +520,7 @@ export default function Home() {
                                   setText(item.response.results?.[0]?.all_segments?.map(s => s.text).join(" ") || item.textSnippet);
                                   setResultData(item.response);
                                 }}
-                                className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] hover:border-[#3B49DF] transition-all cursor-pointer space-y-1 group"
+                                className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#0052CC] transition-all cursor-pointer space-y-1 group"
                               >
                                 <div className="flex items-center justify-between text-[11px]">
                                   <span className="font-mono text-[#64748B]">
@@ -534,7 +534,7 @@ export default function Home() {
                                     {isAi ? "AI" : "Human"} ({aiPct.toFixed(0)}%)
                                   </span>
                                 </div>
-                                <p className="text-xs text-[#0B1E3B] line-clamp-1 italic group-hover:text-[#3B49DF] transition-colors">
+                                <p className="text-xs text-[#0F172A] line-clamp-1 italic group-hover:text-[#0052CC] transition-colors">
                                   &ldquo;{item.textSnippet}&rdquo;
                                 </p>
                               </div>
@@ -543,8 +543,8 @@ export default function Home() {
                         </div>
                       ) : (
                         <div className="mt-3 space-y-2.5">
-                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F5] text-xs text-[#475569] space-y-1">
-                            <div className="font-bold text-[#0B1E3B]">Workspace Ready</div>
+                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] space-y-1">
+                            <div className="font-bold text-[#0F172A]">Workspace Ready</div>
                             <p className="leading-relaxed">
                               Paste an article, essay, or academic fragment on the left to evaluate neural generation probabilities.
                             </p>
@@ -553,9 +553,9 @@ export default function Home() {
                       )}
                     </div>
 
-                    <div className="pt-2.5 border-t border-[#E2E8F5] flex items-center justify-between text-[11px] text-[#64748B] font-normal">
+                    <div className="pt-2.5 border-t border-[#E2E8F0] flex items-center justify-between text-[11px] text-[#64748B] font-normal">
                       <span>Select a sample or paste text to evaluate</span>
-                      <span className="font-mono text-[10.5px] text-[#3B49DF] font-medium bg-[#EEF2FF] px-2 py-0.5 rounded-md">Ctrl + Enter</span>
+                      <span className="font-mono text-[10.5px] text-[#0052CC] font-medium bg-[#F0F7FF] border border-[#0052CC]/20 px-2 py-0.5 rounded-md">Ctrl + Enter</span>
                     </div>
                   </div>
                 )}

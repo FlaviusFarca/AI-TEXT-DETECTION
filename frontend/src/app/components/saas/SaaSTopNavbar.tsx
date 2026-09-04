@@ -154,9 +154,9 @@ export function SaaSTopNavbar({
           {/* Upgrade Plan Button */}
           <button
             onClick={onOpenPricing}
-            className="flex items-center gap-1.5 bg-[#EEF2FF] hover:bg-[#3B49DF] text-[#3B49DF] hover:text-white border border-[#C5D7F0] hover:border-[#3B49DF] px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-[#0F172A] border border-[#CBD5E1] hover:border-[#0052CC] px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-2xs"
           >
-            <Sparkles size={13} />
+            <Sparkles size={13} className="text-[#0052CC]" />
             <span>Upgrade</span>
           </button>
 
@@ -164,9 +164,9 @@ export function SaaSTopNavbar({
           <button
             onClick={onOpenApiKeys}
             title="Developer API & Keys"
-            className="hidden sm:flex items-center gap-1.5 bg-white hover:bg-gray-50 text-[#0B1E3B] border border-[#D5E1F2] px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
+            className="hidden sm:flex items-center gap-1.5 bg-white hover:bg-slate-50 text-[#0F172A] border border-[#CBD5E1] hover:border-[#0052CC] px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
           >
-            <Code2 size={14} className="text-[#3B49DF]" />
+            <Code2 size={14} className="text-[#0052CC]" />
             <span>API</span>
           </button>
 
@@ -174,20 +174,20 @@ export function SaaSTopNavbar({
           <div ref={profileRef} className="relative">
             <button
               onClick={() => setShowProfileMenu(!showProfileMenu)}
-              className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-xl border border-[#D5E1F2] hover:border-[#3B49DF] bg-white transition-colors cursor-pointer"
+              className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-xl border border-[#CBD5E1] hover:border-[#0052CC] bg-white transition-colors cursor-pointer"
             >
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#3B49DF] to-[#1E277A] text-white flex items-center justify-center font-bold text-xs shadow-2xs">
+              <div className="w-7 h-7 rounded-lg bg-[#0F172A] text-white flex items-center justify-center font-bold text-xs shadow-2xs">
                 FF
               </div>
-              <ChevronDown size={13} className="text-[#475569]" />
+              <ChevronDown size={13} className="text-[#64748B]" />
             </button>
 
             {showProfileMenu && (
-              <div className="absolute right-0 mt-2 w-60 bg-white border border-[#C8D6EB] rounded-2xl shadow-xl p-2 text-xs z-50 animate-in fade-in duration-150">
-                <div className="px-3 py-2 border-b border-[#EEF2F6]">
-                  <div className="font-bold text-[#0B1E3B]">Flavius Farca</div>
-                  <div className="text-[11px] text-[#475569] truncate">developer@textscan.ai</div>
-                  <div className="mt-1.5 inline-flex items-center gap-1 bg-[#EEF2FF] text-[#3B49DF] font-semibold text-[10px] px-2 py-0.5 rounded-md">
+              <div className="absolute right-0 mt-2 w-60 bg-white border border-[#CBD5E1] rounded-2xl shadow-xl p-2 text-xs z-50 animate-in fade-in duration-150">
+                <div className="px-3 py-2 border-b border-[#E2E8F0]">
+                  <div className="font-bold text-[#0F172A]">Flavius Farca</div>
+                  <div className="text-[11px] text-[#64748B] truncate">developer@textscan.ai</div>
+                  <div className="mt-1.5 inline-flex items-center gap-1 bg-[#F0F7FF] text-[#0052CC] font-semibold text-[10px] px-2 py-0.5 rounded-md">
                     <Zap size={10} />
                     {currentPlan}
                   </div>

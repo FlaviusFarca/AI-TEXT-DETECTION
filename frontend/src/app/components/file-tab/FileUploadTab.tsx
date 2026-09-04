@@ -320,7 +320,7 @@ export function FileUploadTab({
                 </div>
                 <div className="w-full bg-[#E2E8F0] h-2 rounded-full overflow-hidden">
                   <div
-                    className="bg-[#3B49DF] h-full rounded-full transition-all duration-500"
+                    className="bg-[#0052CC] h-full rounded-full transition-all duration-500"
                     style={{ width: `${batchProgress}%` }}
                   />
                 </div>
@@ -330,7 +330,7 @@ export function FileUploadTab({
             <button
               onClick={onBatchDetect}
               disabled={batchLoading || selectedFileIndices.length === 0}
-              className="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:bg-slate-100 disabled:text-slate-400 text-white font-semibold text-sm py-3 rounded-xl shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+              className="w-full bg-[#0052CC] hover:bg-[#0040A8] active:scale-[0.98] disabled:bg-slate-100 disabled:text-slate-400 text-white font-display font-bold text-sm tracking-tight py-3 rounded-xl shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
             >
               {batchLoading ? (
                 <>

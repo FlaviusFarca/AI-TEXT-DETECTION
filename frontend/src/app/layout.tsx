@@ -38,7 +38,7 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} antialiased`}
     >
-      <body className="min-h-screen bg-[#F4F7FC] text-[#0E1A2B] font-sans">
+      <body className="min-h-screen bg-[#F1F5F9] text-[#0F172A] font-sans">
         <ToastProvider>
           {children}
         </ToastProvider>

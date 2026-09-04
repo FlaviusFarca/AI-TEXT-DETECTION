@@ -167,108 +167,108 @@ export function TextEditorPanel({
           )}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          {[
-            { key: "v2", name: "RoBERTa v2", sub: "5 AI models (Default)", logo: "/brand/model_v2.png" },
-            { key: "v1", name: "RoBERTa v1", sub: "ChatGPT only", logo: "/brand/model_v1.png" },
-            { key: "rf", name: "Stylometric RF", sub: "Statistical baseline", logo: "/brand/model_rf.png" },
-          ].map(({ key, name, sub, logo }) => {
-            const isChecked = selectedModels.includes(key);
-            return (
-              <label
-                key={key}
-                className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition-all duration-150 cursor-pointer select-none active:scale-[0.99] ${
-                  isChecked
-                    ? "bg-[#EEF2FF]/80 border-[#3B49DF] shadow-xs ring-1 ring-[#3B49DF]/20"
-                    : "bg-white border-[#D5E1F2] hover:border-[#3B49DF]/50 hover:bg-[#F8FAFC] hover:shadow-2xs"
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={isChecked}
-                  onChange={(e) => {
-                    if (e.target.checked) {
-                      setSelectedModels([...selectedModels, key]);
+        {[
+          { key: "v2", name: "RoBERTa v2", sub: "5 AI models (Default)", logo: "/brand/model_v2.png" },
+          { key: "v1", name: "RoBERTa v1", sub: "ChatGPT only", logo: "/brand/model_v1.png" },
+          { key: "rf", name: "Stylometric RF", sub: "Statistical baseline", logo: "/brand/model_rf.png" },
+        ].map(({ key, name, sub, logo }) => {
+          const isChecked = selectedModels.includes(key);
+          return (
+            <label
+              key={key}
+              className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition-all duration-150 cursor-pointer select-none active:scale-[0.99] ${
+                isChecked
+                  ? "bg-[#F0F7FF] border-[#0052CC] shadow-xs ring-1 ring-[#0052CC]/30"
+                  : "bg-white border-[#CBD5E1] hover:border-[#0052CC]/50 hover:bg-[#F8FAFC] hover:shadow-2xs"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={isChecked}
+                onChange={(e) => {
+                  if (e.target.checked) {
+                    setSelectedModels([...selectedModels, key]);
+                  } else {
+                    if (selectedModels.length > 1) {
+                      setSelectedModels(selectedModels.filter((m) => m !== key));
                     } else {
-                      if (selectedModels.length > 1) {
-                        setSelectedModels(selectedModels.filter((m) => m !== key));
-                      } else {
-                        addToast("At least one model must remain selected.", "info");
-                      }
+                      addToast("At least one model must remain selected.", "info");
                     }
-                  }}
-                  className="rounded accent-[#3B49DF] cursor-pointer"
-                />
-                <div className="w-8 h-8 rounded-lg border border-[#D5E1F2] bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
-                  <img src={logo} alt={name} className="w-full h-full object-contain" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold text-[#0B1E3B] leading-tight truncate">{name}</div>
-                  <div className="text-[10px] text-[#475569] mt-0.5 leading-snug">{sub}</div>
-                </div>
-              </label>
-            );
-          })}
-        </div>
+                  }
+                }}
+                className="rounded accent-[#0052CC] cursor-pointer"
+              />
+              <div className="w-8 h-8 rounded-lg border border-[#CBD5E1] bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
+                <img src={logo} alt={name} className="w-full h-full object-contain" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs font-bold text-[#0F172A] leading-tight truncate">{name}</div>
+                <div className="text-[10px] text-[#64748B] mt-0.5 leading-snug">{sub}</div>
+              </div>
+            </label>
+          );
+        })}
       </div>
+    </div>
 
-      {/* ADVANCED SETTINGS */}
-      <div className="bg-white border border-[#D5E1F2] rounded-xl overflow-hidden shadow-2xs">
-        <button
-          onClick={() => setShowAdvanced(!showAdvanced)}
-          className="w-full p-3 flex items-center justify-between text-xs font-semibold text-[#0B1E3B] hover:bg-gray-50 transition-colors cursor-pointer"
-        >
-          <span className="flex items-center gap-2">
-            {showAdvanced ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-            Advanced Detection Settings
-          </span>
-          <span className="text-[11px] font-mono font-bold text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md">
-            Threshold: {threshold}%
-          </span>
-        </button>
-        {showAdvanced && (
-          <div className="p-4 border-t border-[#E2E8F5] bg-[#FBFCFF] space-y-3">
-            <div className="flex justify-between items-center text-xs">
-              <span className="font-medium text-[#475569]">Decision Threshold (%)</span>
-              <span className="font-mono font-bold text-[#3B49DF]">{threshold}%</span>
-            </div>
-            <input
-              type="range"
-              min="1"
-              max="99"
-              value={threshold}
-              onChange={(e) => setThreshold(Number(e.target.value))}
-              className="w-full accent-[#3B49DF] cursor-pointer"
-            />
-            <p className="text-[11px] text-[#475569] leading-relaxed">
-              Any text fragment with AI probability &ge; this threshold is flagged as artificially generated.
-            </p>
+    {/* ADVANCED SETTINGS */}
+    <div className="bg-white border border-[#CBD5E1] rounded-xl overflow-hidden shadow-2xs">
+      <button
+        onClick={() => setShowAdvanced(!showAdvanced)}
+        className="w-full p-3 flex items-center justify-between text-xs font-semibold text-[#0F172A] hover:bg-slate-50 transition-colors cursor-pointer"
+      >
+        <span className="flex items-center gap-2">
+          {showAdvanced ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+          Advanced Detection Settings
+        </span>
+        <span className="text-[11px] font-mono font-bold text-[#0052CC] bg-[#F0F7FF] border border-[#0052CC]/20 px-2 py-0.5 rounded-md">
+          Threshold: {threshold}%
+        </span>
+      </button>
+      {showAdvanced && (
+        <div className="p-4 border-t border-[#E2E8F0] bg-[#F8FAFC] space-y-3">
+          <div className="flex justify-between items-center text-xs">
+            <span className="font-medium text-[#334155]">Decision Threshold (%)</span>
+            <span className="font-mono font-bold text-[#0052CC]">{threshold}%</span>
           </div>
-        )}
-      </div>
+          <input
+            type="range"
+            min="1"
+            max="99"
+            value={threshold}
+            onChange={(e) => setThreshold(Number(e.target.value))}
+            className="w-full accent-[#0052CC] cursor-pointer"
+          />
+          <p className="text-[11px] text-[#64748B] leading-relaxed">
+            Any text fragment with AI probability &ge; this threshold is flagged as artificially generated.
+          </p>
+        </div>
+      )}
+    </div>
 
-      {/* ACTION BUTTONS */}
-      <div className="grid grid-cols-2 gap-3 pt-1">
-        <button
-          onClick={onDetect}
-          disabled={loading || !text.trim()}
-          className="bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 text-white font-semibold text-sm py-3 px-6 rounded-xl shadow-sm hover:shadow transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
-        >
-          {loading ? (
-            <>
-              <Loader2 size={16} className="animate-spin" />
-              Analyzing...
-            </>
-          ) : (
-            "Detect text"
-          )}
-        </button>
-        <button
-          onClick={onClear}
-          className="bg-white hover:bg-slate-50 active:scale-[0.98] text-[#475569] hover:text-[#0B1E3B] border border-[#D5E1F2] font-medium text-sm py-3 px-5 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
-        >
-          Clear text
-        </button>
-      </div>
+    {/* ACTION BUTTONS */}
+    <div className="grid grid-cols-2 gap-3 pt-1">
+      <button
+        onClick={onDetect}
+        disabled={loading || !text.trim()}
+        className="bg-[#0052CC] hover:bg-[#0040A8] active:scale-[0.98] disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 text-white font-display font-bold text-sm tracking-tight py-3 px-6 rounded-xl shadow-sm hover:shadow transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+      >
+        {loading ? (
+          <>
+            <Loader2 size={16} className="animate-spin" />
+            Analyzing...
+          </>
+        ) : (
+          "Detect text"
+        )}
+      </button>
+      <button
+        onClick={onClear}
+        className="bg-white hover:bg-slate-50 active:scale-[0.98] text-[#334155] hover:text-[#0F172A] border border-[#CBD5E1] font-medium text-sm py-3 px-5 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+      >
+        Clear text
+      </button>
+    </div>
     </div>
   );
 }
