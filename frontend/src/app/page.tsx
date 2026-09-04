@@ -395,7 +395,7 @@ export default function Home() {
               <div className="lg:col-span-5 flex flex-col gap-4">
                 {loading ? (
                   /* AUTHENTIC FORENSIC PIPELINE EXECUTION TRACKER */
-                  <div className="bg-white border border-slate-200/80 border-l-4 border-l-[#0B2C6B] rounded-2xl p-5 sm:p-6 flex flex-col justify-between min-h-[380px] shadow-sm">
+                  <div className="bg-white border border-slate-200/80 border-l-[3px] border-l-[#0B2C6B] rounded-2xl p-5 sm:p-6 flex flex-col justify-between min-h-[380px] shadow-sm">
                     <div>
                       {/* Tracker Header */}
                       <div className="flex justify-between items-center pb-3 border-b border-slate-100">
@@ -489,7 +489,7 @@ export default function Home() {
                     </div>
                   </div>
                 ) : errorMsg ? (
-                  <div className="bg-white border border-rose-200 border-l-4 border-l-rose-600 rounded-2xl p-6 shadow-sm">
+                  <div className="bg-white border border-rose-200 border-l-[3px] border-l-rose-500 rounded-2xl p-6 shadow-sm">
                     <div className="flex items-center gap-3 text-rose-600 font-bold text-sm">
                       <AlertCircle size={18} />
                       Connection error
@@ -527,7 +527,7 @@ export default function Home() {
                           </span>
                         </div>
 
-                        <div className="space-y-3.5">
+                        <div className="space-y-5 sm:space-y-6">
                           {resultData.results.map((resItem) => {
                             const mKey = resItem.model_key || "v2";
                             const label =
@@ -609,7 +609,7 @@ export default function Home() {
                                     </span>
                                     <span
                                       className={`font-semibold px-2 py-0.5 rounded text-[11px] border ${
-                                        isAi ? "bg-rose-50 text-rose-800 border-rose-200/60" : "bg-emerald-50 text-emerald-800 border-emerald-200/60"
+                                        isAi ? "bg-rose-50 text-rose-700 border-rose-200/80" : "bg-[#F0F4FA] text-[#0B2C6B] border-[#0B2C6B]/20"
                                       }`}
                                     >
                                       {isAi ? "AI" : "Human"} ({aiPct.toFixed(0)}%)

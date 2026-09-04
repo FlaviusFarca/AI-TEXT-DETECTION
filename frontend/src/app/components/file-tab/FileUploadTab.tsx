@@ -435,18 +435,18 @@ export function FileUploadTab({
           <div className="space-y-4">
             {paginatedResults.map((r, i) => {
               const aiPct = r.ai_percentage || 0;
-              let color = "#16a34a", bg = "#f0fdf4", border = "#86efac", verdict = "No AI fragments detected";
-              let leftBorder = "border-l-emerald-600";
+              let color = "#0B2C6B", bg = "#F0F4FA", border = "#D0DFF2", verdict = "No AI fragments detected";
+              let leftBorder = "border-l-[3px] border-l-[#0B2C6B]";
               if (r.label === "Mixed Origin" || (aiPct > 0 && aiPct <= 30)) {
                 color = "#d97706"; bg = "#fffbeb"; border = "#fcd34d"; verdict = "Mixed / Partial AI content";
-                leftBorder = "border-l-amber-500";
+                leftBorder = "border-l-[3px] border-l-amber-500";
               } else if (aiPct > 30 || r.label === "AI-Generated") {
                 color = "#dc2626"; bg = "#fef2f2"; border = "#fca5a5"; verdict = "Majority AI content";
-                leftBorder = "border-l-rose-600";
+                leftBorder = "border-l-[3px] border-l-rose-500";
               }
 
               return (
-                <div key={i} className={`bg-white border border-slate-200/80 border-l-4 ${leftBorder} rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-6 items-center shadow-sm`}>
+                <div key={i} className={`bg-white border border-slate-200/80 ${leftBorder} rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-6 items-center shadow-sm`}>
                   <div style={{ backgroundColor: bg, borderColor: border }} className="border rounded-xl p-5 text-center">
                     <div className="text-xs font-bold text-[#64748B] mb-1">{r.model}</div>
                     <div className="text-xs uppercase font-bold text-[#64748B] tracking-wider mb-2">{verdict}</div>

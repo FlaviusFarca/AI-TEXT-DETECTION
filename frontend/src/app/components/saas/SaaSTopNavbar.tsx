@@ -64,12 +64,12 @@ export function SaaSTopNavbar({
         {/* RIGHT: ACTIONS AND PROFILE */}
         <div className="flex items-center gap-3 sm:gap-4 md:gap-4.5">
 
-          {/* Upgrade Plan Button (Functional Clean Utility) */}
+          {/* Upgrade Plan Button (High-End Monetization CTA) */}
           <button
             onClick={onOpenPricing}
-            className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-[#0A192F] border border-slate-200/80 hover:border-[#0B2C6B] px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 bg-gradient-to-r from-[#0B2C6B] to-[#153B82] hover:from-[#071E4A] hover:to-[#0B2C6B] text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-[0_2px_8px_rgba(11,44,107,0.22)] hover:shadow-[0_4px_14px_rgba(11,44,107,0.32)] hover:-translate-y-0.5"
           >
-            <ArrowUpRight size={13} className="text-[#0B2C6B]" />
+            <ArrowUpRight size={13} className="text-blue-200" />
             <span>Upgrade</span>
           </button>
 

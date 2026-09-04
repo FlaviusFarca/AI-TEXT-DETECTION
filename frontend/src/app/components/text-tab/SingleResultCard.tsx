@@ -61,13 +61,13 @@ export function SingleResultCard({
 
   const accentBorder =
     result.label === "Mixed Origin"
-      ? "border-l-amber-500"
+      ? "border-l-[3px] border-l-amber-500"
       : isAi
-      ? "border-l-rose-600"
-      : "border-l-emerald-600";
+      ? "border-l-[3px] border-l-rose-500"
+      : "border-l-[3px] border-l-[#0B2C6B]";
 
   return (
-    <div className={`bg-white border border-slate-200/80 border-l-4 ${accentBorder} rounded-2xl p-5 sm:p-6 flex flex-col gap-4.5 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 shadow-sm`}>
+    <div className={`bg-white border border-slate-200/80 ${accentBorder} rounded-2xl p-5 sm:p-6 flex flex-col gap-4.5 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 shadow-sm`}>
       {/* Top: Model key + status chip */}
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-1.5">
@@ -79,10 +79,10 @@ export function SingleResultCard({
         <span
           className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${
             result.label === "Mixed Origin"
-              ? "bg-amber-50 text-amber-800 border-amber-200"
+              ? "bg-amber-50 text-amber-800 border-amber-200/80"
               : isAi
-              ? "bg-rose-50 text-rose-800 border-rose-200"
-              : "bg-emerald-50 text-emerald-800 border-emerald-200"
+              ? "bg-rose-50 text-rose-700 border-rose-200/80"
+              : "bg-[#F0F4FA] text-[#0B2C6B] border-[#0B2C6B]/20"
           }`}
         >
           {result.label === "Mixed Origin" ? "Mixed Origin" : isAi ? "AI-Generated" : "Human-Written"}
@@ -101,10 +101,10 @@ export function SingleResultCard({
 
       {/* Progress bar with mono labels */}
       <div className="space-y-1.5">
-        <div className="relative h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+        <div className="relative h-2.5 sm:h-3 w-full bg-slate-100/90 rounded-full overflow-hidden p-0.5 border border-slate-200/40 shadow-inner">
           <div
-            className={`absolute left-0 top-0 h-full rounded-full transition-all duration-700 ease-out ${
-              result.label === "Mixed Origin" ? "bg-amber-500" : isAi ? "bg-rose-500" : "bg-emerald-500"
+            className={`h-full rounded-full transition-all duration-700 ease-out shadow-xs ${
+              result.label === "Mixed Origin" ? "bg-amber-500" : isAi ? "bg-rose-500" : "bg-[#0B2C6B]"
             }`}
             style={{ width: `${Math.max(0, Math.min(100, probAi))}%` }}
           />

@@ -178,12 +178,13 @@ export function TextEditorPanel({
 
       {/* ACTIVE MODELS (MULTI-SELECT CHECKLIST) */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <div className="font-mono text-[10px] sm:text-[11px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
             Active Models ({selectedModels.length} selected)
           </div>
           {selectedModels.length > 1 && (
-            <span className="font-mono text-[10px] font-semibold text-[#0B2C6B] bg-[#F0F4FA] px-2 py-0.5 rounded-md border border-[#0B2C6B]/20">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-[#0B2C6B] bg-[#F0F4FA] px-2.5 py-0.5 rounded-full border border-[#0B2C6B]/20 shadow-2xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0B2C6B] animate-pulse" />
               Comparison Mode Active
             </span>
           )}

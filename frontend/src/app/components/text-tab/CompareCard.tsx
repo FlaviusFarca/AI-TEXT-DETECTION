@@ -43,10 +43,10 @@ export function CompareCard({
 
   const accentBorder =
     result.label === "Mixed Origin"
-      ? "border-l-amber-500"
+      ? "border-l-[3px] border-l-amber-500"
       : isAi
-      ? "border-l-rose-600"
-      : "border-l-emerald-600";
+      ? "border-l-[3px] border-l-rose-500"
+      : "border-l-[3px] border-l-[#0B2C6B]";
 
   const verdictLabel =
     result.label === "Mixed Origin"
@@ -57,7 +57,7 @@ export function CompareCard({
 
   return (
     <div
-      className={`group bg-white border border-slate-200/80 border-l-4 ${accentBorder} rounded-2xl p-4 sm:p-5 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col gap-3.5 shadow-sm`}
+      className={`group bg-white border border-slate-200/80 ${accentBorder} rounded-2xl p-4 sm:p-5 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col gap-3.5 shadow-sm`}
     >
       {/* ── HEADER: LOGO + MODEL LABEL + VERDICT BADGE ── */}
       <div className="flex items-center justify-between gap-2">
@@ -78,10 +78,10 @@ export function CompareCard({
         <span
           className={`shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${
             result.label === "Mixed Origin"
-              ? "bg-amber-50 text-amber-800 border-amber-200"
+              ? "bg-amber-50 text-amber-800 border-amber-200/80"
               : isAi
-              ? "bg-rose-50 text-rose-800 border-rose-200"
-              : "bg-emerald-50 text-emerald-800 border-emerald-200"
+              ? "bg-rose-50 text-rose-700 border-rose-200/80"
+              : "bg-[#F0F4FA] text-[#0B2C6B] border-[#0B2C6B]/20"
           }`}
         >
           {verdictLabel}
@@ -112,14 +112,14 @@ export function CompareCard({
 
       {/* ── PRECISION DUAL-TRACK PROGRESS BAR ── */}
       <div className="space-y-1.5">
-        <div className="relative h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+        <div className="relative h-2.5 sm:h-3 w-full bg-slate-100/90 rounded-full overflow-hidden p-0.5 border border-slate-200/40 shadow-inner">
           <div
-            className={`absolute left-0 top-0 h-full rounded-full transition-all duration-700 ease-out ${
+            className={`h-full rounded-full transition-all duration-700 ease-out shadow-xs ${
               result.label === "Mixed Origin"
                 ? "bg-amber-500"
                 : isAi
                 ? "bg-rose-500"
-                : "bg-emerald-500"
+                : "bg-[#0B2C6B]"
             }`}
             style={{ width: `${Math.max(0, Math.min(100, probAi))}%` }}
           />
@@ -142,9 +142,9 @@ export function CompareCard({
         {onDownloadPDF && (
           <button
             onClick={onDownloadPDF}
-            className="flex items-center gap-1.5 bg-white hover:bg-[#F0F4FA] border border-slate-200/80 hover:border-[#0B2C6B] text-[#0B2C6B] hover:text-[#071E4A] text-xs font-semibold px-2.5 py-1 rounded-lg transition-all cursor-pointer whitespace-nowrap active:scale-[0.98] shadow-2xs"
+            className="flex items-center gap-1.5 bg-slate-50/70 hover:bg-[#F0F4FA] border border-slate-200/80 hover:border-[#0B2C6B]/40 text-[#0B2C6B] hover:text-[#071E4A] text-xs font-semibold px-3 py-1.5 rounded-xl transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-[0.97] shadow-2xs hover:shadow-xs group/btn"
           >
-            <Download size={13} />
+            <Download size={13} className="text-[#0B2C6B] transition-transform group-hover/btn:-translate-y-0.5" />
             <span>Export</span>
           </button>
         )}
