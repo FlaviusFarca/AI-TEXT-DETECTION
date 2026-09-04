@@ -41,7 +41,7 @@ export function CompareCard({
       : "border-l-emerald-600";
 
   return (
-    <div className={`bg-white border border-[#CBD5E1] border-l-4 ${accentBorder} rounded-2xl p-4 sm:p-5 transition-all flex flex-col gap-3.5`}>
+    <div className={`bg-white border border-[#CBD5E1] border-l-4 ${accentBorder} rounded-2xl p-4 sm:p-5 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col gap-3.5`}>
 
       {/* ── Row 1: Model key — centered ── */}
       <div className="flex items-center justify-center gap-1.5">

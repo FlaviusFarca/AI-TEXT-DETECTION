@@ -330,11 +330,17 @@ export function FileUploadTab({
             <button
               onClick={onBatchDetect}
               disabled={batchLoading || selectedFileIndices.length === 0}
-              className="w-full bg-[#0052CC] hover:bg-[#0040A8] active:scale-[0.98] disabled:bg-slate-100 disabled:text-slate-400 text-white font-display font-bold text-sm tracking-tight py-3 rounded-xl shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+              className={`w-full font-display font-bold text-sm tracking-tight py-3 rounded-xl transition-all flex items-center justify-center gap-2 ${
+                batchLoading
+                  ? "bg-[#0052CC] text-white cursor-wait shadow-sm"
+                  : selectedFileIndices.length === 0
+                  ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                  : "bg-[#0052CC] hover:bg-[#0040A8] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+              }`}
             >
               {batchLoading ? (
                 <>
-                  <Loader2 size={16} className="animate-spin" />
+                  <Loader2 size={16} className="animate-spin text-white" />
                   Analyzing ({batchProgress}%)...
                 </>
               ) : (

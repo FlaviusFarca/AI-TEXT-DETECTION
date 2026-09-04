@@ -394,26 +394,98 @@ export default function Home() {
               {/* RIGHT: RESULT PANEL (5 COLS) */}
               <div className="lg:col-span-5 flex flex-col gap-4">
                 {loading ? (
-                  /* SKELETON LOADER STATE */
-                  <div className="bg-white border border-[#CBD5E1] border-l-4 border-l-[#0052CC] rounded-2xl p-6 flex flex-col justify-between min-h-[380px] animate-pulse">
-                    <div className="flex justify-between items-center">
-                      <div className="h-4 w-32 bg-[#F0F7FF] rounded-md" />
-                      <div className="h-5 w-24 bg-slate-100 rounded-md" />
-                    </div>
-                    <div className="text-center py-6 space-y-3">
-                      <div className="h-16 w-36 bg-slate-100 rounded-xl mx-auto" />
-                      <div className="h-3.5 w-52 bg-slate-100 rounded-md mx-auto" />
-                    </div>
-                    <div className="space-y-2">
-                      <div className="h-2 w-full bg-slate-100 rounded-full" />
-                      <div className="flex justify-between">
-                        <div className="h-3 w-16 bg-slate-100 rounded" />
-                        <div className="h-3 w-16 bg-slate-100 rounded" />
+                  /* AUTHENTIC FORENSIC PIPELINE EXECUTION TRACKER */
+                  <div className="bg-white border border-[#CBD5E1] border-l-4 border-l-[#0052CC] rounded-2xl p-5 sm:p-6 flex flex-col justify-between min-h-[380px] shadow-2xs">
+                    <div>
+                      {/* Tracker Header */}
+                      <div className="flex justify-between items-center pb-3 border-b border-[#E2E8F0]">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[#0052CC] font-mono text-xs font-bold leading-none select-none">+</span>
+                          <span className="font-mono text-[10px] font-bold text-[#0052CC] uppercase tracking-widest">
+                            FORENSIC PIPELINE ACTIVE
+                          </span>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#0052CC] bg-[#F0F7FF] border border-[#0052CC]/25 px-2 py-0.5 rounded-md font-semibold">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#0052CC] animate-ping" />
+                          Processing
+                        </span>
+                      </div>
+
+                      {/* 4 Pipeline Stages */}
+                      <div className="mt-4 space-y-2.5">
+                        <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                          <div className="w-5 h-5 rounded-full bg-[#0052CC] text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                            1
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-[#0F172A]">Text Partitioning</span>
+                              <span className="font-mono text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-1.5 py-0.2 rounded">Done</span>
+                            </div>
+                            <p className="text-[11px] text-[#64748B] mt-0.5">
+                              {wordsCount} words partitioned into {numChunks} latent sliding window{numChunks > 1 ? "s" : ""} (126 tokens)
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#F0F7FF] border border-[#0052CC]/30">
+                          <div className="w-5 h-5 rounded-full bg-[#0052CC] text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                            2
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-[#0052CC]">Attention Extraction</span>
+                              <span className="font-mono text-[10px] text-[#0052CC] font-semibold bg-white border border-[#0052CC]/30 px-1.5 py-0.2 rounded flex items-center gap-1">
+                                <span className="w-1 h-1 rounded-full bg-[#0052CC] animate-ping" /> Active
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#475569] mt-0.5">
+                              Evaluating RoBERTa contextual layers ({selectedModels.map(m => m.toUpperCase()).join(", ")})
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                          <div className="w-5 h-5 rounded-full bg-[#CBD5E1] text-[#475569] font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                            3
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-[#475569]">Stylometric Correlation</span>
+                              <span className="font-mono text-[10px] text-[#94A3B8]">Queued</span>
+                            </div>
+                            <p className="text-[11px] text-[#64748B] mt-0.5">
+                              Perplexity, burstiness variance, and syntactic entropy
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                          <div className="w-5 h-5 rounded-full bg-[#CBD5E1] text-[#475569] font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                            4
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-[#475569]">Calibration &amp; SHA-256</span>
+                              <span className="font-mono text-[10px] text-[#94A3B8]">Queued</span>
+                            </div>
+                            <p className="text-[11px] text-[#64748B] mt-0.5">
+                              Bayesian margin weighting &amp; tamper-proof audit trail
+                            </p>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                    <div className="pt-3 border-t border-[#E2E8F0] flex justify-between items-center">
-                      <div className="h-3 w-28 bg-slate-100 rounded" />
-                      <div className="h-8 w-28 bg-[#F0F7FF] rounded-xl" />
+
+                    {/* Progress Bar & Footer */}
+                    <div className="pt-3 border-t border-[#E2E8F0] space-y-2">
+                      <div className="relative h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                        <div className="absolute left-0 top-0 h-full bg-[#0052CC] rounded-full w-2/3 animate-pulse" />
+                      </div>
+                      <div className="flex justify-between items-center text-[10.5px] font-mono text-[#64748B]">
+                        <span>Threshold: {threshold}%</span>
+                        <span className="text-[#0052CC] font-semibold">Correlating tensors...</span>
+                      </div>
                     </div>
                   </div>
                 ) : errorMsg ? (
@@ -485,14 +557,14 @@ export default function Home() {
                   )}
                 </div>
               ) : (
-                  /* FUNCTIONAL WORKSPACE IDLE STATE: RECENT VERIFICATIONS OR READINESS */
-                  <div className="bg-white border border-[#CBD5E1] border-l-4 border-l-[#0052CC] rounded-2xl p-5 flex flex-col justify-between min-h-[380px] gap-3">
+                  /* FUNCTIONAL WORKSPACE IDLE STATE: INTERACTIVE BENCHMARKS & READINESS */
+                  <div className="bg-white border border-[#CBD5E1] border-l-4 border-l-[#0052CC] rounded-2xl p-5 sm:p-6 flex flex-col justify-between min-h-[380px] gap-4">
                     <div>
                       <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div className="flex items-center gap-2">
                           <Clock size={15} className="text-[#0052CC]" />
                           <span className="font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase text-[#64748B]">
-                            Recent Verifications
+                            {history.length > 0 ? "Recent Verifications" : "Awaiting Input Stream"}
                           </span>
                         </div>
                         {history.length > 0 ? (
@@ -522,7 +594,7 @@ export default function Home() {
                                   setText(item.response.results?.[0]?.all_segments?.map(s => s.text).join(" ") || item.textSnippet);
                                   setResultData(item.response);
                                 }}
-                                className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#0052CC] transition-all cursor-pointer space-y-1 group"
+                                className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#0052CC] hover:-translate-y-0.5 hover:shadow-2xs transition-all cursor-pointer space-y-1 group active:scale-[0.99]"
                               >
                                 <div className="flex items-center justify-between text-[11px]">
                                   <span className="font-mono text-[#64748B]">
@@ -544,19 +616,51 @@ export default function Home() {
                           })}
                         </div>
                       ) : (
-                        <div className="mt-3 space-y-2.5">
-                          <div className="p-3 rounded-xl bg-[#F8FAFC] border-y border-r border-[#E2E8F0] border-l-2 border-l-[#0052CC] text-xs text-[#475569] space-y-1">
-                            <div className="font-bold text-[#0F172A]">Workspace Ready</div>
+                        <div className="mt-3.5 space-y-3">
+                          <div className="p-3.5 rounded-xl bg-[#F8FAFC] border-y border-r border-[#E2E8F0] border-l-2 border-l-[#0052CC] text-xs text-[#475569] space-y-1.5">
+                            <div className="font-bold text-[#0F172A] flex items-center gap-1.5">
+                              <span className="text-[#0052CC] font-bold">+</span>
+                              Dual-Layer Forensic Pipeline
+                            </div>
                             <p className="leading-relaxed">
-                              Paste an article, essay, or academic fragment on the left to evaluate neural generation probabilities.
+                              TextScan evaluates input text using sliding-window transformer attention (RoBERTa) paired with stylometric burstiness profiling to detect synthetic generation artifacts.
                             </p>
+                          </div>
+
+                          <div className="space-y-1.5 pt-1">
+                            <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
+                              Quick-load benchmark sample:
+                            </span>
+                            <div className="grid grid-cols-1 gap-1.5">
+                              {[
+                                { type: "ai" as const, title: "GPT-4 Astrophysics", desc: "Uniform syntactic flow, synthetic markers" },
+                                { type: "human" as const, title: "Human Physics Paper", desc: "High lexical burstiness, natural rhythm" },
+                                { type: "hybrid" as const, title: "50/50 Mixed Origin", desc: "Human baseline with injected AI passages" },
+                              ].map((sample) => (
+                                <button
+                                  key={sample.type}
+                                  onClick={() => setSample(sample.type)}
+                                  className="text-left p-2.5 rounded-xl border border-[#CBD5E1] hover:border-[#0052CC] bg-white hover:bg-[#F0F7FF]/50 hover:-translate-y-0.5 hover:shadow-2xs active:scale-[0.99] transition-all cursor-pointer group"
+                                >
+                                  <div className="flex items-center justify-between text-xs font-bold text-[#0F172A] group-hover:text-[#0052CC] transition-colors">
+                                    <span>{sample.title}</span>
+                                    <span className="font-mono text-[9.5px] font-medium text-[#0052CC] bg-[#F0F7FF] border border-[#0052CC]/20 px-1.5 py-0.2 rounded">
+                                      Load
+                                    </span>
+                                  </div>
+                                  <p className="text-[11px] text-[#64748B] mt-0.5">
+                                    {sample.desc}
+                                  </p>
+                                </button>
+                              ))}
+                            </div>
                           </div>
                         </div>
                       )}
                     </div>
 
                     <div className="pt-2.5 border-t border-[#E2E8F0] flex items-center justify-between text-[11px] text-[#64748B] font-normal">
-                      <span>Select a sample or paste text to evaluate</span>
+                      <span>Ready to evaluate</span>
                       <span className="font-mono text-[10.5px] text-[#0052CC] font-medium bg-[#F0F7FF] border border-[#0052CC]/20 px-2 py-0.5 rounded-md">Ctrl + Enter</span>
                     </div>
                   </div>

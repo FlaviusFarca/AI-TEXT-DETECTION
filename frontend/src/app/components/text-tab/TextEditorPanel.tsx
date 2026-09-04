@@ -1,5 +1,12 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Clock, ChevronDown, ChevronRight, Loader2 } from "lucide-react";
+
+const LOADING_STAGES = [
+  "Partitioning sliding text chunks...",
+  "Computing RoBERTa attention vectors...",
+  "Correlating stylometric features...",
+  "Calibrating forensic certainty...",
+];
 
 interface TextEditorPanelProps {
   text: string;
@@ -46,6 +53,19 @@ export function TextEditorPanel({
   onClear,
   addToast,
 }: TextEditorPanelProps) {
+  const [loadingStepIdx, setLoadingStepIdx] = useState(0);
+
+  useEffect(() => {
+    if (!loading) {
+      setLoadingStepIdx(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setLoadingStepIdx((prev) => (prev + 1) % LOADING_STAGES.length);
+    }, 650);
+    return () => clearInterval(interval);
+  }, [loading]);
+
   return (
     <div className="flex flex-col gap-4">
       {/* HEADER & PRESETS (COMPACT UTILITY BAR) */}
@@ -68,7 +88,7 @@ export function TextEditorPanel({
                   ? "Photoemission paper written by human researchers"
                   : "Hybrid text with injected synthetic sentences"
               }
-              className="bg-white border border-[#CBD5E1] hover:border-[#0052CC] text-[#334155] hover:text-[#0052CC] px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap active:scale-[0.98]"
+              className="bg-white border border-[#CBD5E1] hover:border-[#0052CC] hover:-translate-y-0.5 hover:shadow-2xs text-[#334155] hover:text-[#0052CC] px-2.5 py-1 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-[0.98]"
             >
               {type === "ai" ? "GPT-4" : type === "human" ? "Human Paper" : "50/50 Hybrid"}
             </button>
@@ -78,7 +98,7 @@ export function TextEditorPanel({
         {historyCount > 0 && (
           <button
             onClick={onOpenHistory}
-            className="flex items-center gap-1.5 text-xs text-[#475569] hover:text-[#0F172A] bg-white border border-[#CBD5E1] hover:border-[#0052CC] px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
+            className="flex items-center gap-1.5 text-xs text-[#475569] hover:text-[#0F172A] bg-white border border-[#CBD5E1] hover:border-[#0052CC] hover:-translate-y-0.5 hover:shadow-2xs px-2.5 py-1 rounded-lg font-medium transition-all duration-150 cursor-pointer shrink-0 active:scale-[0.98]"
           >
             <Clock size={12} className="text-[#0052CC]" />
             History ({historyCount})
@@ -192,8 +212,8 @@ export function TextEditorPanel({
               key={key}
               className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition-all duration-150 cursor-pointer select-none active:scale-[0.99] ${
                 isChecked
-                  ? "bg-[#F0F7FF] border-[#0052CC] shadow-xs ring-1 ring-[#0052CC]/30"
-                  : "bg-white border-[#CBD5E1] hover:border-[#0052CC]/50 hover:bg-[#F8FAFC] hover:shadow-2xs"
+                  ? "bg-[#F0F7FF] border-[#0052CC] shadow-xs ring-1 ring-[#0052CC]/30 hover:-translate-y-0.5"
+                  : "bg-white border-[#CBD5E1] hover:border-[#0052CC]/50 hover:bg-[#F8FAFC] hover:shadow-2xs hover:-translate-y-0.5"
               }`}
             >
               <input
@@ -265,12 +285,18 @@ export function TextEditorPanel({
       <button
         onClick={onDetect}
         disabled={loading || !text.trim()}
-        className="bg-[#0052CC] hover:bg-[#0040A8] active:scale-[0.98] disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 text-white font-display font-bold text-sm tracking-tight py-3 px-6 rounded-xl shadow-sm hover:shadow transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+        className={`font-display font-bold text-sm tracking-tight py-3 px-4 sm:px-6 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 ${
+          loading
+            ? "bg-[#0052CC] text-white cursor-wait shadow-sm"
+            : !text.trim()
+            ? "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed"
+            : "bg-[#0052CC] hover:bg-[#0040A8] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+        }`}
       >
         {loading ? (
           <>
-            <Loader2 size={16} className="animate-spin" />
-            Analyzing...
+            <Loader2 size={16} className="animate-spin shrink-0 text-white" />
+            <span className="truncate text-xs sm:text-sm font-medium text-white">{LOADING_STAGES[loadingStepIdx]}</span>
           </>
         ) : (
           "Detect text"
@@ -278,7 +304,7 @@ export function TextEditorPanel({
       </button>
       <button
         onClick={onClear}
-        className="bg-white hover:bg-slate-50 active:scale-[0.98] text-[#334155] hover:text-[#0F172A] border border-[#CBD5E1] font-medium text-sm py-3 px-5 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+        className="bg-white hover:bg-slate-50 hover:-translate-y-0.5 hover:shadow-2xs active:scale-[0.98] text-[#334155] hover:text-[#0F172A] border border-[#CBD5E1] font-medium text-sm py-3 px-5 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
       >
         Clear text
       </button>

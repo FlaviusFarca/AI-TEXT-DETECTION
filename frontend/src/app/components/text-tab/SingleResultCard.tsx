@@ -67,7 +67,7 @@ export function SingleResultCard({
       : "border-l-emerald-600";
 
   return (
-    <div className={`bg-white border border-[#CBD5E1] border-l-4 ${accentBorder} rounded-2xl p-5 sm:p-6 flex flex-col gap-4.5 transition-all`}>
+    <div className={`bg-white border border-[#CBD5E1] border-l-4 ${accentBorder} rounded-2xl p-5 sm:p-6 flex flex-col gap-4.5 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200`}>
       {/* Top: Model key + status chip */}
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-1.5">
