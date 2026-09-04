@@ -617,14 +617,26 @@ export default function Home() {
                         </div>
                       ) : (
                         <div className="mt-3.5 space-y-3">
-                          <div className="p-3.5 rounded-xl bg-[#F8FAFC] border-y border-r border-[#E2E8F0] border-l-2 border-l-[#0052CC] text-xs text-[#475569] space-y-1.5">
-                            <div className="font-bold text-[#0F172A] flex items-center gap-1.5">
-                              <span className="text-[#0052CC] font-bold">+</span>
-                              Dual-Layer Forensic Pipeline
+                          <div className="p-3.5 rounded-xl bg-[#F8FAFC] border-y border-r border-[#E2E8F0] border-l-2 border-l-[#0052CC] text-xs text-[#475569] space-y-2">
+                            <div className="flex items-center justify-between">
+                              <div className="font-bold text-[#0F172A] flex items-center gap-1.5">
+                                <span className="text-[#0052CC] font-bold">+</span>
+                                Dual-Layer Forensic Pipeline
+                              </div>
+                              <span className="font-mono text-[9.5px] text-[#0052CC] bg-[#F0F7FF] border border-[#0052CC]/25 px-1.5 py-0.2 rounded font-semibold">
+                                Spectral V2.4
+                              </span>
                             </div>
-                            <p className="leading-relaxed">
-                              TextScan evaluates input text using sliding-window transformer attention (RoBERTa) paired with stylometric burstiness profiling to detect synthetic generation artifacts.
+                            <p className="leading-relaxed text-[11.5px]">
+                              Evaluates sliding-window transformer attention weights (RoBERTa) paired with stylometric burstiness profiling to detect synthetic generation artifacts.
                             </p>
+                            <div className="rounded-lg border border-[#CBD5E1] overflow-hidden bg-white p-1">
+                              <img
+                                src="/brand/forensic_spectrum_signature.jpg"
+                                alt="Forensic Token Attention &amp; Frequency Contours"
+                                className="w-full h-20 object-cover object-center rounded"
+                              />
+                            </div>
                           </div>
 
                           <div className="space-y-1.5 pt-1">
