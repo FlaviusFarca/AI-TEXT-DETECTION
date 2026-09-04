@@ -166,32 +166,32 @@ export function PricingModal({
                 key={p.id}
                 className={`rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all duration-200 relative ${
                   p.highlight
-                    ? "bg-[#FBFCFF] border-2 border-[#3B49DF] shadow-md ring-4 ring-[#3B49DF]/5"
-                    : "bg-white border border-[#CBD5E1] hover:border-[#0052CC]/50"
+                    ? "bg-[#FBFCFF] border-2 border-[#0B2C6B] shadow-md ring-4 ring-[#0B2C6B]/5"
+                    : "bg-white border border-slate-200/80 hover:border-[#0B2C6B]/50"
                 }`}
               >
                 {p.highlight && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#0052CC] text-white text-[10px] font-mono font-bold tracking-wider uppercase px-3 py-0.5 rounded-full">
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#0B2C6B] text-white text-[10px] font-mono font-bold tracking-wider uppercase px-3 py-0.5 rounded-full shadow-xs">
                     Most Popular
                   </div>
                 )}
 
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="w-8 h-8 rounded-xl bg-[#F0F7FF] text-[#0052CC] flex items-center justify-center border border-[#0052CC]/20">
+                    <div className="w-8 h-8 rounded-xl bg-[#F0F4FA] text-[#0B2C6B] flex items-center justify-center border border-[#0B2C6B]/20 shadow-2xs">
                       <Icon size={18} />
                     </div>
-                    <span className="text-[11px] font-mono font-semibold text-[#0052CC] bg-[#F0F7FF] border border-[#0052CC]/20 px-2 py-0.5 rounded-md">
+                    <span className="text-[11px] font-mono font-semibold text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md">
                       {p.words}
                     </span>
                   </div>
 
-                  <h3 className="font-display text-lg font-bold text-[#0F172A]">{p.name}</h3>
+                  <h3 className="font-display text-lg font-bold text-[#0A192F]">{p.name}</h3>
                   <p className="text-xs text-[#475569] mt-1 leading-relaxed min-h-[36px]">{p.desc}</p>
 
                   {/* Price */}
                   <div className="my-5 flex items-baseline gap-1">
-                    <span className="font-display text-3xl font-extrabold text-[#0F172A] tracking-tight">
+                    <span className="font-display text-3xl font-extrabold text-[#0A192F] tracking-tight">
                       ${price}
                     </span>
                     <span className="text-xs text-[#475569] font-medium">/ month</span>
@@ -201,7 +201,7 @@ export function PricingModal({
                   </div>
 
                   {/* Features List */}
-                  <div className="space-y-2.5 pt-4 border-t border-[#E2E8F0] text-xs text-[#0F172A]">
+                  <div className="space-y-2.5 pt-4 border-t border-slate-100 text-xs text-[#0A192F]">
                     {p.features.map((f, i) => (
                       <div key={i} className="flex items-start gap-2.5">
                         <div className="w-4 h-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
@@ -214,7 +214,7 @@ export function PricingModal({
                 </div>
 
                 {/* CTA Button */}
-                <div className="mt-6 pt-4 border-t border-[#E2E8F0]">
+                <div className="mt-6 pt-4 border-t border-slate-100">
                   <button
                     disabled={p.isCurrent}
                     onClick={() => {
@@ -223,10 +223,10 @@ export function PricingModal({
                     }}
                     className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all duration-150 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 ${
                       p.isCurrent
-                        ? "bg-[#F1F5F9] text-[#64748B] border border-[#E2E8F0] cursor-default"
+                        ? "bg-slate-100 text-[#64748B] border border-slate-200 cursor-default"
                         : p.highlight
-                        ? "bg-[#0052CC] hover:bg-[#0040A8] text-white shadow-[0_1px_2px_rgba(0,82,204,0.2)]"
-                        : "bg-white hover:bg-[#F8FAFC] text-[#0F172A] border border-[#CBD5E1] hover:border-[#0052CC]"
+                        ? "bg-[#0B2C6B] hover:bg-[#071E4A] text-white shadow-[0_4px_16px_rgba(11,44,107,0.3)] hover:shadow-[0_6px_22px_rgba(11,44,107,0.4)]"
+                        : "bg-white hover:bg-slate-50 text-[#0A192F] border border-slate-200/80 hover:border-[#0B2C6B] shadow-2xs"
                     }`}
                   >
                     {p.cta}

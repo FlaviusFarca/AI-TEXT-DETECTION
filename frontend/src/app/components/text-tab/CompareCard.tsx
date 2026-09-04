@@ -57,16 +57,16 @@ export function CompareCard({
 
   return (
     <div
-      className={`bg-white border border-[#CBD5E1] border-l-4 ${accentBorder} rounded-2xl p-4 sm:p-5 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col gap-3.5 shadow-2xs`}
+      className={`group bg-white border border-slate-200/80 border-l-4 ${accentBorder} rounded-2xl p-4 sm:p-5 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col gap-3.5 shadow-sm`}
     >
       {/* ── HEADER: LOGO + MODEL LABEL + VERDICT BADGE ── */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg border border-[#CBD5E1] bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
-            <img src={logoSrc} alt={modelLabel} className="w-full h-full object-contain" />
+          <div className="w-8 h-8 rounded-lg border border-slate-200/80 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
+            <img src={logoSrc} alt={modelLabel} className="w-full h-full object-contain grayscale opacity-80 group-hover:grayscale-0 group-hover:opacity-100 transition-all" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-bold text-[#0F172A] truncate" title={modelLabel}>
+            <div className="text-xs font-bold text-[#0A192F] truncate" title={modelLabel}>
               {modelLabel}
             </div>
             <div className="font-mono text-[9.5px] text-[#64748B] tracking-wider uppercase">
@@ -91,7 +91,7 @@ export function CompareCard({
       {/* ── SCORE & CONFIDENCE ── */}
       <div className="flex items-baseline justify-between gap-2 pt-0.5">
         <div>
-          <div className="font-display text-4xl font-black text-[#0F172A] tracking-tight leading-none tabular-nums">
+          <div className="font-display text-4xl font-black text-[#0A192F] tracking-tight leading-none tabular-nums">
             {probAi.toFixed(1)}
             <span className="text-2xl font-bold text-[#64748B]">%</span>
           </div>
@@ -104,7 +104,7 @@ export function CompareCard({
           <div className="font-mono text-[9.5px] text-[#64748B] uppercase tracking-wider">
             Certainty
           </div>
-          <div className="text-xs font-semibold text-[#0F172A] mt-0.5">
+          <div className="text-xs font-semibold text-[#0A192F] mt-0.5">
             {confidence}
           </div>
         </div>
@@ -126,23 +126,23 @@ export function CompareCard({
         </div>
         <div className="flex justify-between items-center text-[10.5px] font-mono text-[#64748B]">
           <span>
-            AI <span className="text-[#0F172A] font-semibold">{probAi.toFixed(1)}%</span>
+            AI <span className="text-[#0A192F] font-semibold">{probAi.toFixed(1)}%</span>
           </span>
           <span>
-            Human <span className="text-[#0F172A] font-semibold">{probHuman.toFixed(1)}%</span>
+            Human <span className="text-[#0A192F] font-semibold">{probHuman.toFixed(1)}%</span>
           </span>
         </div>
       </div>
 
       {/* ── FOOTER STRIP: FRAGMENT METRICS + EXPORT BUTTON ── */}
-      <div className="pt-2.5 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
+      <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
         <span className="text-[11px] font-mono text-[#64748B]">
           {numChunks} chunk{numChunks > 1 ? "s" : ""} analyzed
         </span>
         {onDownloadPDF && (
           <button
             onClick={onDownloadPDF}
-            className="flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-[#CBD5E1] hover:border-[#0052CC] text-[#0052CC] hover:text-[#0040A8] text-xs font-semibold px-2.5 py-1 rounded-lg transition-all cursor-pointer whitespace-nowrap active:scale-[0.98] shadow-2xs"
+            className="flex items-center gap-1.5 bg-white hover:bg-[#F0F4FA] border border-slate-200/80 hover:border-[#0B2C6B] text-[#0B2C6B] hover:text-[#071E4A] text-xs font-semibold px-2.5 py-1 rounded-lg transition-all cursor-pointer whitespace-nowrap active:scale-[0.98] shadow-2xs"
           >
             <Download size={13} />
             <span>Export</span>

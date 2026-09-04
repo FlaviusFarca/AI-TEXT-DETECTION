@@ -53,21 +53,21 @@ export function ModelGuideTab() {
       </div>
 
       {/* METHODOLOGY & SPECTRAL SIGNATURE OVERVIEW (DOMAIN ASSET) */}
-      <div className="bg-white border border-[#CBD5E1] rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+      <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
-            <span className="text-[#0052CC] font-mono text-xs font-bold leading-none select-none">+</span>
+            <span className="text-[#0B2C6B] font-mono text-xs font-bold leading-none select-none">+</span>
             <span className="font-mono text-[10.5px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
               Spectral Attributions &amp; Attention Contours
             </span>
           </div>
-          <span className="font-mono text-[10px] text-[#0052CC] bg-[#F0F7FF] border border-[#0052CC]/20 px-2 py-0.5 rounded-md font-medium">
+          <span className="font-mono text-[10px] text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md font-medium">
             Fig. 1.0 &middot; Empirical Signature
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-          <div className="md:col-span-6 rounded-xl border border-[#CBD5E1] overflow-hidden bg-[#FAFBFC] p-2 flex items-center justify-center">
+          <div className="md:col-span-6 rounded-xl border border-slate-200/80 overflow-hidden bg-[#FAFBFC] p-2 flex items-center justify-center">
             <img
               src="/brand/forensic_spectrum_signature.jpg"
               alt="Forensic token attention contours and frequency distribution"
@@ -75,7 +75,7 @@ export function ModelGuideTab() {
             />
           </div>
           <div className="md:col-span-6 space-y-2.5 text-xs text-[#475569]">
-            <h4 className="font-display text-sm font-bold text-[#0F172A]">
+            <h4 className="font-display text-sm font-bold text-[#0A192F]">
               Continuous Latent Density vs. Discrete Word Burstiness
             </h4>
             <p className="leading-relaxed">
@@ -84,8 +84,8 @@ export function ModelGuideTab() {
             <p className="leading-relaxed">
               Human writing exhibits distinct lexical burstiness spikes and syntactic variance (right: Poisson-deviated frequency decay curve). TextScan cross-references both in real time.
             </p>
-            <div className="pt-1 flex items-center gap-2 text-[11px] font-mono text-[#0052CC]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0052CC]" />
+            <div className="pt-1 flex items-center gap-2 text-[11px] font-mono text-[#0B2C6B]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0B2C6B]" />
               Attribution Fusion (RoBERTa Latent + Stylometric Indices)
             </div>
           </div>
@@ -93,10 +93,10 @@ export function ModelGuideTab() {
       </div>
 
       {/* COMPARATIVE TECHNICAL MATRIX */}
-      <div className="bg-white border border-[#CBD5E1] rounded-2xl overflow-hidden shadow-xs">
-        <div className="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
+      <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm">
+        <div className="p-4 border-b border-slate-100 bg-[#F8FAFC] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Cpu size={16} className="text-[#0052CC]" />
+            <Cpu size={16} className="text-[#0B2C6B]" />
             <span className="font-mono text-[10.5px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
               Forensic Engine Comparative Matrix
             </span>
@@ -186,8 +186,8 @@ export function ModelGuideTab() {
               onClick={() => setSelectedScenario(s.id)}
               className={`p-2.5 rounded-xl border text-xs font-semibold transition-all duration-150 text-left cursor-pointer active:scale-[0.98] ${
                 selectedScenario === s.id
-                  ? "bg-[#F0F7FF] border-[#0052CC] text-[#0052CC] shadow-2xs"
-                  : "bg-[#F8FAFC] border-[#E2E8F0] text-[#475569] hover:bg-white hover:text-[#0F172A]"
+                  ? "bg-[#F0F4FA] border-[#0B2C6B] text-[#0B2C6B] shadow-2xs"
+                  : "bg-[#F8FAFC] border-slate-200/80 text-slate-600 hover:bg-white hover:text-[#0A192F]"
               }`}
             >
               {s.label}
@@ -198,11 +198,11 @@ export function ModelGuideTab() {
         {(() => {
           const active = scenarios.find((s) => s.id === selectedScenario) || scenarios[0];
           return (
-            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-bold text-[#0F172A]">
+                <div className="text-xs font-bold text-[#0A192F]">
                   Recommended Strategy:{" "}
-                  <span className="text-[#0052CC] font-mono">{active.recommendation}</span>
+                  <span className="text-[#0B2C6B] font-mono">{active.recommendation}</span>
                 </div>
                 <p className="text-xs text-[#475569] mt-1 leading-relaxed max-w-2xl">
                   {active.rationale}

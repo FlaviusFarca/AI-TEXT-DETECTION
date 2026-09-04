@@ -75,8 +75,8 @@ export function FileUploadTab({
         }}
         className={`border-2 border-dashed rounded-2xl p-8 sm:p-12 text-center transition-all cursor-pointer ${
           isDragging
-            ? "border-[#0052CC] bg-[#F0F7FF] scale-[1.005]"
-            : "border-[#CBD5E1] bg-white hover:border-[#0052CC] hover:bg-[#F8FAFC]"
+            ? "border-[#0B2C6B] bg-[#F0F4FA] scale-[1.005]"
+            : "border-slate-200/80 bg-white hover:border-[#0B2C6B] hover:bg-slate-50/60 shadow-sm"
         }`}
         onClick={() => fileInputRef.current?.click()}
       >
@@ -91,12 +91,12 @@ export function FileUploadTab({
             e.target.value = "";
           }}
         />
-        <UploadCloud size={44} className="mx-auto text-[#0052CC] mb-3 stroke-[1.5]" />
-        <h3 className="font-display text-base font-bold text-[#0F172A]">Drag &amp; Drop files here</h3>
+        <UploadCloud size={44} className="mx-auto text-[#0B2C6B] mb-3 stroke-[1.5]" />
+        <h3 className="font-display text-base font-bold text-[#0A192F]">Drag &amp; Drop files here</h3>
         <p className="text-xs text-[#475569] mt-1 font-medium">Supports .CSV, .PDF, .DOCX, .TXT, and .MD (up to 25 MB)</p>
         <button
           type="button"
-          className="mt-4 bg-white border border-[#CBD5E1] px-4 py-2 rounded-xl text-xs font-semibold text-[#0F172A] hover:border-[#0052CC] hover:bg-[#F0F7FF] hover:text-[#0052CC] transition-all cursor-pointer active:scale-[0.98]"
+          className="mt-4 bg-white border border-slate-200/80 px-4 py-2 rounded-xl text-xs font-semibold text-[#0A192F] hover:border-[#0B2C6B] hover:bg-[#F0F4FA] hover:text-[#0B2C6B] transition-all cursor-pointer active:scale-[0.98] shadow-2xs"
         >
           Browse Files
         </button>
@@ -104,8 +104,8 @@ export function FileUploadTab({
 
       {/* UTILITARIAN PROCESSING SPECIFICATIONS (when no files loaded) */}
       {loadedFiles.length === 0 && (
-        <div className="bg-white border border-[#CBD5E1] rounded-2xl p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4 shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <span className="font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase text-[#64748B]">
               Batch Ingestion &amp; Processing Parameters
             </span>
@@ -116,41 +116,41 @@ export function FileUploadTab({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Ingestion Specs */}
-            <div className="p-4 rounded-xl bg-[#F8FAFC] border-y border-r border-[#E2E8F0] border-l-2 border-l-[#0052CC] space-y-2">
-              <div className="text-xs font-bold text-[#0F172A]">Document Extraction Support</div>
+            <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/70 space-y-2">
+              <div className="text-xs font-bold text-[#0A192F]">Document Extraction Support</div>
               <div className="space-y-1.5 text-xs text-[#475569]">
                 <div className="flex justify-between">
                   <span>Supported Extensions</span>
-                  <span className="font-mono text-[#0F172A] font-semibold">.PDF, .DOCX, .TXT, .MD, .CSV</span>
+                  <span className="font-mono text-[#0A192F] font-semibold">.PDF, .DOCX, .TXT, .MD, .CSV</span>
                 </div>
                 <div className="flex justify-between">
                   <span>File Size Ceiling</span>
-                  <span className="font-mono text-[#0F172A] font-semibold">25 MB per document</span>
+                  <span className="font-mono text-[#0A192F] font-semibold">25 MB per document</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Extraction Architecture</span>
-                  <span className="font-mono text-[#0F172A] font-semibold">UTF-8 Normalized &amp; Tabular</span>
+                  <span className="font-mono text-[#0A192F] font-semibold">UTF-8 Normalized &amp; Tabular</span>
                 </div>
               </div>
             </div>
 
             {/* Pipeline Configuration */}
-            <div className="p-4 rounded-xl bg-[#F8FAFC] border-y border-r border-[#E2E8F0] border-l-2 border-l-[#0052CC] space-y-2">
-              <div className="text-xs font-bold text-[#0F172A]">Active Processing Configuration</div>
+            <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/70 space-y-2">
+              <div className="text-xs font-bold text-[#0A192F]">Active Processing Configuration</div>
               <div className="space-y-1.5 text-xs text-[#475569]">
                 <div className="flex justify-between">
                   <span>Forensic Engine</span>
-                  <span className="font-mono text-[#0052CC] font-semibold">
+                  <span className="font-mono text-[#0B2C6B] font-semibold">
                     {selectedModels.map((m) => (m === "v2" ? "RoBERTa v2" : m === "v1" ? "RoBERTa v1" : "Stylometric RF")).join(" + ")}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span>Batch Threshold</span>
-                  <span className="font-mono text-[#0F172A] font-semibold">{batchThreshold}% decision boundary</span>
+                  <span className="font-mono text-[#0A192F] font-semibold">{batchThreshold}% decision boundary</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Audit Export Artifacts</span>
-                  <span className="font-mono text-[#0F172A] font-semibold">Signed PDF &amp; Consolidated CSV</span>
+                  <span className="font-mono text-[#0A192F] font-semibold">Signed PDF &amp; Consolidated CSV</span>
                 </div>
               </div>
             </div>
@@ -182,7 +182,7 @@ export function FileUploadTab({
                     setSelectedFileIndices([]);
                   }
                 }}
-                className="rounded accent-[#0052CC]"
+                className="rounded accent-[#0B2C6B]"
               />
               Select / Deselect all
             </label>
@@ -200,7 +200,7 @@ export function FileUploadTab({
                       ? "bg-rose-50/60 border-rose-200"
                       : isEmpty
                       ? "bg-amber-50/60 border-amber-200"
-                      : "bg-[#F8FAFC] border-[#E2E8F0]"
+                      : "bg-[#F8FAFC] border-slate-200/70"
                   }`}
                 >
                   <input
@@ -212,9 +212,9 @@ export function FileUploadTab({
                       if (e.target.checked) setSelectedFileIndices([...selectedFileIndices, idx]);
                       else setSelectedFileIndices(selectedFileIndices.filter((i) => i !== idx));
                     }}
-                    className={`rounded accent-[#0052CC] ${isEmpty ? "cursor-not-allowed opacity-40" : "cursor-pointer"}`}
+                    className={`rounded accent-[#0B2C6B] ${isEmpty ? "cursor-not-allowed opacity-40" : "cursor-pointer"}`}
                   />
-                  <div className="flex-1 font-medium text-[#0F172A] truncate flex items-center gap-2 flex-wrap">
+                  <div className="flex-1 font-medium text-[#0A192F] truncate flex items-center gap-2 flex-wrap">
                     <strong className="truncate max-w-[200px]">{f.filename}</strong>
                     {f.error ? (
                       <span className="text-[10.5px] font-semibold text-rose-800 bg-rose-100 px-2 py-0.5 rounded border border-rose-300">
@@ -243,7 +243,7 @@ export function FileUploadTab({
           </div>
 
           {/* THRESHOLD + DETECT */}
-          <div className="pt-2 border-t border-[#E2E8F0] space-y-4">
+          <div className="pt-2 border-t border-slate-100 space-y-4">
             {/* Active Model Selection */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -251,7 +251,7 @@ export function FileUploadTab({
                   Active Analysis Models ({selectedModels.length} selected)
                 </span>
                 {selectedModels.length > 1 && (
-                  <span className="font-mono text-[10px] font-semibold text-[#0052CC] bg-[#F0F7FF] border border-[#0052CC]/20 px-2 py-0.5 rounded-md">
+                  <span className="font-mono text-[10px] font-semibold text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md">
                     Multi-Model Comparison
                   </span>
                 )}
@@ -266,10 +266,10 @@ export function FileUploadTab({
                   return (
                     <label
                       key={key}
-                      className={`flex items-center gap-2 p-2 rounded-xl border transition-all cursor-pointer select-none ${
+                      className={`group flex items-center gap-2 p-2 rounded-xl border transition-all cursor-pointer select-none ${
                         isChecked
-                          ? "bg-[#F0F7FF] border-[#0052CC] ring-1 ring-[#0052CC]/20"
-                          : "bg-white border-[#CBD5E1] hover:border-[#0052CC]/50"
+                          ? "bg-[#F0F4FA] border-[#0B2C6B] ring-1 ring-[#0B2C6B]/20"
+                          : "bg-white border-slate-200/80 hover:border-[#0B2C6B]/40 hover:bg-slate-50/60"
                       }`}
                     >
                       <input
@@ -284,13 +284,13 @@ export function FileUploadTab({
                             }
                           }
                         }}
-                        className="rounded accent-[#0052CC] cursor-pointer"
+                        className="rounded accent-[#0B2C6B] cursor-pointer"
                       />
-                      <div className="w-8 h-8 rounded-lg border border-[#CBD5E1] bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
-                        <img src={logo} alt={name} className="w-full h-full object-contain" />
+                      <div className="w-8 h-8 rounded-lg border border-slate-200/80 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
+                        <img src={logo} alt={name} className="w-full h-full object-contain grayscale opacity-80 group-hover:grayscale-0 group-hover:opacity-100 transition-all" />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#0F172A] truncate">{name}</div>
+                        <div className="text-xs font-bold text-[#0A192F] truncate">{name}</div>
                         <div className="text-[10px] text-[#475569] truncate">{sub}</div>
                       </div>
                     </label>
@@ -300,14 +300,14 @@ export function FileUploadTab({
             </div>
 
             <div>
-              <div className="flex justify-between text-xs font-semibold text-[#0F172A] mb-1">
+              <div className="flex justify-between text-xs font-semibold text-[#0A192F] mb-1">
                 <span>Decision Threshold (%)</span>
-                <span className="text-[#0052CC] font-bold font-mono">{batchThreshold}%</span>
+                <span className="text-[#0B2C6B] font-bold font-mono">{batchThreshold}%</span>
               </div>
               <input
                 type="range" min="1" max="99" value={batchThreshold}
                 onChange={(e) => setBatchThreshold(Number(e.target.value))}
-                className="w-full accent-[#0052CC] cursor-pointer"
+                className="w-full accent-[#0B2C6B] cursor-pointer"
               />
             </div>
 
@@ -316,11 +316,11 @@ export function FileUploadTab({
               <div>
                 <div className="flex justify-between text-xs text-[#475569] mb-1">
                   <span className="font-medium">Analyzing files...</span>
-                  <span className="font-mono font-bold text-[#0052CC]">{batchProgress}%</span>
+                  <span className="font-mono font-bold text-[#0B2C6B]">{batchProgress}%</span>
                 </div>
                 <div className="w-full bg-[#E2E8F0] h-2 rounded-full overflow-hidden">
                   <div
-                    className="bg-[#0052CC] h-full rounded-full transition-all duration-500"
+                    className="bg-[#0B2C6B] h-full rounded-full transition-all duration-500"
                     style={{ width: `${batchProgress}%` }}
                   />
                 </div>
@@ -332,10 +332,10 @@ export function FileUploadTab({
               disabled={batchLoading || selectedFileIndices.length === 0}
               className={`w-full font-display font-bold text-sm tracking-tight py-3 rounded-xl transition-all flex items-center justify-center gap-2 ${
                 batchLoading
-                  ? "bg-[#0052CC] text-white cursor-wait shadow-sm"
+                  ? "bg-[#0B2C6B] text-white cursor-wait shadow-sm"
                   : selectedFileIndices.length === 0
                   ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                  : "bg-[#0052CC] hover:bg-[#0040A8] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                  : "bg-[#0B2C6B] hover:bg-[#071E4A] text-white shadow-[0_4px_16px_rgba(11,44,107,0.3)] hover:shadow-[0_6px_22px_rgba(11,44,107,0.4)] hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
               }`}
             >
               {batchLoading ? (
@@ -353,27 +353,27 @@ export function FileUploadTab({
 
       {/* BATCH RESULTS */}
       {batchResults.length > 0 && (
-        <div className="space-y-6 pt-4 border-t border-[#CBD5E1]">
+        <div className="space-y-6 pt-4 border-t border-slate-200/80">
           <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="font-display text-lg font-bold text-[#0F172A]">
+            <div className="font-display text-lg font-bold text-[#0A192F]">
               File analysis results ({batchResults.length} reports)
             </div>
             <div className="flex gap-2">
               <button
                 onClick={onExportTXT}
-                className="bg-white border border-[#CBD5E1] px-3.5 py-2 rounded-xl text-xs font-semibold hover:border-[#0052CC] hover:text-[#0052CC] text-[#0F172A] transition-all flex items-center gap-1.5 cursor-pointer"
+                className="bg-white border border-slate-200/80 px-3.5 py-2 rounded-xl text-xs font-semibold hover:border-[#0B2C6B] hover:text-[#0B2C6B] text-[#0A192F] transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
               >
                 <Download size={13} /> Download TXT
               </button>
               <button
                 onClick={onExportCSV}
-                className="bg-white border border-[#CBD5E1] px-3.5 py-2 rounded-xl text-xs font-semibold hover:border-[#0052CC] hover:text-[#0052CC] text-[#0F172A] transition-all flex items-center gap-1.5 cursor-pointer"
+                className="bg-white border border-slate-200/80 px-3.5 py-2 rounded-xl text-xs font-semibold hover:border-[#0B2C6B] hover:text-[#0B2C6B] text-[#0A192F] transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
               >
                 <Download size={13} /> Download CSV
               </button>
               <button
                 onClick={onClearBatch}
-                className="bg-white border border-rose-200 px-3.5 py-2 rounded-xl text-xs font-semibold hover:border-rose-400 hover:text-rose-600 text-slate-400 transition-all flex items-center gap-1.5 cursor-pointer"
+                className="bg-white border border-rose-200 px-3.5 py-2 rounded-xl text-xs font-semibold hover:border-rose-400 hover:text-rose-600 text-slate-400 transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
               >
                 <Trash2 size={13} /> Clear all
               </button>
@@ -382,11 +382,11 @@ export function FileUploadTab({
 
           {/* Filter pills & counts */}
           <div className="flex items-center justify-between flex-wrap gap-3 pt-2">
-            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-[#CBD5E1] text-xs">
+            <div className="flex items-center gap-1.5 bg-slate-100/80 p-1 rounded-xl border border-slate-200/80 text-xs">
               <button
                 onClick={() => { setFilter("all"); setCurrentPage(1); }}
                 className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
-                  filter === "all" ? "bg-white text-[#0052CC] shadow-2xs" : "text-[#64748B] hover:text-[#0F172A]"
+                  filter === "all" ? "bg-white text-[#0B2C6B] shadow-2xs" : "text-[#64748B] hover:text-[#0A192F]"
                 }`}
               >
                 All ({batchResults.length})
@@ -416,14 +416,14 @@ export function FileUploadTab({
                   <button
                     disabled={currentPage === 1}
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    className="px-2.5 py-1 rounded-lg border border-[#CBD5E1] bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#F8FAFC] cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg border border-slate-200/80 bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 cursor-pointer shadow-2xs"
                   >
                     Prev
                   </button>
                   <button
                     disabled={currentPage === totalPages}
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    className="px-2.5 py-1 rounded-lg border border-[#CBD5E1] bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#F8FAFC] cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg border border-slate-200/80 bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 cursor-pointer shadow-2xs"
                   >
                     Next
                   </button>
@@ -446,7 +446,7 @@ export function FileUploadTab({
               }
 
               return (
-                <div key={i} className={`bg-white border border-[#CBD5E1] border-l-4 ${leftBorder} rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-6 items-center`}>
+                <div key={i} className={`bg-white border border-slate-200/80 border-l-4 ${leftBorder} rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-6 items-center shadow-sm`}>
                   <div style={{ backgroundColor: bg, borderColor: border }} className="border rounded-xl p-5 text-center">
                     <div className="text-xs font-bold text-[#64748B] mb-1">{r.model}</div>
                     <div className="text-xs uppercase font-bold text-[#64748B] tracking-wider mb-2">{verdict}</div>
@@ -457,14 +457,14 @@ export function FileUploadTab({
                     </div>
                   </div>
                   <div className="space-y-3">
-                    <div className="font-bold text-sm text-[#0F172A] truncate">{r.source_filename}</div>
+                    <div className="font-bold text-sm text-[#0A192F] truncate">{r.source_filename}</div>
                     <div className="text-xs text-[#475569]">
                       Human: <strong>{r.prob_human.toFixed(1)}%</strong> · AI: <strong>{r.prob_ai.toFixed(1)}%</strong>
                     </div>
                     <div className="pt-2">
                       <button
                         onClick={() => onDownloadPDF(r, `Batch_${i + 1}`)}
-                        className="bg-[#0052CC] text-white hover:bg-[#0040A8] px-4 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="bg-[#0B2C6B] text-white hover:bg-[#071E4A] px-4 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-[0_4px_16px_rgba(11,44,107,0.3)] hover:shadow-[0_6px_22px_rgba(11,44,107,0.4)]"
                       >
                         <Download size={13} /> Download Signed PDF
                       </button>

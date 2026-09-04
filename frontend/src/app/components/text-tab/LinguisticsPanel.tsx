@@ -26,68 +26,68 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Metric 1: Words per Sentence */}
-        <div className="bg-white border border-[#CBD5E1] border-t-2 border-t-[#0052CC] rounded-xl p-3.5 sm:p-4 space-y-2">
+        <div className="bg-white border border-slate-200/80 border-t-2 border-t-[#0B2C6B] rounded-xl p-3.5 sm:p-4 space-y-2 shadow-2xs">
           <div className="flex justify-between items-center text-xs font-semibold text-[#475569]">
             <span>Sentence Length</span>
-            <span className="font-mono text-sm font-bold text-[#0F172A]">
+            <span className="font-mono text-sm font-bold text-[#0A192F]">
               {wps !== undefined ? `${wps.toFixed(1)} w/s` : "—"}
             </span>
           </div>
           <p className="text-[11px] text-[#475569] leading-relaxed">
             AI text tends to have higher sentence length uniformity (18–24 w/s). Human prose exhibits greater burstiness.
           </p>
-          <div className="flex justify-between text-[10.5px] font-mono text-[#64748B] pt-1.5 border-t border-[#E2E8F0]">
+          <div className="flex justify-between text-[10.5px] font-mono text-[#64748B] pt-1.5 border-t border-slate-100">
             <span>Human avg: ~15.2</span>
             <span>AI avg: ~21.8</span>
           </div>
         </div>
 
         {/* Metric 2: Automated Readability Index */}
-        <div className="bg-white border border-[#CBD5E1] border-t-2 border-t-[#0052CC] rounded-xl p-3.5 sm:p-4 space-y-2">
+        <div className="bg-white border border-slate-200/80 border-t-2 border-t-[#0B2C6B] rounded-xl p-3.5 sm:p-4 space-y-2 shadow-2xs">
           <div className="flex justify-between items-center text-xs font-semibold text-[#475569]">
             <span>Readability (ARI)</span>
-            <span className="font-mono text-sm font-bold text-[#0F172A]">
+            <span className="font-mono text-sm font-bold text-[#0A192F]">
               {ari !== undefined ? ari.toFixed(1) : "—"}
             </span>
           </div>
           <p className="text-[11px] text-[#475569] leading-relaxed">
             Automated Readability Index grade level. Grade 12+ corresponds to collegiate vocabulary and complex syntax.
           </p>
-          <div className="flex justify-between text-[10.5px] font-mono text-[#64748B] pt-1.5 border-t border-[#E2E8F0]">
+          <div className="flex justify-between text-[10.5px] font-mono text-[#64748B] pt-1.5 border-t border-slate-100">
             <span>Target: College</span>
             <span>Grade {ari !== undefined ? Math.round(ari) : 12}</span>
           </div>
         </div>
 
         {/* Metric 3: Lexical Diversity (TTR) */}
-        <div className="bg-white border border-[#CBD5E1] border-t-2 border-t-[#0052CC] rounded-xl p-3.5 sm:p-4 space-y-2">
+        <div className="bg-white border border-slate-200/80 border-t-2 border-t-[#0B2C6B] rounded-xl p-3.5 sm:p-4 space-y-2 shadow-2xs">
           <div className="flex justify-between items-center text-xs font-semibold text-[#475569]">
             <span>Lexical Diversity</span>
-            <span className="font-mono text-sm font-bold text-[#0F172A]">
+            <span className="font-mono text-sm font-bold text-[#0A192F]">
               {ttr !== undefined ? `${ttr.toFixed(2)} TTR` : "—"}
             </span>
           </div>
           <p className="text-[11px] text-[#475569] leading-relaxed">
             Type-Token Ratio measures vocabulary repetition. High TTR indicates diverse vocabulary; low TTR indicates repetitive phrasing.
           </p>
-          <div className="flex justify-between text-[10.5px] font-mono text-[#64748B] pt-1.5 border-t border-[#E2E8F0]">
+          <div className="flex justify-between text-[10.5px] font-mono text-[#64748B] pt-1.5 border-t border-slate-100">
             <span>Human: 0.65–0.85</span>
             <span>Repetitive: &lt;0.50</span>
           </div>
         </div>
 
         {/* Metric 4: Formal Suffixes */}
-        <div className="bg-white border border-[#CBD5E1] border-t-2 border-t-[#0052CC] rounded-xl p-3.5 sm:p-4 space-y-2">
+        <div className="bg-white border border-slate-200/80 border-t-2 border-t-[#0B2C6B] rounded-xl p-3.5 sm:p-4 space-y-2 shadow-2xs">
           <div className="flex justify-between items-center text-xs font-semibold text-[#475569]">
             <span>Formal Suffixes</span>
-            <span className="font-mono text-sm font-bold text-[#0F172A]">
+            <span className="font-mono text-sm font-bold text-[#0A192F]">
               {formalPct !== undefined ? `${formalPct.toFixed(1)}%` : "—"}
             </span>
           </div>
           <p className="text-[11px] text-[#475569] leading-relaxed">
             Proportion of academic suffixes (-tion, -ment, -ized, -ance). Heavy concentration is a hallmark of corporate/LLM synthesis.
           </p>
-          <div className="flex justify-between text-[10.5px] font-mono text-[#64748B] pt-1.5 border-t border-[#E2E8F0]">
+          <div className="flex justify-between text-[10.5px] font-mono text-[#64748B] pt-1.5 border-t border-slate-100">
             <span>Human: ~4.2%</span>
             <span>AI: ~8.1%</span>
           </div>
@@ -99,21 +99,21 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
         <div className="space-y-4">
           <div className="relative py-1 select-none">
             <div className="absolute inset-0 flex items-center" aria-hidden="true">
-              <div className="w-full border-t border-dashed border-[#CBD5E1]" />
+              <div className="w-full border-t border-dashed border-slate-200" />
             </div>
             <div className="relative flex justify-center">
-              <span className="bg-[#F1F5F9] px-3 font-mono text-[9.5px] font-semibold tracking-[0.16em] uppercase text-[#64748B] flex items-center gap-1.5">
-                <span className="text-[#0052CC] font-bold">+</span>
+              <span className="bg-white px-3 font-mono text-[9.5px] font-semibold tracking-[0.16em] uppercase text-[#64748B] flex items-center gap-1.5">
+                <span className="text-[#0B2C6B] font-bold">+</span>
                 FEATURE ATTRIBUTION MATRIX
-                <span className="text-[#0052CC] font-bold">+</span>
+                <span className="text-[#0B2C6B] font-bold">+</span>
               </span>
             </div>
           </div>
 
-          <div className="bg-white border border-[#CBD5E1] rounded-2xl p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-              <div className="text-xs font-bold text-[#0F172A] uppercase tracking-wider flex items-center gap-1.5">
-                <span className="text-[#0052CC] font-mono text-xs font-bold">+</span>
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3 shadow-sm">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div className="text-xs font-bold text-[#0A192F] uppercase tracking-wider flex items-center gap-1.5">
+                <span className="text-[#0B2C6B] font-mono text-xs font-bold">+</span>
                 Forensic Feature Attribution (Decision Drivers)
               </div>
               <span className="text-[11px] text-[#64748B] font-mono">

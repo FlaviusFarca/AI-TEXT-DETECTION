@@ -35,10 +35,10 @@ export function EvolutionChart({ activeDisplayResult, threshold }: EvolutionChar
   if (chartData.length <= 1) return null;
 
   return (
-    <div className="bg-white border border-[#CBD5E1] rounded-2xl p-6 space-y-4">
+    <div className="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4 shadow-sm">
       <div className="flex justify-between items-center flex-wrap gap-2">
         <div>
-          <div className="font-display text-sm font-bold text-[#0F172A]">
+          <div className="font-display text-sm font-bold text-[#0A192F]">
             Fragment-Level AI Probability Progression
           </div>
           <p className="text-xs text-[#475569] mt-0.5">
@@ -47,7 +47,7 @@ export function EvolutionChart({ activeDisplayResult, threshold }: EvolutionChar
         </div>
         <div className="flex items-center gap-4 text-xs font-semibold text-[#475569]">
           <span className="flex items-center gap-1.5">
-            <span className="w-3 h-0.5 bg-[#0052CC] inline-block rounded" />
+            <span className="w-3 h-0.5 bg-[#0B2C6B] inline-block rounded" />
             AI Probability
           </span>
           <span className="flex items-center gap-1.5">
@@ -67,19 +67,19 @@ export function EvolutionChart({ activeDisplayResult, threshold }: EvolutionChar
               formatter={(val: any) => [`${Number(val).toFixed(1)}%`, "AI Probability"]}
               contentStyle={{
                 backgroundColor: "#FFFFFF",
-                border: "1px solid #CBD5E1",
+                border: "1px solid #E2E8F0",
                 borderRadius: "10px",
                 fontSize: "12px",
-                boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+                boxShadow: "0 4px 16px rgba(0,0,0,0.06)",
               }}
             />
             <Line
               type="monotone"
               dataKey="ai_prob"
-              stroke="#0052CC"
+              stroke="#0B2C6B"
               strokeWidth={2.5}
-              dot={{ r: 3, fill: "#0052CC", strokeWidth: 0 }}
-              activeDot={{ r: 5, fill: "#0052CC" }}
+              dot={{ r: 3, fill: "#0B2C6B", strokeWidth: 0 }}
+              activeDot={{ r: 5, fill: "#0B2C6B" }}
             />
           </LineChart>
         </ResponsiveContainer>

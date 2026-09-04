@@ -67,12 +67,12 @@ export function SingleResultCard({
       : "border-l-emerald-600";
 
   return (
-    <div className={`bg-white border border-[#CBD5E1] border-l-4 ${accentBorder} rounded-2xl p-5 sm:p-6 flex flex-col gap-4.5 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200`}>
+    <div className={`bg-white border border-slate-200/80 border-l-4 ${accentBorder} rounded-2xl p-5 sm:p-6 flex flex-col gap-4.5 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 shadow-sm`}>
       {/* Top: Model key + status chip */}
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-1.5">
-          <span className="text-[#0052CC] font-mono text-xs font-bold leading-none select-none">+</span>
-          <span className="text-[10px] font-mono font-bold text-[#0052CC] uppercase tracking-widest">
+          <span className="text-[#0B2C6B] font-mono text-xs font-bold leading-none select-none">+</span>
+          <span className="text-[10px] font-mono font-bold text-[#0B2C6B] uppercase tracking-widest">
             {result.model || `RoBERTa ${modelKey}`}
           </span>
         </div>
@@ -91,7 +91,7 @@ export function SingleResultCard({
 
       {/* Primary metric — Large neutral number centered */}
       <div className="text-center py-2">
-        <div className="font-display text-5xl sm:text-6xl font-black text-[#0F172A] tracking-tight leading-none tabular-nums">
+        <div className="font-display text-5xl sm:text-6xl font-black text-[#0A192F] tracking-tight leading-none tabular-nums">
           {probAi.toFixed(1)}<span className="text-3xl font-bold text-[#64748B]">%</span>
         </div>
         <div className="text-xs text-[#475569] font-medium mt-2 leading-tight">
@@ -110,15 +110,15 @@ export function SingleResultCard({
           />
         </div>
         <div className="flex justify-between items-center text-xs font-mono text-[#64748B]">
-          <span>AI <span className="text-[#0F172A] font-semibold">{probAi.toFixed(1)}%</span></span>
-          <span>Human <span className="text-[#0F172A] font-semibold">{probHuman.toFixed(1)}%</span></span>
+          <span>AI <span className="text-[#0A192F] font-semibold">{probAi.toFixed(1)}%</span></span>
+          <span>Human <span className="text-[#0A192F] font-semibold">{probHuman.toFixed(1)}%</span></span>
         </div>
       </div>
 
       {/* Fragment overview note (Directional Inset) */}
-      <div className="bg-[#F8FAFC] border-y border-r border-[#E2E8F0] border-l-2 border-l-[#0052CC] rounded-r-lg p-2.5 text-xs text-[#334155] leading-relaxed flex items-center justify-between">
+      <div className="bg-[#F8FAFC] border-y border-r border-[#E2E8F0] border-l-2 border-l-[#0B2C6B] rounded-r-lg p-2.5 text-xs text-[#334155] leading-relaxed flex items-center justify-between">
         <span>
-          Analyzed across <strong className="text-[#0F172A]">{numChunks}</strong> fragment{numChunks > 1 ? "s" : ""}.
+          Analyzed across <strong className="text-[#0A192F]">{numChunks}</strong> fragment{numChunks > 1 ? "s" : ""}.
           {flagged > 0 ? ` ${flagged} flagged \u2265 ${threshold}% threshold.` : " No fragments exceeded threshold."}
         </span>
       </div>
@@ -126,7 +126,7 @@ export function SingleResultCard({
       {/* Personality Separator: Dashed Line with Centered Mono Label */}
       <div className="relative py-1 select-none">
         <div className="absolute inset-0 flex items-center" aria-hidden="true">
-          <div className="w-full border-t border-dashed border-[#CBD5E1]" />
+          <div className="w-full border-t border-dashed border-slate-200" />
         </div>
         <div className="relative flex justify-center">
           <span className="bg-white px-2.5 font-mono text-[9px] font-medium tracking-[0.16em] uppercase text-[#64748B]">
@@ -141,7 +141,7 @@ export function SingleResultCard({
           {onDownloadPDF && (
             <button
               onClick={onDownloadPDF}
-              className="w-full bg-[#0052CC] hover:bg-[#0040A8] active:scale-[0.98] text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 shadow-[0_1px_2px_rgba(0,82,204,0.15)] cursor-pointer"
+              className="w-full bg-[#0B2C6B] hover:bg-[#071E4A] active:scale-[0.98] text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition-all duration-150 flex items-center justify-center gap-1.5 shadow-[0_4px_16px_rgba(11,44,107,0.3)] hover:shadow-[0_6px_22px_rgba(11,44,107,0.4)] cursor-pointer"
             >
               <Download size={14} /> Download Signed PDF Report
             </button>
@@ -149,7 +149,7 @@ export function SingleResultCard({
           {onShare && (
             <button
               onClick={onShare}
-              className="w-full bg-white hover:bg-slate-50 text-[#0F172A] border border-[#CBD5E1] hover:border-[#0052CC] active:scale-[0.98] text-xs font-semibold py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full bg-white hover:bg-slate-50 text-[#0A192F] border border-slate-200/80 hover:border-[#0B2C6B] active:scale-[0.98] text-xs font-semibold py-2.5 px-3 rounded-xl transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
             >
               <Share2 size={14} /> Share &amp; Verify
             </button>
@@ -158,7 +158,7 @@ export function SingleResultCard({
         <div className="grid grid-cols-2 gap-2">
           <button
             onClick={handleCopyMarkdown}
-            className="bg-white hover:bg-slate-50 border border-[#CBD5E1] text-[#475569] hover:text-[#0F172A] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98]"
+            className="bg-white hover:bg-slate-50 border border-slate-200/80 text-[#475569] hover:text-[#0A192F] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] shadow-2xs"
             title="Copy Markdown Summary to Clipboard"
           >
             {copiedType === "md" ? <Check size={13} className="text-emerald-600" /> : <FileText size={13} />}
@@ -166,7 +166,7 @@ export function SingleResultCard({
           </button>
           <button
             onClick={handleCopyJSON}
-            className="bg-white hover:bg-slate-50 border border-[#CBD5E1] text-[#475569] hover:text-[#0F172A] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98]"
+            className="bg-white hover:bg-slate-50 border border-slate-200/80 text-[#475569] hover:text-[#0A192F] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] shadow-2xs"
             title="Copy JSON Payload to Clipboard"
           >
             {copiedType === "json" ? <Check size={13} className="text-emerald-600" /> : <Code size={13} />}

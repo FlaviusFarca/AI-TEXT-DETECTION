@@ -29,14 +29,14 @@ export function HistoryDrawer({
         className="bg-white w-full max-w-md h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto cursor-default"
       >
         <div>
-          <div className="flex items-center justify-between pb-4 border-b border-[#CBD5E1]">
+          <div className="flex items-center justify-between pb-4 border-b border-slate-200/80">
             <div className="flex items-center gap-2">
-              <Clock size={18} className="text-[#0052CC]" />
-              <h3 className="font-display font-bold text-base text-[#0F172A]">Analysis History</h3>
+              <Clock size={18} className="text-[#0B2C6B]" />
+              <h3 className="font-display font-bold text-base text-[#0A192F]">Analysis History</h3>
             </div>
             <button
               onClick={() => setShowHistory(false)}
-              className="p-1 text-[#64748B] hover:text-[#0F172A] rounded-lg hover:bg-slate-100 cursor-pointer"
+              className="p-1 text-[#64748B] hover:text-[#0A192F] rounded-lg hover:bg-slate-100 cursor-pointer"
             >
               <X size={18} />
             </button>
@@ -66,13 +66,13 @@ export function HistoryDrawer({
                       onRestore(item);
                       setShowHistory(false);
                     }}
-                    className="p-3.5 border border-[#CBD5E1] rounded-xl hover:border-[#0052CC] hover:bg-[#F8FAFC] cursor-pointer transition-all space-y-2 focus:outline-none focus:ring-2 focus:ring-[#0052CC] active:scale-[0.99]"
+                    className="p-3.5 border border-slate-200/80 rounded-xl hover:border-[#0B2C6B] hover:bg-slate-50/60 cursor-pointer transition-all space-y-2 focus:outline-none focus:ring-2 focus:ring-[#0B2C6B] active:scale-[0.99] shadow-2xs"
                   >
                     <div className="flex justify-between items-center text-[11px]">
                       <div className="flex items-center gap-1.5 font-mono text-[#64748B]">
                         <span>{new Date(item.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                         {primary?.model_key && (
-                          <span className="bg-[#F0F7FF] text-[#0052CC] border border-[#0052CC]/20 px-1.5 py-0.5 rounded font-semibold text-[9.5px]">
+                          <span className="bg-[#F0F4FA] text-[#0B2C6B] border border-[#0B2C6B]/20 px-1.5 py-0.5 rounded font-semibold text-[9.5px]">
                             {primary.model_key.toUpperCase()}
                           </span>
                         )}
@@ -85,11 +85,11 @@ export function HistoryDrawer({
                         {isAi ? "AI-Generated" : "Human"} ({aiPct.toFixed(0)}%)
                       </span>
                     </div>
-                    <p className="text-xs text-[#0F172A] line-clamp-2 italic leading-relaxed">
+                    <p className="text-xs text-[#0A192F] line-clamp-2 italic leading-relaxed">
                       &ldquo;{item.textSnippet}&rdquo;
                     </p>
                     {primary?.sha256_hash && (
-                      <div className="flex items-center justify-between text-[10.5px] text-[#64748B] pt-0.5 border-t border-[#E2E8F0]">
+                      <div className="flex items-center justify-between text-[10.5px] text-[#64748B] pt-0.5 border-t border-slate-100">
                         <span className="font-mono truncate max-w-[180px]">
                           sha256: {primary.sha256_hash.slice(0, 12)}...
                         </span>

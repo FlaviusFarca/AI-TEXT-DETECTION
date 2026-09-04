@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --background: #F1F5F9;
-  --foreground: #0F172A;
-  --card-border: #CBD5E1;
-  --brand-primary: #0052CC;
-  --brand-primary-hover: #0040A8;
+  --background: #FFFFFF;
+  --foreground: #0A192F;
+  --card-border: #E2E8F0;
+  --brand-primary: #0B2C6B;
+  --brand-primary-hover: #071E4A;
 }
 
 body {
@@ -39,15 +39,15 @@ body {
   background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
 }
 
-/* Subtle Forensic Engineering Dot Grid */
+/* Ultra Subtle Luxury Grid Whisper */
 .bg-forensic-grid {
-  background-image: radial-gradient(rgba(100, 116, 139, 0.18) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(11, 44, 107, 0.035) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
 /* Scanline / Calibration line */
 .forensic-scanline {
-  background: linear-gradient(90deg, transparent, rgba(0, 82, 204, 0.4) 50%, transparent);
+  background: linear-gradient(90deg, transparent, rgba(11, 44, 107, 0.4) 50%, transparent);
   height: 1px;
 }
 
