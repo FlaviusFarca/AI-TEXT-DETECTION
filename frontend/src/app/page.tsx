@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import axios from "axios";
-import { AlertCircle, FileCheck, Clock } from "lucide-react";
+import { AlertCircle, FileCheck, Clock, ShieldCheck } from "lucide-react";
 import type {
   DetectionResponse,
   DetectionResult,
@@ -563,125 +563,159 @@ export default function Home() {
                   )}
                 </div>
               ) : (
-                  /* FUNCTIONAL WORKSPACE IDLE STATE: INTERACTIVE BENCHMARKS & READINESS */
-                  <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col justify-between min-h-[380px] gap-4 shadow-sm">
-                    <div>
-                      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                        <div className="flex items-center gap-2">
-                          <Clock size={15} className="text-[#0B2C6B]" />
-                          <span className="font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase text-[#64748B]">
-                            {history.length > 0 ? "Recent Verifications" : "Awaiting Input Stream"}
-                          </span>
+                  <>
+                    {/* FUNCTIONAL WORKSPACE IDLE STATE: INTERACTIVE BENCHMARKS & READINESS */}
+                    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col justify-between shadow-sm gap-4">
+                      <div>
+                        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                          <div className="flex items-center gap-2">
+                            <Clock size={15} className="text-[#0B2C6B]" />
+                            <span className="font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase text-[#64748B]">
+                              {history.length > 0 ? "Recent Verifications" : "Awaiting Input Stream"}
+                            </span>
+                          </div>
+                          {history.length > 0 ? (
+                            <button
+                              onClick={() => setShowHistory(true)}
+                              className="font-mono text-[11px] text-[#0B2C6B] hover:underline font-medium cursor-pointer"
+                            >
+                              View all ({history.length})
+                            </button>
+                          ) : (
+                            <span className="font-mono text-[10px] text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md font-medium">
+                              Ready
+                            </span>
+                          )}
                         </div>
+
                         {history.length > 0 ? (
-                          <button
-                            onClick={() => setShowHistory(true)}
-                            className="font-mono text-[11px] text-[#0B2C6B] hover:underline font-medium cursor-pointer"
-                          >
-                            View all ({history.length})
-                          </button>
+                          <div className="mt-3.5 space-y-3">
+                            {history.slice(0, 3).map((item) => {
+                              const primary = item.response.results?.[0];
+                              const aiPct = primary?.prob_ai ?? 0;
+                              const isAi = aiPct >= 50;
+                              return (
+                                <div
+                                  key={item.id}
+                                  onClick={() => {
+                                    setText(item.response.results?.[0]?.all_segments?.map(s => s.text).join(" ") || item.textSnippet);
+                                    setResultData(item.response);
+                                  }}
+                                  className="p-3 rounded-xl bg-slate-50/70 border border-slate-200/70 hover:border-[#0B2C6B]/40 hover:bg-white hover:-translate-y-0.5 hover:shadow-xs transition-all cursor-pointer space-y-1.5 group active:scale-[0.99]"
+                                >
+                                  <div className="flex items-center justify-between text-xs">
+                                    <span className="font-mono text-xs text-slate-500">
+                                      {new Date(item.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                    </span>
+                                    <span
+                                      className={`font-semibold px-2 py-0.5 rounded text-[11px] border ${
+                                        isAi ? "bg-rose-50 text-rose-800 border-rose-200/60" : "bg-emerald-50 text-emerald-800 border-emerald-200/60"
+                                      }`}
+                                    >
+                                      {isAi ? "AI" : "Human"} ({aiPct.toFixed(0)}%)
+                                    </span>
+                                  </div>
+                                  <p className="text-[13px] font-medium text-[#0A192F] line-clamp-1 group-hover:text-[#0B2C6B] transition-colors">
+                                    {item.textSnippet}
+                                  </p>
+                                </div>
+                              );
+                            })}
+                          </div>
                         ) : (
-                          <span className="font-mono text-[10px] text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md font-medium">
-                            Ready
-                          </span>
+                          <div className="mt-3.5 space-y-3">
+                            <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/70 text-xs text-[#475569] space-y-2.5">
+                              <div className="flex items-center justify-between">
+                                <div className="font-bold text-[#0A192F] flex items-center gap-1.5">
+                                  <span className="text-[#0B2C6B] font-bold">+</span>
+                                  Dual-Layer Forensic Pipeline
+                                </div>
+                                <span className="font-mono text-[9.5px] text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md font-semibold">
+                                  Spectral V2.4
+                                </span>
+                              </div>
+                              <p className="leading-relaxed text-[11.5px] text-slate-600">
+                                Evaluates sliding-window transformer attention weights (RoBERTa) paired with stylometric burstiness profiling to detect synthetic generation artifacts.
+                              </p>
+                              <div className="rounded-lg border border-slate-200 overflow-hidden bg-white p-1 shadow-2xs">
+                                <img
+                                  src="/brand/forensic_spectrum_signature.jpg"
+                                  alt="Forensic Token Attention &amp; Frequency Contours"
+                                  className="w-full h-20 object-cover object-center rounded"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="space-y-1.5 pt-1">
+                              <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
+                                Quick-load benchmark sample:
+                              </span>
+                              <div className="grid grid-cols-1 gap-1.5">
+                                {[
+                                  { type: "ai" as const, title: "GPT-4 Astrophysics", desc: "Uniform syntactic flow, synthetic markers" },
+                                  { type: "human" as const, title: "Human Physics Paper", desc: "High lexical burstiness, natural rhythm" },
+                                  { type: "hybrid" as const, title: "50/50 Mixed Origin", desc: "Human baseline with injected AI passages" },
+                                ].map((sample) => (
+                                  <button
+                                    key={sample.type}
+                                    onClick={() => setSample(sample.type)}
+                                    className="text-left p-2.5 rounded-xl border border-slate-200/80 hover:border-[#0B2C6B] bg-white hover:bg-slate-50/60 hover:-translate-y-0.5 hover:shadow-2xs active:scale-[0.99] transition-all cursor-pointer group shadow-2xs"
+                                  >
+                                    <div className="flex items-center justify-between text-xs font-bold text-[#0A192F] group-hover:text-[#0B2C6B] transition-colors">
+                                      <span>{sample.title}</span>
+                                      <span className="font-mono text-[9.5px] font-medium text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-1.5 py-0.2 rounded">
+                                        Load
+                                      </span>
+                                    </div>
+                                    <p className="text-[11px] text-[#64748B] mt-0.5">
+                                      {sample.desc}
+                                    </p>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
                         )}
                       </div>
 
-                      {history.length > 0 ? (
-                        <div className="mt-3.5 space-y-3">
-                          {history.slice(0, 3).map((item) => {
-                            const primary = item.response.results?.[0];
-                            const aiPct = primary?.prob_ai ?? 0;
-                            const isAi = aiPct >= 50;
-                            return (
-                              <div
-                                key={item.id}
-                                onClick={() => {
-                                  setText(item.response.results?.[0]?.all_segments?.map(s => s.text).join(" ") || item.textSnippet);
-                                  setResultData(item.response);
-                                }}
-                                className="p-3 rounded-xl bg-slate-50/70 border border-slate-200/70 hover:border-[#0B2C6B]/40 hover:bg-white hover:-translate-y-0.5 hover:shadow-xs transition-all cursor-pointer space-y-1.5 group active:scale-[0.99]"
-                              >
-                                <div className="flex items-center justify-between text-xs">
-                                  <span className="font-mono text-xs text-slate-500">
-                                    {new Date(item.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                                  </span>
-                                  <span
-                                    className={`font-semibold px-2 py-0.5 rounded text-[11px] border ${
-                                      isAi ? "bg-rose-50 text-rose-800 border-rose-200/60" : "bg-emerald-50 text-emerald-800 border-emerald-200/60"
-                                    }`}
-                                  >
-                                    {isAi ? "AI" : "Human"} ({aiPct.toFixed(0)}%)
-                                  </span>
-                                </div>
-                                <p className="text-[13px] font-medium text-[#0A192F] line-clamp-1 group-hover:text-[#0B2C6B] transition-colors">
-                                  {item.textSnippet}
-                                </p>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <div className="mt-3.5 space-y-3">
-                          <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/70 text-xs text-[#475569] space-y-2.5">
-                            <div className="flex items-center justify-between">
-                              <div className="font-bold text-[#0A192F] flex items-center gap-1.5">
-                                <span className="text-[#0B2C6B] font-bold">+</span>
-                                Dual-Layer Forensic Pipeline
-                              </div>
-                              <span className="font-mono text-[9.5px] text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md font-semibold">
-                                Spectral V2.4
-                              </span>
-                            </div>
-                            <p className="leading-relaxed text-[11.5px] text-slate-600">
-                              Evaluates sliding-window transformer attention weights (RoBERTa) paired with stylometric burstiness profiling to detect synthetic generation artifacts.
-                            </p>
-                            <div className="rounded-lg border border-slate-200 overflow-hidden bg-white p-1 shadow-2xs">
-                              <img
-                                src="/brand/forensic_spectrum_signature.jpg"
-                                alt="Forensic Token Attention &amp; Frequency Contours"
-                                className="w-full h-20 object-cover object-center rounded"
-                              />
-                            </div>
-                          </div>
-
-                          <div className="space-y-1.5 pt-1">
-                            <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
-                              Quick-load benchmark sample:
-                            </span>
-                            <div className="grid grid-cols-1 gap-1.5">
-                              {[
-                                { type: "ai" as const, title: "GPT-4 Astrophysics", desc: "Uniform syntactic flow, synthetic markers" },
-                                { type: "human" as const, title: "Human Physics Paper", desc: "High lexical burstiness, natural rhythm" },
-                                { type: "hybrid" as const, title: "50/50 Mixed Origin", desc: "Human baseline with injected AI passages" },
-                              ].map((sample) => (
-                                <button
-                                  key={sample.type}
-                                  onClick={() => setSample(sample.type)}
-                                  className="text-left p-2.5 rounded-xl border border-slate-200/80 hover:border-[#0B2C6B] bg-white hover:bg-slate-50/60 hover:-translate-y-0.5 hover:shadow-2xs active:scale-[0.99] transition-all cursor-pointer group shadow-2xs"
-                                >
-                                  <div className="flex items-center justify-between text-xs font-bold text-[#0A192F] group-hover:text-[#0B2C6B] transition-colors">
-                                    <span>{sample.title}</span>
-                                    <span className="font-mono text-[9.5px] font-medium text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-1.5 py-0.2 rounded">
-                                      Load
-                                    </span>
-                                  </div>
-                                  <p className="text-[11px] text-[#64748B] mt-0.5">
-                                    {sample.desc}
-                                  </p>
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      )}
+                      <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-[#64748B] font-normal">
+                        <span>Ready to evaluate</span>
+                        <span className="font-mono text-[10.5px] text-[#0B2C6B] font-medium bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md">Ctrl + Enter</span>
+                      </div>
                     </div>
 
-                    <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-[#64748B] font-normal">
-                      <span>Ready to evaluate</span>
-                      <span className="font-mono text-[10.5px] text-[#0B2C6B] font-medium bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md">Ctrl + Enter</span>
+                    {/* FORENSIC METHODOLOGY & TELEMETRY CARD */}
+                    <div className="bg-[#FAFBFC] border border-slate-200/70 rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xs">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="w-6 h-6 rounded-lg bg-[#0B2C6B]/10 flex items-center justify-center text-[#0B2C6B]">
+                            <ShieldCheck size={14} />
+                          </div>
+                          <span className="font-mono text-[10.5px] font-semibold tracking-[0.14em] uppercase text-[#64748B]">
+                            Forensic Methodology
+                          </span>
+                        </div>
+                        <span className="font-mono text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-md font-medium">
+                          Zero Retention
+                        </span>
+                      </div>
+
+                      <p className="text-xs text-[#475569] leading-relaxed">
+                        Evaluations execute ephemerally in volatile memory. Text buffers are purged immediately following token attention attribution and cryptographic SHA-256 report hashing.
+                      </p>
+
+                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/60 font-mono text-[10.5px]">
+                        <div>
+                          <div className="text-[9.5px] uppercase tracking-wider text-slate-400">Architecture</div>
+                          <div className="font-bold text-[#0A192F] mt-0.5">RoBERTa + Stylometrics</div>
+                        </div>
+                        <div>
+                          <div className="text-[9.5px] uppercase tracking-wider text-slate-400">Benchmark Target</div>
+                          <div className="font-bold text-[#0A192F] mt-0.5">RAID / HC3 Corpora</div>
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  </>
                 )}
               </div>
             </div>

@@ -141,14 +141,14 @@ export function TextEditorPanel({
       </div>
 
       {/* COUNTER METRICS BAR (DE-BOXED SOFT STRIP) */}
-      <div className="flex items-center justify-between bg-slate-50/70 border border-slate-200/60 rounded-xl p-2.5 sm:p-3">
+      <div className="flex items-center justify-between bg-[#FAFBFC] border border-slate-200/70 rounded-xl p-2.5 sm:p-3 shadow-2xs divide-x divide-slate-200/60">
         {[
-          { label: "Tokens", value: tokensCount || "—" },
+          { label: "Tokens", value: tokensCount ? tokensCount.toLocaleString() : "0" },
           {
             label: "Words",
             value: wordsCount > 0 ? (
               <span>
-                {wordsCount}
+                {wordsCount.toLocaleString()}
                 {wordsCount < 80 && (
                   <span className="text-[10px] text-amber-700 block font-normal -mt-0.5">
                     &lt; 80 rec.
@@ -156,20 +156,20 @@ export function TextEditorPanel({
                 )}
               </span>
             ) : (
-              "—"
+              "0"
             ),
           },
-          { label: "Chars", value: charsCount || "—" },
+          { label: "Chars", value: charsCount ? charsCount.toLocaleString() : "0" },
           {
             label: "Read Time",
-            value: text.trim() ? `~${readTime} min` : "—",
+            value: text.trim() ? `~${readTime} min` : "0 min",
           },
         ].map(({ label, value }) => (
           <div key={label} className="flex-1 text-center py-0.5 px-1.5">
             <div className="font-mono text-[9.5px] sm:text-[10px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
               {label}
             </div>
-            <div className="font-mono text-xs md:text-sm font-bold text-[#0A192F] mt-0.5">
+            <div className="font-mono text-xs md:text-sm font-bold text-[#0A192F] mt-0.5 tabular-nums">
               {value}
             </div>
           </div>
@@ -221,7 +221,7 @@ export function TextEditorPanel({
                 className="rounded accent-[#0B2C6B] cursor-pointer"
               />
               <div className="w-8 h-8 rounded-lg border border-slate-200/80 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
-                <img src={logo} alt={name} className="w-full h-full object-contain grayscale opacity-80 group-hover:grayscale-0 group-hover:opacity-100 transition-all" />
+                <img src={logo} alt={name} className="w-full h-full object-contain opacity-85 group-hover:opacity-100 transition-opacity" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-xs font-bold text-[#0A192F] leading-tight truncate">{name}</div>
@@ -269,16 +269,16 @@ export function TextEditorPanel({
     </div>
 
     {/* ACTION BUTTONS */}
-    <div className="grid grid-cols-2 gap-3 pt-1">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
       <button
         onClick={onDetect}
         disabled={loading || !text.trim()}
-        className={`font-display font-bold text-sm tracking-tight py-3 px-4 sm:px-6 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 ${
+        className={`sm:col-span-2 font-display font-bold text-sm tracking-tight py-3 px-4 sm:px-6 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 ${
           loading
             ? "bg-[#0B2C6B] text-white cursor-wait shadow-sm"
             : !text.trim()
-            ? "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed"
-            : "bg-[#0B2C6B] hover:bg-[#071E4A] text-white shadow-[0_4px_16px_rgba(11,44,107,0.3)] hover:shadow-[0_6px_22px_rgba(11,44,107,0.4)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] cursor-pointer"
+            ? "bg-slate-100 text-slate-400 border border-slate-200/90 cursor-not-allowed font-medium shadow-none"
+            : "bg-[#0B2C6B] hover:bg-[#071E4A] text-white shadow-[0_4px_18px_rgba(11,44,107,0.35)] hover:shadow-[0_6px_24px_rgba(11,44,107,0.45)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] cursor-pointer"
         }`}
       >
         {loading ? (
@@ -292,7 +292,12 @@ export function TextEditorPanel({
       </button>
       <button
         onClick={onClear}
-        className="bg-white hover:bg-slate-50 hover:-translate-y-0.5 text-slate-700 hover:text-[#0A192F] border border-slate-200/80 font-medium text-sm py-3 px-5 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-2xs active:scale-[0.98]"
+        disabled={!text.trim() || loading}
+        className={`sm:col-span-1 font-medium text-sm py-3 px-4 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 ${
+          !text.trim() || loading
+            ? "bg-transparent text-slate-300 border border-slate-200/50 cursor-not-allowed shadow-none"
+            : "bg-white hover:bg-slate-50 hover:-translate-y-0.5 text-slate-600 hover:text-[#0A192F] border border-slate-200/80 hover:border-slate-300 shadow-2xs active:scale-[0.98] cursor-pointer"
+        }`}
       >
         Clear text
       </button>

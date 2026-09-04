@@ -63,7 +63,7 @@ export function CompareCard({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-lg border border-slate-200/80 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
-            <img src={logoSrc} alt={modelLabel} className="w-full h-full object-contain grayscale opacity-80 group-hover:grayscale-0 group-hover:opacity-100 transition-all" />
+            <img src={logoSrc} alt={modelLabel} className="w-full h-full object-contain opacity-85 group-hover:opacity-100 transition-opacity" />
           </div>
           <div className="min-w-0">
             <div className="text-xs font-bold text-[#0A192F] truncate" title={modelLabel}>

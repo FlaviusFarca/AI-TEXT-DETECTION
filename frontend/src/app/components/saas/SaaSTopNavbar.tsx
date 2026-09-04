@@ -62,12 +62,12 @@ export function SaaSTopNavbar({
         </div>
 
         {/* RIGHT: ACTIONS AND PROFILE */}
-        <div className="flex items-center gap-3 md:gap-3.5">
+        <div className="flex items-center gap-3 sm:gap-4 md:gap-4.5">
 
           {/* Upgrade Plan Button (Functional Clean Utility) */}
           <button
             onClick={onOpenPricing}
-            className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-[#0A192F] border border-slate-200/80 hover:border-[#0B2C6B] px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-[#0A192F] border border-slate-200/80 hover:border-[#0B2C6B] px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-2xs"
           >
             <ArrowUpRight size={13} className="text-[#0B2C6B]" />
             <span>Upgrade</span>
@@ -77,17 +77,20 @@ export function SaaSTopNavbar({
           <button
             onClick={onOpenApiKeys}
             title="Developer API & Keys"
-            className="hidden sm:flex items-center gap-1.5 bg-white hover:bg-slate-50 text-[#0A192F] border border-slate-200/80 hover:border-[#0B2C6B] px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
+            className="hidden sm:flex items-center gap-1.5 bg-white hover:bg-slate-50 text-[#0A192F] border border-slate-200/80 hover:border-[#0B2C6B] px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
           >
             <Code2 size={13} className="text-[#0B2C6B]" />
             <span>API</span>
           </button>
 
+          {/* SUBTLE VERTICAL SEPARATOR */}
+          <div className="h-5 w-px bg-slate-200 mx-0.5" aria-hidden="true" />
+
           {/* User Profile Dropdown */}
           <div ref={profileRef} className="relative">
             <button
               onClick={() => setShowProfileMenu(!showProfileMenu)}
-              className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-xl border border-slate-200/80 hover:border-[#0B2C6B] bg-white transition-colors cursor-pointer shadow-2xs"
+              className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border border-slate-200/80 hover:border-[#0B2C6B] bg-white transition-colors cursor-pointer shadow-2xs"
             >
               <div className="w-7 h-7 rounded-lg bg-[#0A192F] text-white flex items-center justify-center font-bold text-xs">
                 FF
