@@ -29,14 +29,14 @@ export function HistoryDrawer({
         className="bg-white w-full max-w-md h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto cursor-default"
       >
         <div>
-          <div className="flex items-center justify-between pb-4 border-b border-[#C8D6EB]">
+          <div className="flex items-center justify-between pb-4 border-b border-[#CBD5E1]">
             <div className="flex items-center gap-2">
-              <Clock size={18} className="text-[#3B49DF]" />
-              <h3 className="font-display font-bold text-base text-[#0B1E3B]">Analysis History</h3>
+              <Clock size={18} className="text-[#0052CC]" />
+              <h3 className="font-display font-bold text-base text-[#0F172A]">Analysis History</h3>
             </div>
             <button
               onClick={() => setShowHistory(false)}
-              className="p-1 text-[#52637D] hover:text-[#0B1E3B] rounded-lg hover:bg-slate-100 cursor-pointer"
+              className="p-1 text-[#64748B] hover:text-[#0F172A] rounded-lg hover:bg-slate-100 cursor-pointer"
             >
               <X size={18} />
             </button>
@@ -66,30 +66,30 @@ export function HistoryDrawer({
                       onRestore(item);
                       setShowHistory(false);
                     }}
-                    className="p-3.5 border border-[#D5E1F2] rounded-xl hover:border-[#3B49DF] hover:bg-[#F8FAFC] cursor-pointer transition-all space-y-2 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#3B49DF] active:scale-[0.99]"
+                    className="p-3.5 border border-[#CBD5E1] rounded-xl hover:border-[#0052CC] hover:bg-[#F8FAFC] cursor-pointer transition-all space-y-2 focus:outline-none focus:ring-2 focus:ring-[#0052CC] active:scale-[0.99]"
                   >
                     <div className="flex justify-between items-center text-[11px]">
                       <div className="flex items-center gap-1.5 font-mono text-[#64748B]">
                         <span>{new Date(item.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                         {primary?.model_key && (
-                          <span className="bg-[#EEF2FF] text-[#3B49DF] px-1.5 py-0.5 rounded font-semibold text-[9.5px]">
+                          <span className="bg-[#F0F7FF] text-[#0052CC] border border-[#0052CC]/20 px-1.5 py-0.5 rounded font-semibold text-[9.5px]">
                             {primary.model_key.toUpperCase()}
                           </span>
                         )}
                       </div>
                       <span
                         className={`font-semibold px-2 py-0.5 rounded-md text-[10px] ${
-                          isAi ? "bg-red-50 text-red-700 border border-red-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          isAi ? "bg-rose-50 text-rose-800 border border-rose-200" : "bg-emerald-50 text-emerald-800 border border-emerald-200"
                         }`}
                       >
                         {isAi ? "AI-Generated" : "Human"} ({aiPct.toFixed(0)}%)
                       </span>
                     </div>
-                    <p className="text-xs text-[#0B1E3B] line-clamp-2 italic leading-relaxed">
+                    <p className="text-xs text-[#0F172A] line-clamp-2 italic leading-relaxed">
                       &ldquo;{item.textSnippet}&rdquo;
                     </p>
                     {primary?.sha256_hash && (
-                      <div className="flex items-center justify-between text-[10.5px] text-[#64748B] pt-0.5 border-t border-[#F1F5F9]">
+                      <div className="flex items-center justify-between text-[10.5px] text-[#64748B] pt-0.5 border-t border-[#E2E8F0]">
                         <span className="font-mono truncate max-w-[180px]">
                           sha256: {primary.sha256_hash.slice(0, 12)}...
                         </span>

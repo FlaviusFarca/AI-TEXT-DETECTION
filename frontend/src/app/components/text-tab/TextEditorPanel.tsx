@@ -48,11 +48,11 @@ export function TextEditorPanel({
 }: TextEditorPanelProps) {
   return (
     <div className="flex flex-col gap-4">
-      {/* HEADER & PRESETS */}
+      {/* HEADER & PRESETS (COMPACT UTILITY BAR) */}
       <div className="flex items-center justify-between gap-2 overflow-x-auto scrollbar-none pb-0.5">
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="font-mono text-[10px] font-medium tracking-[0.15em] uppercase text-[#64748B] flex items-center gap-1.5 mr-1">
-            <Sparkles size={13} className="text-[#3B49DF]" />
+          <span className="font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-[#64748B] flex items-center gap-1.5 mr-1">
+            <Sparkles size={12} className="text-[#0052CC]" />
             Benchmarks
           </span>
           {(["ai", "human", "hybrid"] as const).map((type) => (
@@ -66,7 +66,7 @@ export function TextEditorPanel({
                   ? "Photoemission paper written by human researchers"
                   : "Hybrid text with injected synthetic sentences"
               }
-              className="bg-white border border-[#D5E1F2] hover:border-[#3B49DF] text-[#0B1E3B] hover:text-[#3B49DF] px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer shadow-2xs whitespace-nowrap active:scale-[0.98]"
+              className="bg-white border border-[#CBD5E1] hover:border-[#0052CC] text-[#334155] hover:text-[#0052CC] px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap active:scale-[0.98]"
             >
               {type === "ai" ? "GPT-4" : type === "human" ? "Human Paper" : "50/50 Hybrid"}
             </button>
@@ -76,18 +76,18 @@ export function TextEditorPanel({
         {historyCount > 0 && (
           <button
             onClick={onOpenHistory}
-            className="flex items-center gap-1.5 text-xs text-[#475569] hover:text-[#0B1E3B] bg-white border border-[#D5E1F2] hover:border-[#3B49DF] px-2.5 py-1 rounded-lg font-medium shadow-2xs transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
+            className="flex items-center gap-1.5 text-xs text-[#475569] hover:text-[#0F172A] bg-white border border-[#CBD5E1] hover:border-[#0052CC] px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
           >
-            <Clock size={13} className="text-[#3B49DF]" />
+            <Clock size={12} className="text-[#0052CC]" />
             History ({historyCount})
           </button>
         )}
       </div>
 
-      {/* TEXTAREA */}
-      <div className="bg-white border border-[#C8D6EB] rounded-xl overflow-hidden shadow-xs focus-within:border-[#3B49DF] focus-within:ring-4 focus-within:ring-[#3B49DF]/10 transition-all duration-200">
+      {/* TEXTAREA (DOMINANT HERO WORKBENCH - EXPANDED CANVAS & GENEROUS PADDING) */}
+      <div className="bg-white border border-[#CBD5E1] rounded-2xl overflow-hidden focus-within:border-[#0052CC] focus-within:ring-2 focus-within:ring-[#0052CC]/20 transition-all duration-150">
         <textarea
-          className="w-full h-[180px] p-3.5 resize-none focus:outline-none text-[14px] font-normal leading-relaxed text-[#0B1E3B] placeholder-[#64748B] font-sans"
+          className="w-full min-h-[260px] sm:min-h-[290px] p-5 sm:p-6 resize-none focus:outline-none text-[15px] font-normal leading-relaxed text-[#0F172A] placeholder-[#94A3B8] font-sans"
           placeholder="Paste or write the text you want to analyze..."
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -97,11 +97,11 @@ export function TextEditorPanel({
             }
           }}
         />
-        <div className="flex items-center justify-between px-3.5 py-1.5 border-t border-[#E2E8F5] bg-[#FAFBFC] text-xs text-[#475569]">
+        <div className="flex items-center justify-between px-5 py-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] text-xs text-[#475569]">
           <span>
             {wordsCount > 0 ? (
               <>
-                <span className="font-semibold text-[#0B1E3B]">{wordsCount}</span> words
+                <span className="font-semibold text-[#0F172A]">{wordsCount}</span> words
                 {wordsCount < 80 && (
                   <span className="text-amber-700 font-normal ml-1.5">
                     (80+ recommended for full forensic depth)
@@ -118,8 +118,8 @@ export function TextEditorPanel({
         </div>
       </div>
 
-      {/* COUNTER METRICS BAR */}
-      <div className="flex items-center justify-between bg-white border border-[#D5E1F2] rounded-xl p-2.5 shadow-2xs">
+      {/* COUNTER METRICS BAR (HIGH DENSITY METADATA STRIP) */}
+      <div className="flex items-center justify-between bg-white border border-[#CBD5E1] rounded-xl p-2 sm:p-2.5 divide-x divide-[#E2E8F0]">
         {[
           { label: "Tokens", value: tokensCount || "—" },
           {
@@ -143,11 +143,11 @@ export function TextEditorPanel({
             value: text.trim() ? `~${readTime} min` : "—",
           },
         ].map(({ label, value }) => (
-          <div key={label} className="flex-1 text-center py-0.5 px-1">
+          <div key={label} className="flex-1 text-center py-0.5 px-1.5">
             <div className="font-mono text-[9.5px] sm:text-[10px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
               {label}
             </div>
-            <div className="font-mono text-xs md:text-sm font-bold text-[#0B1E3B] mt-0.5">
+            <div className="font-mono text-xs md:text-sm font-bold text-[#0F172A] mt-0.5">
               {value}
             </div>
           </div>
@@ -161,7 +161,7 @@ export function TextEditorPanel({
             Active Models ({selectedModels.length} selected)
           </div>
           {selectedModels.length > 1 && (
-            <span className="font-mono text-[10px] font-semibold text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md">
+            <span className="font-mono text-[10px] font-semibold text-[#0052CC] bg-[#F0F7FF] px-2 py-0.5 rounded-md border border-[#0052CC]/20">
               Comparison Mode Active
             </span>
           )}

@@ -32,10 +32,10 @@ export function HighlightedText({
   return (
     <div className="space-y-4">
       <div>
-        <div className="font-display text-lg font-bold text-[#0B1E3B]">
+        <div className="font-display text-lg font-bold text-[#0F172A]">
           Highlighted Text Analysis
         </div>
-        <p className="text-xs text-[#52637D] mt-0.5">
+        <p className="text-xs text-[#64748B] mt-0.5">
           Sentences and paragraphs evaluated sequentially by the neural attention head.
         </p>
       </div>
@@ -49,19 +49,19 @@ export function HighlightedText({
             { bg: "#fca5a5", border: "#f87171", label: `AI (≥ ${threshold}%)` },
             { bg: "#e5e7eb", border: "#d1d5db", label: "Data / Table (Skipped)" },
           ].map(({ bg, border, label }) => (
-            <span key={label} className="flex items-center gap-1.5 text-[#374151]">
+            <span key={label} className="flex items-center gap-1.5 text-[#334155]">
               <span className="w-3.5 h-3.5 rounded border" style={{ backgroundColor: bg, borderColor: border }} />
               {label}
             </span>
           ))}
         </div>
-        <span className="text-[11px] font-mono font-semibold text-[#3B49DF] bg-[#EEF2FF] px-2.5 py-1 rounded-md border border-[#C8D6EB] shadow-2xs">
+        <span className="text-[11px] font-mono font-semibold text-[#0052CC] bg-[#F0F7FF] px-2.5 py-1 rounded-md border border-[#0052CC]/20">
           Live Threshold: {threshold}%
         </span>
       </div>
 
-      {/* Highlighted spans */}
-      <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 leading-loose text-[15px] font-sans text-[#1F2937] shadow-xs select-text">
+      {/* Highlighted spans (Generous focal reading canvas) */}
+      <div className="bg-white border border-[#CBD5E1] rounded-2xl p-6 sm:p-8 leading-loose text-[15px] font-sans text-[#0F172A] select-text">
         {activeDisplayResult.all_segments.map((seg: TextSegment, idx: number) => {
           const prob = seg.ai_prob;
           let bg = "#bbf7d0";
@@ -120,11 +120,11 @@ export function HighlightedText({
               onMouseLeave={() => setHoveredSegment(null)}
               style={{
                 backgroundColor: bg,
-                borderBottom: isHovered ? "2px solid #3B49DF" : `2px solid ${border}`,
+                borderBottom: isHovered ? "2px solid #0052CC" : `2px solid ${border}`,
               }}
-              className={`px-1.5 py-0.5 rounded-md mx-0.5 cursor-pointer transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#3B49DF] ${
+              className={`px-1.5 py-0.5 rounded-md mx-0.5 cursor-pointer transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#0052CC] ${
                 isHovered
-                  ? "ring-2 ring-[#3B49DF] shadow-xs scale-[1.01]"
+                  ? "ring-2 ring-[#0052CC] scale-[1.01]"
                   : "hover:brightness-95"
               }`}
             >
@@ -134,11 +134,11 @@ export function HighlightedText({
         })}
       </div>
 
-      {/* Interactive Fragment Inspector Bar (Stable height, zero layout shift) */}
-      <div className="bg-[#FBFCFE] border border-[#C8D6EB] rounded-xl px-4 py-2.5 text-xs min-h-[44px] flex items-center justify-between shadow-2xs">
+      {/* Interactive Fragment Inspector Bar (Directional Left Accent Border, Zero Layout Shift) */}
+      <div className="bg-[#F8FAFC] border-y border-r border-[#CBD5E1] border-l-4 border-l-[#0052CC] rounded-r-xl px-4 py-2.5 text-xs min-h-[44px] flex items-center justify-between">
         {hoveredSegment ? (
           <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="font-mono font-bold text-[11px] bg-[#EEF2FF] text-[#3B49DF] px-2 py-0.5 rounded">
+            <span className="font-mono font-bold text-[11px] bg-[#F0F7FF] text-[#0052CC] border border-[#0052CC]/20 px-2 py-0.5 rounded">
               Segment #{hoveredSegment.idx + 1}
             </span>
             {hoveredSegment.is_data ? (
@@ -146,25 +146,25 @@ export function HighlightedText({
                 Data / Code Excluded
               </span>
             ) : hoveredSegment.prob >= threshold ? (
-              <span className="font-semibold text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded">
+              <span className="font-semibold text-rose-800 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded">
                 AI Score: {hoveredSegment.prob.toFixed(1)}% (Flagged &ge; {threshold}%)
               </span>
             ) : hoveredSegment.prob >= threshold * 0.6 ? (
-              <span className="font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
+              <span className="font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
                 Borderline: {hoveredSegment.prob.toFixed(1)}%
               </span>
             ) : (
-              <span className="font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+              <span className="font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
                 Human-Written: {hoveredSegment.prob.toFixed(1)}% AI
               </span>
             )}
-            <span className="text-[#52637D] truncate max-w-[360px] italic hidden md:inline">
+            <span className="text-[#475569] truncate max-w-[360px] italic hidden md:inline">
               &ldquo;{hoveredSegment.text}&rdquo;
             </span>
           </div>
         ) : (
-          <div className="text-[11.5px] text-[#9CA3AF] flex items-center gap-1.5">
-            <Info size={13} className="text-[#3B49DF]/70 shrink-0" />
+          <div className="text-[11.5px] text-[#64748B] flex items-center gap-1.5">
+            <Info size={13} className="text-[#0052CC]/70 shrink-0" />
             <span>Hover over any highlighted sentence to inspect its exact AI probability score and classification reason.</span>
           </div>
         )}

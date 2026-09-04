@@ -363,39 +363,41 @@ export default function Home() {
         ══════════════════════════════════════════════════════════════ */}
         {activeTab === "text" && (
           <div role="tabpanel" id="panel-text" aria-labelledby="tab-text" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
               
-              {/* LEFT: TEXT EDITOR & CONTROLS */}
-              <TextEditorPanel
-                text={text}
-                setText={setText}
-                loading={loading}
-                selectedModels={selectedModels}
-                setSelectedModels={setSelectedModels}
-                threshold={threshold}
-                setThreshold={setThreshold}
-                showAdvanced={showAdvanced}
-                setShowAdvanced={setShowAdvanced}
-                wordsCount={wordsCount}
-                charsCount={charsCount}
-                readTime={readTime}
-                tokensCount={tokensCount}
-                numChunks={numChunks}
-                historyCount={history.length}
-                onSetSample={setSample}
-                onOpenHistory={() => setShowHistory(true)}
-                onDetect={handleDetect}
-                onClear={handleClear}
-                addToast={addToast}
-              />
+              {/* LEFT: TEXT EDITOR & CONTROLS (DOMINANT HERO WORKBENCH - 7 COLS) */}
+              <div className="lg:col-span-7">
+                <TextEditorPanel
+                  text={text}
+                  setText={setText}
+                  loading={loading}
+                  selectedModels={selectedModels}
+                  setSelectedModels={setSelectedModels}
+                  threshold={threshold}
+                  setThreshold={setThreshold}
+                  showAdvanced={showAdvanced}
+                  setShowAdvanced={setShowAdvanced}
+                  wordsCount={wordsCount}
+                  charsCount={charsCount}
+                  readTime={readTime}
+                  tokensCount={tokensCount}
+                  numChunks={numChunks}
+                  historyCount={history.length}
+                  onSetSample={setSample}
+                  onOpenHistory={() => setShowHistory(true)}
+                  onDetect={handleDetect}
+                  onClear={handleClear}
+                  addToast={addToast}
+                />
+              </div>
 
-              {/* RIGHT: RESULT PANEL */}
-              <div className="flex flex-col gap-4">
+              {/* RIGHT: RESULT PANEL (5 COLS) */}
+              <div className="lg:col-span-5 flex flex-col gap-4">
                 {loading ? (
                   /* SKELETON LOADER STATE */
-                  <div className="bg-white border border-[#C8D6EB] rounded-2xl p-6 shadow-xs flex flex-col justify-between min-h-[360px] animate-pulse">
+                  <div className="bg-white border border-[#CBD5E1] border-l-4 border-l-[#0052CC] rounded-2xl p-6 flex flex-col justify-between min-h-[380px] animate-pulse">
                     <div className="flex justify-between items-center">
-                      <div className="h-4 w-32 bg-[#EEF2FF] rounded-md" />
+                      <div className="h-4 w-32 bg-[#F0F7FF] rounded-md" />
                       <div className="h-5 w-24 bg-slate-100 rounded-md" />
                     </div>
                     <div className="text-center py-6 space-y-3">
@@ -403,24 +405,24 @@ export default function Home() {
                       <div className="h-3.5 w-52 bg-slate-100 rounded-md mx-auto" />
                     </div>
                     <div className="space-y-2">
-                      <div className="h-2.5 w-full bg-slate-100 rounded-full" />
+                      <div className="h-2 w-full bg-slate-100 rounded-full" />
                       <div className="flex justify-between">
                         <div className="h-3 w-16 bg-slate-100 rounded" />
                         <div className="h-3 w-16 bg-slate-100 rounded" />
                       </div>
                     </div>
-                    <div className="pt-3 border-t border-[#EEF2F6] flex justify-between items-center">
+                    <div className="pt-3 border-t border-[#E2E8F0] flex justify-between items-center">
                       <div className="h-3 w-28 bg-slate-100 rounded" />
-                      <div className="h-8 w-28 bg-[#EEF2FF] rounded-xl" />
+                      <div className="h-8 w-28 bg-[#F0F7FF] rounded-xl" />
                     </div>
                   </div>
                 ) : errorMsg ? (
-                  <div className="bg-white border border-red-200 rounded-2xl p-7 shadow-xs">
-                    <div className="flex items-center gap-3 text-red-600 font-bold text-sm">
+                  <div className="bg-white border border-rose-200 border-l-4 border-l-rose-600 rounded-2xl p-6">
+                    <div className="flex items-center gap-3 text-rose-600 font-bold text-sm">
                       <AlertCircle size={18} />
                       Connection error
                     </div>
-                    <p className="text-xs text-[#52637D] mt-2 leading-relaxed">{errorMsg}</p>
+                    <p className="text-xs text-[#475569] mt-2 leading-relaxed">{errorMsg}</p>
                   </div>
                 ) : resultData ? (
                   <div className="space-y-4">
@@ -484,7 +486,7 @@ export default function Home() {
                 </div>
               ) : (
                   /* FUNCTIONAL WORKSPACE IDLE STATE: RECENT VERIFICATIONS OR READINESS */
-                  <div className="bg-white border border-[#CBD5E1] rounded-2xl p-5 shadow-xs flex flex-col justify-between min-h-[360px] gap-3">
+                  <div className="bg-white border border-[#CBD5E1] border-l-4 border-l-[#0052CC] rounded-2xl p-5 flex flex-col justify-between min-h-[380px] gap-3">
                     <div>
                       <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div className="flex items-center gap-2">
@@ -528,7 +530,7 @@ export default function Home() {
                                   </span>
                                   <span
                                     className={`font-semibold px-1.5 py-0.2 rounded text-[10px] ${
-                                      isAi ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"
+                                      isAi ? "bg-rose-50 text-rose-800" : "bg-emerald-50 text-emerald-800"
                                     }`}
                                   >
                                     {isAi ? "AI" : "Human"} ({aiPct.toFixed(0)}%)
@@ -543,7 +545,7 @@ export default function Home() {
                         </div>
                       ) : (
                         <div className="mt-3 space-y-2.5">
-                          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] space-y-1">
+                          <div className="p-3 rounded-xl bg-[#F8FAFC] border-y border-r border-[#E2E8F0] border-l-2 border-l-[#0052CC] text-xs text-[#475569] space-y-1">
                             <div className="font-bold text-[#0F172A]">Workspace Ready</div>
                             <p className="leading-relaxed">
                               Paste an article, essay, or academic fragment on the left to evaluate neural generation probabilities.
@@ -564,7 +566,7 @@ export default function Home() {
 
             {/* EXPANDED ANALYSIS SECTIONS (WHEN RESULTS READY) */}
             {resultData && (
-              <div ref={resultRef} className="pt-6 border-t border-[#C8D6EB] space-y-8 animate-in fade-in duration-300">
+              <div ref={resultRef} className="pt-6 border-t border-[#CBD5E1] space-y-8 animate-in fade-in duration-300">
                 {/* 1. HIGHLIGHTED TEXT INSPECTOR */}
                 <HighlightedText
                   activeDisplayResult={activeDisplayResult}

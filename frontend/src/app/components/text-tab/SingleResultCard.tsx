@@ -59,13 +59,20 @@ export function SingleResultCard({
     setTimeout(() => setCopiedType(null), 2000);
   };
 
+  const accentBorder =
+    result.label === "Mixed Origin"
+      ? "border-l-amber-500"
+      : isAi
+      ? "border-l-rose-600"
+      : "border-l-emerald-600";
+
   return (
-    <div className="bg-white border border-[#D5E1F2] rounded-2xl p-6 shadow-xs flex flex-col gap-5">
+    <div className={`bg-white border border-[#CBD5E1] border-l-4 ${accentBorder} rounded-2xl p-5 sm:p-6 flex flex-col gap-4.5 transition-all`}>
       {/* Top: Model key + status chip */}
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#3B49DF] inline-block" />
-          <span className="text-[10px] font-mono font-bold text-[#3B49DF] uppercase tracking-widest">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#0052CC] inline-block" />
+          <span className="text-[10px] font-mono font-bold text-[#0052CC] uppercase tracking-widest">
             {result.model || `RoBERTa ${modelKey}`}
           </span>
         </div>
@@ -74,7 +81,7 @@ export function SingleResultCard({
             result.label === "Mixed Origin"
               ? "bg-amber-50 text-amber-800 border-amber-200"
               : isAi
-              ? "bg-red-50 text-red-800 border-red-200"
+              ? "bg-rose-50 text-rose-800 border-rose-200"
               : "bg-emerald-50 text-emerald-800 border-emerald-200"
           }`}
         >
@@ -84,7 +91,7 @@ export function SingleResultCard({
 
       {/* Primary metric — Large neutral number centered */}
       <div className="text-center py-2">
-        <div className="font-display text-6xl font-black text-[#0B1E3B] tracking-tight leading-none tabular-nums">
+        <div className="font-display text-5xl sm:text-6xl font-black text-[#0F172A] tracking-tight leading-none tabular-nums">
           {probAi.toFixed(1)}<span className="text-3xl font-bold text-[#64748B]">%</span>
         </div>
         <div className="text-xs text-[#475569] font-medium mt-2 leading-tight">
@@ -93,36 +100,36 @@ export function SingleResultCard({
       </div>
 
       {/* Progress bar with mono labels */}
-      <div className="space-y-2">
-        <div className="relative h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
+      <div className="space-y-1.5">
+        <div className="relative h-2 w-full bg-slate-100 rounded-full overflow-hidden">
           <div
             className={`absolute left-0 top-0 h-full rounded-full transition-all duration-700 ease-out ${
-              result.label === "Mixed Origin" ? "bg-amber-400" : isAi ? "bg-red-400" : "bg-emerald-400"
+              result.label === "Mixed Origin" ? "bg-amber-500" : isAi ? "bg-rose-500" : "bg-emerald-500"
             }`}
             style={{ width: `${Math.max(0, Math.min(100, probAi))}%` }}
           />
         </div>
         <div className="flex justify-between items-center text-xs font-mono text-[#64748B]">
-          <span>AI <span className="text-[#0B1E3B] font-semibold">{probAi.toFixed(1)}%</span></span>
-          <span>Human <span className="text-[#0B1E3B] font-semibold">{probHuman.toFixed(1)}%</span></span>
+          <span>AI <span className="text-[#0F172A] font-semibold">{probAi.toFixed(1)}%</span></span>
+          <span>Human <span className="text-[#0F172A] font-semibold">{probHuman.toFixed(1)}%</span></span>
         </div>
       </div>
 
-      {/* Fragment overview note */}
-      <div className="bg-[#F8FAFC] border border-[#E2E8F5] rounded-xl p-3 text-[11.5px] text-[#475569] leading-relaxed flex items-center justify-between">
+      {/* Fragment overview note (Directional Inset) */}
+      <div className="bg-[#F8FAFC] border-y border-r border-[#E2E8F0] border-l-2 border-l-[#0052CC] rounded-r-lg p-2.5 text-xs text-[#334155] leading-relaxed flex items-center justify-between">
         <span>
-          Analyzed across <strong>{numChunks}</strong> fragment{numChunks > 1 ? "s" : ""}.
+          Analyzed across <strong className="text-[#0F172A]">{numChunks}</strong> fragment{numChunks > 1 ? "s" : ""}.
           {flagged > 0 ? ` ${flagged} flagged \u2265 ${threshold}% threshold.` : " No fragments exceeded threshold."}
         </span>
       </div>
 
       {/* Action Buttons: PDF Download + Share & Verify + Academic Exports (JSON / Markdown) */}
-      <div className="pt-2 border-t border-[#E2E8F5] space-y-2">
+      <div className="pt-2 border-t border-[#E2E8F0] space-y-2">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {onDownloadPDF && (
             <button
               onClick={onDownloadPDF}
-              className="w-full bg-[#3B49DF] hover:bg-[#2F3AB2] active:scale-[0.98] text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+              className="w-full bg-[#0052CC] hover:bg-[#0040A8] active:scale-[0.98] text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 shadow-[0_1px_2px_rgba(0,82,204,0.15)] cursor-pointer"
             >
               <Download size={14} /> Download Signed PDF Report
             </button>
@@ -130,7 +137,7 @@ export function SingleResultCard({
           {onShare && (
             <button
               onClick={onShare}
-              className="w-full bg-[#EEF2FF] hover:bg-[#3B49DF] hover:text-white text-[#3B49DF] border border-[#D5E1F2] active:scale-[0.98] text-xs font-semibold py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+              className="w-full bg-white hover:bg-slate-50 text-[#0F172A] border border-[#CBD5E1] hover:border-[#0052CC] active:scale-[0.98] text-xs font-semibold py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Share2 size={14} /> Share &amp; Verify
             </button>
@@ -139,7 +146,7 @@ export function SingleResultCard({
         <div className="grid grid-cols-2 gap-2">
           <button
             onClick={handleCopyMarkdown}
-            className="bg-white hover:bg-slate-50 border border-[#D5E1F2] text-[#475569] hover:text-[#0B1E3B] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-[0.98]"
+            className="bg-white hover:bg-slate-50 border border-[#CBD5E1] text-[#475569] hover:text-[#0F172A] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98]"
             title="Copy Markdown Summary to Clipboard"
           >
             {copiedType === "md" ? <Check size={13} className="text-emerald-600" /> : <FileText size={13} />}
@@ -147,7 +154,7 @@ export function SingleResultCard({
           </button>
           <button
             onClick={handleCopyJSON}
-            className="bg-white hover:bg-slate-50 border border-[#D5E1F2] text-[#475569] hover:text-[#0B1E3B] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-[0.98]"
+            className="bg-white hover:bg-slate-50 border border-[#CBD5E1] text-[#475569] hover:text-[#0F172A] text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98]"
             title="Copy JSON Payload to Clipboard"
           >
             {copiedType === "json" ? <Check size={13} className="text-emerald-600" /> : <Code size={13} />}
