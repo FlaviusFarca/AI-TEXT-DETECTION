@@ -2,12 +2,17 @@ import React from "react";
 
 export function HeroBanner() {
   return (
-    <div className="mb-6">
-      <h1 className="font-display text-2xl md:text-3xl font-bold text-[#0B1E3B] tracking-tight leading-tight">
+    <div className="mb-7">
+      <div className="font-mono text-[10px] sm:text-[11px] font-medium tracking-[0.16em] uppercase text-[#3B49DF] mb-2 flex items-center gap-2 select-none">
+        <span>Forensic Document Intelligence</span>
+        <span className="w-1 h-1 rounded-full bg-[#3B49DF]" />
+        <span className="text-[#64748B]">SHA-256 Verified Audit Trail</span>
+      </div>
+      <h1 className="font-display text-3xl sm:text-4xl lg:text-[40px] font-extrabold text-[#0B1E3B] tracking-[-0.035em] leading-[1.1]">
         AI Generated Text Detection
       </h1>
-      <p className="text-xs md:text-sm text-[#475569] mt-1">
-        <span className="font-semibold text-[#0B1E3B]">Neural (RoBERTa) &amp; Stylometric Forensics</span> · Binary classification, Human / AI
+      <p className="text-[13px] sm:text-[14px] text-[#475569] font-normal leading-relaxed mt-2 max-w-2xl">
+        <span className="font-semibold text-[#0B1E3B]">Neural (RoBERTa) &amp; Stylometric Forensics</span> · Binary classification, Human / AI with token-level attribution and forensic confidence calibration.
       </p>
     </div>
   );

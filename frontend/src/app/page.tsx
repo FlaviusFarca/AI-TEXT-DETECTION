@@ -489,19 +489,19 @@ export default function Home() {
                       <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F5]">
                         <div className="flex items-center gap-2">
                           <Clock size={15} className="text-[#3B49DF]" />
-                          <span className="text-xs font-bold text-[#0B1E3B] uppercase tracking-wider">
+                          <span className="font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase text-[#64748B]">
                             Recent Verifications
                           </span>
                         </div>
                         {history.length > 0 ? (
                           <button
                             onClick={() => setShowHistory(true)}
-                            className="text-[11px] font-mono text-[#3B49DF] hover:underline font-semibold cursor-pointer"
+                            className="font-mono text-[11px] text-[#3B49DF] hover:underline font-medium cursor-pointer"
                           >
                             View all ({history.length})
                           </button>
                         ) : (
-                          <span className="text-[11px] font-mono text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md font-semibold">
+                          <span className="font-mono text-[10px] text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md font-medium">
                             Ready
                           </span>
                         )}
@@ -553,9 +553,9 @@ export default function Home() {
                       )}
                     </div>
 
-                    <div className="pt-2.5 border-t border-[#E2E8F5] flex items-center justify-between text-[11px] text-[#475569]">
+                    <div className="pt-2.5 border-t border-[#E2E8F5] flex items-center justify-between text-[11px] text-[#64748B] font-normal">
                       <span>Select a sample or paste text to evaluate</span>
-                      <span className="font-mono text-[#3B49DF] font-semibold">Ctrl + Enter</span>
+                      <span className="font-mono text-[10.5px] text-[#3B49DF] font-medium bg-[#EEF2FF] px-2 py-0.5 rounded-md">Ctrl + Enter</span>
                     </div>
                   </div>
                 )}

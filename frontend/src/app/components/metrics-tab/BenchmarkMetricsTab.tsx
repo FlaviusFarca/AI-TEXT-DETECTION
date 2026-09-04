@@ -21,18 +21,18 @@ export function BenchmarkMetricsTab() {
       className="max-w-4xl mx-auto space-y-6"
     >
       <div>
-        <h3 className="font-display text-xl font-bold text-[#0B1E3B]">Empirical Benchmark Evaluations</h3>
-        <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+        <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B1E3B] tracking-tight">Empirical Benchmark Evaluations</h3>
+        <p className="text-[13px] text-[#475569] font-normal mt-1 leading-relaxed">
           Evaluated across 11 LLM generator families against the standardized RAID (Robust AI Detection) benchmark and HC3 (Human ChatGPT Comparison Corpus).
         </p>
       </div>
 
       {/* GENERALIZATION TABLE */}
       <div className="bg-white border border-[#D5E1F2] rounded-2xl p-6 shadow-xs space-y-4">
-        <h4 className="font-display text-sm font-bold text-[#0B1E3B]">Model Evolution &amp; Generalization</h4>
+        <h4 className="font-display text-base font-bold text-[#0B1E3B] tracking-tight">Model Evolution &amp; Generalization</h4>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F5] text-[#475569] font-bold">
+            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F5] font-mono text-[10.5px] text-[#64748B] uppercase tracking-[0.12em] font-medium">
               <tr>
                 <th className="p-3">Model</th>
                 <th className="p-3">In-domain Accuracy</th>
@@ -58,10 +58,10 @@ export function BenchmarkMetricsTab() {
       {/* F1-SCORE BAR CHART */}
       <div className="bg-white border border-[#D5E1F2] rounded-2xl p-6 shadow-xs space-y-4">
         <div>
-          <h4 className="font-display text-sm font-bold text-[#0B1E3B]">
+          <h4 className="font-display text-base font-bold text-[#0B1E3B] tracking-tight">
             RoBERTa v2: F1-Score by AI Generator
           </h4>
-          <p className="text-xs text-[#475569] mt-0.5">
+          <p className="text-[12px] text-[#64748B] mt-0.5 font-normal">
             RAID benchmark — higher is better. Color indicates performance tier.
           </p>
         </div>

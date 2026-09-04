@@ -44,10 +44,10 @@ export function ModelGuideTab() {
     >
       {/* HEADER */}
       <div>
-        <h3 className="font-display text-xl font-bold text-[#0B1E3B]">
+        <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B1E3B] tracking-tight">
           Model Architecture &amp; Benchmark Specifications
         </h3>
-        <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+        <p className="text-[13px] text-[#475569] font-normal mt-1 leading-relaxed">
           Technical evaluation matrices, training distributions, and statistical boundary conditions for each forensic engine.
         </p>
       </div>
@@ -57,18 +57,18 @@ export function ModelGuideTab() {
         <div className="p-4 border-b border-[#E2E8F5] bg-[#F8FAFC] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Cpu size={16} className="text-[#3B49DF]" />
-            <span className="font-display text-xs font-bold text-[#0B1E3B] uppercase tracking-wider">
+            <span className="font-mono text-[10.5px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
               Forensic Engine Comparative Matrix
             </span>
           </div>
-          <span className="text-[11px] font-mono text-[#475569]">
+          <span className="text-[11px] font-mono text-[#64748B]">
             RAID &amp; HC3 Benchmarked
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-white border-b border-[#E2E8F5] text-[#475569] font-bold">
+            <thead className="bg-white border-b border-[#E2E8F5] font-mono text-[10.5px] text-[#64748B] uppercase tracking-[0.12em] font-medium">
               <tr>
                 <th className="p-3.5 pl-4">Engine</th>
                 <th className="p-3.5">Architecture</th>
@@ -133,10 +133,10 @@ export function ModelGuideTab() {
       {/* SCENARIO-BASED SELECTION GUIDE */}
       <div className="bg-white border border-[#D5E1F2] rounded-2xl p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
-          <h4 className="font-display text-sm font-bold text-[#0B1E3B]">
+          <h4 className="font-display text-base font-bold text-[#0B1E3B] tracking-tight">
             Scenario Recommendation Engine
           </h4>
-          <span className="text-xs text-[#475569]">Select your evaluation context</span>
+          <span className="font-mono text-[11px] text-[#64748B]">Select your evaluation context</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">

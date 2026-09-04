@@ -51,7 +51,7 @@ export function TextEditorPanel({
       {/* HEADER & PRESETS */}
       <div className="flex items-center justify-between gap-2 overflow-x-auto scrollbar-none pb-0.5">
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[11px] font-mono font-bold text-[#475569] uppercase tracking-wider flex items-center gap-1 mr-0.5">
+          <span className="font-mono text-[10px] font-medium tracking-[0.15em] uppercase text-[#64748B] flex items-center gap-1.5 mr-1">
             <Sparkles size={13} className="text-[#3B49DF]" />
             Benchmarks
           </span>
@@ -66,7 +66,7 @@ export function TextEditorPanel({
                   ? "Photoemission paper written by human researchers"
                   : "Hybrid text with injected synthetic sentences"
               }
-              className="bg-white border border-[#D5E1F2] hover:border-[#3B49DF] text-[#0B1E3B] hover:text-[#3B49DF] px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-2xs whitespace-nowrap active:scale-[0.98]"
+              className="bg-white border border-[#D5E1F2] hover:border-[#3B49DF] text-[#0B1E3B] hover:text-[#3B49DF] px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer shadow-2xs whitespace-nowrap active:scale-[0.98]"
             >
               {type === "ai" ? "GPT-4" : type === "human" ? "Human Paper" : "50/50 Hybrid"}
             </button>
@@ -76,7 +76,7 @@ export function TextEditorPanel({
         {historyCount > 0 && (
           <button
             onClick={onOpenHistory}
-            className="flex items-center gap-1.5 text-xs text-[#475569] hover:text-[#0B1E3B] bg-white border border-[#D5E1F2] hover:border-[#3B49DF] px-2.5 py-1 rounded-lg font-semibold shadow-2xs transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
+            className="flex items-center gap-1.5 text-xs text-[#475569] hover:text-[#0B1E3B] bg-white border border-[#D5E1F2] hover:border-[#3B49DF] px-2.5 py-1 rounded-lg font-medium shadow-2xs transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
           >
             <Clock size={13} className="text-[#3B49DF]" />
             History ({historyCount})
@@ -87,7 +87,7 @@ export function TextEditorPanel({
       {/* TEXTAREA */}
       <div className="bg-white border border-[#C8D6EB] rounded-xl overflow-hidden shadow-xs focus-within:border-[#3B49DF] focus-within:ring-4 focus-within:ring-[#3B49DF]/10 transition-all duration-200">
         <textarea
-          className="w-full h-[180px] p-3.5 resize-none focus:outline-none text-[14px] leading-relaxed text-[#0B1E3B] placeholder-[#64748B] font-sans"
+          className="w-full h-[180px] p-3.5 resize-none focus:outline-none text-[14px] font-normal leading-relaxed text-[#0B1E3B] placeholder-[#64748B] font-sans"
           placeholder="Paste or write the text you want to analyze..."
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -103,40 +103,28 @@ export function TextEditorPanel({
               <>
                 <span className="font-semibold text-[#0B1E3B]">{wordsCount}</span> words
                 {wordsCount < 80 && (
-                  <span className="text-amber-700 font-medium ml-1.5">
+                  <span className="text-amber-700 font-normal ml-1.5">
                     (80+ recommended for full forensic depth)
                   </span>
                 )}
               </>
             ) : (
-              "Ready for English text"
+              <span className="font-normal text-[#64748B]">Ready for English text</span>
             )}
           </span>
-          <span className="text-[#475569] font-mono text-[11px] font-semibold">
+          <span className="font-mono text-[11px] text-[#64748B]">
             {charsCount} chars
           </span>
         </div>
       </div>
 
-      {/* METRICS STRIP */}
-      <div className="bg-[#F8FAFC] border border-[#E2E8F5] rounded-xl py-2 px-0 flex items-center divide-x divide-[#E2E8F5] shadow-2xs">
+      {/* COUNTER METRICS BAR */}
+      <div className="flex items-center justify-between bg-white border border-[#D5E1F2] rounded-xl p-2.5 shadow-2xs">
         {[
-          {
-            label: "Tokens",
-            value: text.trim() ? (
-              <>
-                {tokensCount}{" "}
-                <span className="text-[10px] text-[#475569] font-normal">
-                  ({numChunks}f)
-                </span>
-              </>
-            ) : (
-              "—"
-            ),
-          },
+          { label: "Tokens", value: tokensCount || "—" },
           {
             label: "Words",
-            value: wordsCount ? (
+            value: wordsCount > 0 ? (
               <span>
                 {wordsCount}
                 {wordsCount < 80 && (
@@ -156,7 +144,7 @@ export function TextEditorPanel({
           },
         ].map(({ label, value }) => (
           <div key={label} className="flex-1 text-center py-0.5 px-1">
-            <div className="text-[10px] font-bold text-[#475569] uppercase tracking-wider">
+            <div className="font-mono text-[9.5px] sm:text-[10px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
               {label}
             </div>
             <div className="font-mono text-xs md:text-sm font-bold text-[#0B1E3B] mt-0.5">
@@ -169,11 +157,11 @@ export function TextEditorPanel({
       {/* ACTIVE MODELS (MULTI-SELECT CHECKLIST) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <div className="text-[11px] font-bold text-[#52637D] uppercase tracking-wider">
+          <div className="font-mono text-[10px] sm:text-[11px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
             Active Models ({selectedModels.length} selected)
           </div>
           {selectedModels.length > 1 && (
-            <span className="text-[10px] font-semibold text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md">
+            <span className="font-mono text-[10px] font-semibold text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md">
               Comparison Mode Active
             </span>
           )}

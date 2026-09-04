@@ -106,10 +106,10 @@ export function FileUploadTab({
       {loadedFiles.length === 0 && (
         <div className="bg-white border border-[#D5E1F2] rounded-2xl p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-[#E2E8F5] pb-3">
-            <span className="text-xs font-bold text-[#0B1E3B] uppercase tracking-wider">
+            <span className="font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase text-[#64748B]">
               Batch Ingestion &amp; Processing Parameters
             </span>
-            <span className="text-[11px] font-mono text-[#475569]">
+            <span className="text-[11px] font-mono text-[#64748B]">
               Capacity: up to 50 documents
             </span>
           </div>
@@ -247,11 +247,11 @@ export function FileUploadTab({
             {/* Active Model Selection */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#0B1E3B]">
-                  Analysis Models ({selectedModels.length} selected)
+                <span className="font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase text-[#64748B]">
+                  Active Analysis Models ({selectedModels.length} selected)
                 </span>
                 {selectedModels.length > 1 && (
-                  <span className="text-[10px] font-semibold text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md">
+                  <span className="font-mono text-[10px] font-semibold text-[#3B49DF] bg-[#EEF2FF] px-2 py-0.5 rounded-md">
                     Multi-Model Comparison
                   </span>
                 )}
