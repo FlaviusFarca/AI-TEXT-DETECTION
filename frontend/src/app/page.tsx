@@ -609,7 +609,7 @@ export default function Home() {
                                     </span>
                                     <span
                                       className={`font-semibold px-2 py-0.5 rounded text-[11px] border ${
-                                        isAi ? "bg-rose-50 text-rose-700 border-rose-200/80" : "bg-[#F0F4FA] text-[#0B2C6B] border-[#0B2C6B]/20"
+                                        isAi ? "bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3]" : "bg-[#F0F4FA] text-[#0B2C6B] border-[#0B2C6B]/20"
                                       }`}
                                     >
                                       {isAi ? "AI" : "Human"} ({aiPct.toFixed(0)}%)
@@ -700,18 +700,26 @@ export default function Home() {
                         </span>
                       </div>
 
-                      <p className="text-xs text-[#475569] leading-relaxed">
+                      <p className="text-[12.5px] text-[#475569] leading-[1.65]">
                         Evaluations execute ephemerally in volatile memory. Text buffers are purged immediately following token attention attribution and cryptographic SHA-256 report hashing.
                       </p>
 
-                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/60 font-mono text-[10.5px]">
-                        <div>
-                          <div className="text-[9.5px] uppercase tracking-wider text-slate-400">Architecture</div>
-                          <div className="font-bold text-[#0A192F] mt-0.5">RoBERTa + Stylometrics</div>
+                      <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-200/60 divide-x divide-slate-200/50">
+                        <div className="pr-2">
+                          <div className="font-mono text-[9.5px] sm:text-[10px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
+                            ARCHITECTURE
+                          </div>
+                          <div className="font-mono text-xs sm:text-[13px] font-bold text-[#0A192F] mt-0.5 truncate">
+                            RoBERTa + Stylometrics
+                          </div>
                         </div>
-                        <div>
-                          <div className="text-[9.5px] uppercase tracking-wider text-slate-400">Benchmark Target</div>
-                          <div className="font-bold text-[#0A192F] mt-0.5">RAID / HC3 Corpora</div>
+                        <div className="pl-3">
+                          <div className="font-mono text-[9.5px] sm:text-[10px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
+                            BENCHMARK TARGET
+                          </div>
+                          <div className="font-mono text-xs sm:text-[13px] font-bold text-[#0A192F] mt-0.5 truncate">
+                            RAID / HC3 Corpora
+                          </div>
                         </div>
                       </div>
                     </div>

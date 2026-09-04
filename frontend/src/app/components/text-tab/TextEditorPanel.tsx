@@ -113,6 +113,10 @@ export function TextEditorPanel({
           placeholder="Paste or write the text you want to analyze..."
           value={text}
           onChange={(e) => setText(e.target.value)}
+          spellCheck={false}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
           onKeyDown={(e) => {
             if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && text.trim() && !loading) {
               onDetect();
@@ -201,8 +205,8 @@ export function TextEditorPanel({
               key={key}
               className={`group flex items-center gap-2.5 p-2.5 rounded-xl border transition-all duration-150 cursor-pointer select-none active:scale-[0.99] ${
                 isChecked
-                  ? "bg-[#F0F4FA] border-[#0B2C6B] shadow-xs ring-1 ring-[#0B2C6B]/20 hover:-translate-y-0.5"
-                  : "bg-white border-slate-200/80 hover:border-[#0B2C6B]/40 hover:bg-slate-50/60 hover:shadow-2xs hover:-translate-y-0.5"
+                  ? "bg-[#F0F4FA] border-[#0B2C6B]/30 shadow-2xs hover:-translate-y-0.5"
+                  : "bg-white border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/60 hover:shadow-2xs hover:-translate-y-0.5"
               }`}
             >
               <input

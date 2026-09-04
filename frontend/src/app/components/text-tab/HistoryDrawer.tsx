@@ -79,7 +79,7 @@ export function HistoryDrawer({
                       </div>
                       <span
                         className={`font-semibold px-2 py-0.5 rounded-md text-[10px] ${
-                          isAi ? "bg-rose-50 text-rose-800 border border-rose-200" : "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                          isAi ? "bg-[#FFF1F2] text-[#9F1239] border border-[#FECDD3]" : "bg-[#F0F4FA] text-[#0B2C6B] border border-[#0B2C6B]/20"
                         }`}
                       >
                         {isAi ? "AI-Generated" : "Human"} ({aiPct.toFixed(0)}%)

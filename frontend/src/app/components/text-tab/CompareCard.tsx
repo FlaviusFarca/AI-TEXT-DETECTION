@@ -45,7 +45,7 @@ export function CompareCard({
     result.label === "Mixed Origin"
       ? "border-l-[3px] border-l-amber-500"
       : isAi
-      ? "border-l-[3px] border-l-rose-500"
+      ? "border-l-[3px] border-l-[#BE123C]"
       : "border-l-[3px] border-l-[#0B2C6B]";
 
   const verdictLabel =
@@ -80,7 +80,7 @@ export function CompareCard({
             result.label === "Mixed Origin"
               ? "bg-amber-50 text-amber-800 border-amber-200/80"
               : isAi
-              ? "bg-rose-50 text-rose-700 border-rose-200/80"
+              ? "bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3]"
               : "bg-[#F0F4FA] text-[#0B2C6B] border-[#0B2C6B]/20"
           }`}
         >
@@ -118,7 +118,7 @@ export function CompareCard({
               result.label === "Mixed Origin"
                 ? "bg-amber-500"
                 : isAi
-                ? "bg-rose-500"
+                ? "bg-[#BE123C]"
                 : "bg-[#0B2C6B]"
             }`}
             style={{ width: `${Math.max(0, Math.min(100, probAi))}%` }}
