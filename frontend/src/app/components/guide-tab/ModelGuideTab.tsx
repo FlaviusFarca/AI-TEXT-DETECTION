@@ -75,7 +75,7 @@ export function ModelGuideTab() {
             />
           </div>
           <div className="md:col-span-6 space-y-2.5 text-xs text-[#475569]">
-            <h4 className="font-display text-sm font-bold text-[#0A192F]">
+            <h4 className="font-display text-sm font-bold text-[#0F172A]">
               Continuous Latent Density vs. Discrete Word Burstiness
             </h4>
             <p className="leading-relaxed">
@@ -160,10 +160,10 @@ export function ModelGuideTab() {
                 </td>
                 <td className="p-3.5 font-mono text-[11px]">Random Forest (100 Trees)</td>
                 <td className="p-3.5 text-[#475569]">9 Empirical Stylometric Indices</td>
-                <td className="p-3.5 font-mono font-semibold text-[#0A192F]">86.57%</td>
-                <td className="p-3.5 font-mono text-[#0A192F]">84.10%</td>
-                <td className="p-3.5 font-mono text-[11px] text-[#0B2C6B] font-bold">&lt; 15ms (CPU)</td>
-                <td className="p-3.5 text-[#0B2C6B] font-semibold">100% White-Box Metric Attribution</td>
+                <td className="p-3.5 font-mono font-semibold text-[#0F172A]">86.57%</td>
+                <td className="p-3.5 font-mono text-[#0F172A]">84.10%</td>
+                <td className="p-3.5 font-mono text-[11px] text-[#2563EB] font-bold">&lt; 15ms (CPU)</td>
+                <td className="p-3.5 text-[#2563EB] font-semibold">100% White-Box Metric Attribution</td>
               </tr>
             </tbody>
           </table>
@@ -171,7 +171,7 @@ export function ModelGuideTab() {
       </div>
 
       {/* SCENARIO-BASED SELECTION GUIDE */}
-      <div className="bg-white border border-[#CBD5E1] rounded-2xl p-6 shadow-xs space-y-4">
+      <div className="bg-white border border-[#CBD5E1] rounded-2xl p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_4px_16px_rgba(0,0,0,0.04)] space-y-4">
         <div className="flex items-center justify-between">
           <h4 className="font-display text-base font-bold text-[#0F172A] tracking-tight">
             Scenario Recommendation Engine
@@ -186,8 +186,8 @@ export function ModelGuideTab() {
               onClick={() => setSelectedScenario(s.id)}
               className={`p-2.5 rounded-xl border text-xs font-semibold transition-all duration-150 text-left cursor-pointer active:scale-[0.98] ${
                 selectedScenario === s.id
-                  ? "bg-[#F0F4FA] border-[#0B2C6B] text-[#0B2C6B] shadow-2xs"
-                  : "bg-[#F8FAFC] border-slate-200/80 text-slate-600 hover:bg-white hover:text-[#0A192F]"
+                  ? "bg-[#EFF6FF] border-[#2563EB] text-[#2563EB] shadow-2xs"
+                  : "bg-[#F8FAFC] border-slate-200/80 text-slate-600 hover:bg-white hover:text-[#0F172A]"
               }`}
             >
               {s.label}
@@ -200,15 +200,15 @@ export function ModelGuideTab() {
           return (
             <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-bold text-[#0A192F]">
+                <div className="text-xs font-bold text-[#0F172A]">
                   Recommended Strategy:{" "}
-                  <span className="text-[#0B2C6B] font-mono">{active.recommendation}</span>
+                  <span className="text-[#2563EB] font-mono">{active.recommendation}</span>
                 </div>
                 <p className="text-xs text-[#475569] mt-1 leading-relaxed max-w-2xl">
                   {active.rationale}
                 </p>
               </div>
-              <div className="shrink-0 flex items-center gap-1.5 text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-3 py-1.5 rounded-lg text-xs font-semibold">
+              <div className="shrink-0 flex items-center gap-1.5 text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-3 py-1.5 rounded-lg text-xs font-semibold">
                 <CheckCircle2 size={14} />
                 <span>Empirically Validated</span>
               </div>

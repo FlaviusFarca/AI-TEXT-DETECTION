@@ -71,7 +71,7 @@ export function TextEditorPanel({
       {/* HEADER & PRESETS (COMPACT UTILITY BAR) */}
       <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pb-1 max-w-full">
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <span className="font-mono text-[9px] sm:text-[9.5px] font-semibold text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-1.5 sm:px-2 py-0.5 rounded-md mr-0.5 sm:mr-1 select-none">
+          <span className="font-mono text-[9px] sm:text-[9.5px] font-semibold text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-1.5 sm:px-2 py-0.5 rounded-md mr-0.5 sm:mr-1 select-none">
             CORPUS
           </span>
           <span className="hidden sm:inline font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-[#64748B] mr-1.5">
@@ -88,7 +88,7 @@ export function TextEditorPanel({
                   ? "Photoemission paper written by human researchers"
                   : "Hybrid text with injected synthetic sentences"
               }
-              className="bg-white border border-slate-200/80 hover:border-[#0B2C6B] hover:-translate-y-0.5 hover:shadow-2xs text-slate-700 hover:text-[#0B2C6B] px-2 sm:px-2.5 py-1 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-[0.98] shadow-2xs focus-visible:ring-2 focus-visible:ring-[#0B2C6B]"
+              className="bg-white border border-slate-200/80 hover:border-[#2563EB] hover:-translate-y-0.5 hover:shadow-2xs text-slate-700 hover:text-[#2563EB] px-2 sm:px-2.5 py-1 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-[0.98] shadow-2xs focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
               {type === "ai" ? "GPT-4" : type === "human" ? "Human Paper" : "Hybrid"}
             </button>
@@ -98,9 +98,9 @@ export function TextEditorPanel({
         {historyCount > 0 && (
           <button
             onClick={onOpenHistory}
-            className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-[#0A192F] bg-white border border-slate-200/80 hover:border-[#0B2C6B] hover:-translate-y-0.5 hover:shadow-2xs px-2.5 py-1 rounded-lg font-medium transition-all duration-150 cursor-pointer shrink-0 active:scale-[0.98] shadow-2xs focus-visible:ring-2 focus-visible:ring-[#0B2C6B]"
+            className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-[#0F172A] bg-white border border-slate-200/80 hover:border-[#2563EB] hover:-translate-y-0.5 hover:shadow-2xs px-2.5 py-1 rounded-lg font-medium transition-all duration-150 cursor-pointer shrink-0 active:scale-[0.98] shadow-2xs focus-visible:ring-2 focus-visible:ring-[#2563EB]"
           >
-            <Clock size={12} className="text-[#0B2C6B]" />
+            <Clock size={12} className="text-[#2563EB]" />
             <span>History</span>
             <span className="font-mono text-[10.5px] text-[#64748B]">({historyCount})</span>
           </button>
@@ -108,9 +108,9 @@ export function TextEditorPanel({
       </div>
 
       {/* TEXTAREA (DOMINANT HERO WORKBENCH - EXPANDED DE-BOXED CANVAS) */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden focus-within:border-[#0B2C6B] focus-within:ring-2 focus-within:ring-[#0B2C6B]/15 transition-all duration-150 shadow-[0_4px_24px_-4px_rgba(15,23,42,0.06)]">
+      <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden focus-within:border-[#2563EB] focus-within:ring-4 focus-within:ring-[#2563EB]/10 transition-all duration-150 shadow-[0_4px_24px_-4px_rgba(15,23,42,0.06)]">
         <textarea
-          className="w-full min-h-[280px] sm:min-h-[310px] p-6 sm:p-7 resize-none focus:outline-none text-[15px] font-normal leading-relaxed text-[#0A192F] placeholder-[#94A3B8] font-sans"
+          className="w-full min-h-[280px] sm:min-h-[310px] p-6 sm:p-7 resize-none focus:outline-none text-[15px] font-normal leading-relaxed text-[#0F172A] placeholder-[#94A3B8] font-sans"
           placeholder="Paste or write the text you want to analyze..."
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -128,7 +128,7 @@ export function TextEditorPanel({
           <span>
             {wordsCount > 0 ? (
               <>
-                <span className="font-semibold text-[#0A192F]">{wordsCount}</span> words
+                <span className="font-semibold text-[#0F172A]">{wordsCount}</span> words
                 {wordsCount < 80 && (
                   <span className="text-amber-700 font-normal ml-1.5">
                     (80+ recommended for full forensic depth)
@@ -146,7 +146,7 @@ export function TextEditorPanel({
       </div>
 
       {/* COUNTER METRICS BAR (DE-BOXED SOFT STRIP) */}
-      <div className="flex items-center justify-between bg-[#FAFBFC] border border-slate-200/70 rounded-xl p-2.5 sm:p-3 shadow-2xs divide-x divide-slate-200/60">
+      <div className="flex items-center justify-between bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] divide-x divide-slate-200/60">
         {[
           { label: "Tokens", value: tokensCount ? tokensCount.toLocaleString() : "0" },
           {
@@ -174,7 +174,7 @@ export function TextEditorPanel({
             <div className="font-mono text-[9.5px] sm:text-[10px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
               {label}
             </div>
-            <div className="font-mono text-xs md:text-sm font-bold text-[#0A192F] mt-0.5 tabular-nums">
+            <div className="font-mono text-xs md:text-sm font-bold text-[#0F172A] mt-0.5 tabular-nums">
               {value}
             </div>
           </div>
@@ -188,8 +188,8 @@ export function TextEditorPanel({
             Active Models ({selectedModels.length} selected)
           </div>
           {selectedModels.length > 1 && (
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-[#0B2C6B] bg-[#F0F4FA] px-2.5 py-0.5 rounded-full border border-[#0B2C6B]/20 shadow-2xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0B2C6B] animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-[#2563EB] bg-[#EFF6FF] px-2.5 py-0.5 rounded-full border border-[#2563EB]/20 shadow-2xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] animate-pulse" />
               Comparison Mode Active
             </span>
           )}
@@ -206,7 +206,7 @@ export function TextEditorPanel({
               key={key}
               className={`group flex items-center gap-2.5 p-2.5 rounded-xl border transition-all duration-150 cursor-pointer select-none active:scale-[0.99] ${
                 isChecked
-                  ? "bg-[#F0F4FA] border-[#0B2C6B]/30 shadow-2xs hover:-translate-y-0.5"
+                  ? "bg-[#EFF6FF] border-[#2563EB]/30 shadow-2xs hover:-translate-y-0.5"
                   : "bg-white border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/60 hover:shadow-2xs hover:-translate-y-0.5"
               }`}
             >
@@ -224,13 +224,13 @@ export function TextEditorPanel({
                     }
                   }
                 }}
-                className="rounded accent-[#0B2C6B] cursor-pointer"
+                className="rounded accent-[#2563EB] cursor-pointer"
               />
               <div className="w-8 h-8 rounded-lg border border-slate-200/80 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
                 <img src={logo} alt={name} className="w-full h-full object-contain opacity-85 group-hover:opacity-100 transition-opacity" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-xs font-bold text-[#0A192F] leading-tight truncate">{name}</div>
+                <div className="text-xs font-bold text-[#0F172A] leading-tight truncate">{name}</div>
                 <div className="text-[10px] text-[#64748B] mt-0.5 leading-snug">{sub}</div>
               </div>
             </label>
@@ -243,13 +243,13 @@ export function TextEditorPanel({
     <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
       <button
         onClick={() => setShowAdvanced(!showAdvanced)}
-        className="w-full p-3 flex items-center justify-between text-xs font-semibold text-[#0A192F] hover:bg-slate-50 transition-colors cursor-pointer"
+        className="w-full p-3 flex items-center justify-between text-xs font-semibold text-[#0F172A] hover:bg-slate-50 transition-colors cursor-pointer"
       >
         <span className="flex items-center gap-2">
           {showAdvanced ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
           Advanced Detection Settings
         </span>
-        <span className="text-[11px] font-mono font-bold text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md">
+        <span className="text-[11px] font-mono font-bold text-[#2563EB] bg-[#EFF6FF] border border-[#2563EB]/20 px-2 py-0.5 rounded-md">
           Threshold: {threshold}%
         </span>
       </button>
@@ -257,7 +257,7 @@ export function TextEditorPanel({
         <div className="p-4 border-t border-slate-100 bg-[#F8FAFC] space-y-3">
           <div className="flex justify-between items-center text-xs">
             <span className="font-medium text-slate-700">Decision Threshold (%)</span>
-            <span className="font-mono font-bold text-[#0B2C6B]">{threshold}%</span>
+            <span className="font-mono font-bold text-[#2563EB]">{threshold}%</span>
           </div>
           <input
             type="range"
@@ -265,7 +265,7 @@ export function TextEditorPanel({
             max="99"
             value={threshold}
             onChange={(e) => setThreshold(Number(e.target.value))}
-            className="w-full accent-[#0B2C6B] cursor-pointer"
+            className="w-full accent-[#2563EB] cursor-pointer"
           />
           <p className="text-[11px] text-[#64748B] leading-relaxed">
             Any text fragment with AI probability &ge; this threshold is flagged as artificially generated.
@@ -279,12 +279,12 @@ export function TextEditorPanel({
       <button
         onClick={onDetect}
         disabled={loading || !text.trim()}
-        className={`sm:col-span-2 font-display font-bold text-sm tracking-tight py-3 px-4 sm:px-6 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 ${
+        className={`sm:col-span-2 font-display font-bold text-sm tracking-tight py-3 px-4 sm:px-6 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
           loading
-            ? "bg-[#0B2C6B] text-white cursor-wait shadow-sm"
+            ? "bg-[#2563EB] text-white cursor-wait shadow-sm"
             : !text.trim()
-            ? "bg-slate-100 text-slate-400 border border-slate-200/90 cursor-not-allowed font-medium shadow-none"
-            : "bg-[#0B2C6B] hover:bg-[#071E4A] text-white shadow-[0_4px_18px_rgba(11,44,107,0.35)] hover:shadow-[0_6px_24px_rgba(11,44,107,0.45)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] cursor-pointer"
+            ? "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed font-medium shadow-none"
+            : "bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-[0_4px_14px_rgba(37,99,235,0.35)] hover:shadow-[0_6px_20px_rgba(37,99,235,0.45)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] cursor-pointer"
         }`}
       >
         {loading ? (
@@ -299,10 +299,10 @@ export function TextEditorPanel({
       <button
         onClick={onClear}
         disabled={!text.trim() || loading}
-        className={`sm:col-span-1 font-medium text-sm py-3 px-4 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 ${
+        className={`sm:col-span-1 font-medium text-sm py-3 px-4 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
           !text.trim() || loading
             ? "bg-transparent text-slate-300 border border-slate-200/50 cursor-not-allowed shadow-none"
-            : "bg-white hover:bg-slate-50 hover:-translate-y-0.5 text-slate-600 hover:text-[#0A192F] border border-slate-200/80 hover:border-slate-300 shadow-2xs active:scale-[0.98] cursor-pointer"
+            : "bg-white hover:bg-slate-50 hover:-translate-y-0.5 text-slate-600 hover:text-[#0F172A] border border-slate-200/80 hover:border-slate-300 shadow-2xs active:scale-[0.98] cursor-pointer"
         }`}
       >
         Clear text

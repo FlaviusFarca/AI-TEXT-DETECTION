@@ -344,7 +344,7 @@ export default function Home() {
 
   // ── RENDER ───────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#F8FAFC] via-[#FFFFFF] to-[#FFFFFF] bg-forensic-grid text-[#0A192F] font-sans pb-28 sm:pb-36 selection:bg-[#0B2C6B] selection:text-white">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans pb-28 sm:pb-36 selection:bg-[#2563EB] selection:text-white">
       {/* ── SAAS TOP APPLICATION HEADER ── */}
       <SaaSTopNavbar
         wordsUsed={wordsUsed}
@@ -399,18 +399,18 @@ export default function Home() {
               <div className="lg:col-span-5 flex flex-col gap-4">
                 {loading ? (
                   /* AUTHENTIC FORENSIC PIPELINE EXECUTION TRACKER */
-                  <div className="bg-white border border-slate-200/80 border-l-[3px] border-l-[#0B2C6B] rounded-2xl p-5 sm:p-6 flex flex-col justify-between min-h-[380px] shadow-sm">
+                  <div className="bg-white border border-slate-200/80 border-l-[3px] border-l-[#2563EB] rounded-2xl p-5 sm:p-6 flex flex-col justify-between min-h-[380px] shadow-[0_1px_2px_rgba(0,0,0,0.03),0_4px_16px_rgba(0,0,0,0.04)]">
                     <div>
                       {/* Tracker Header */}
                       <div className="flex justify-between items-center pb-3 border-b border-slate-100">
                         <div className="flex items-center gap-2">
-                          <span className="text-[#0B2C6B] font-mono text-xs font-bold leading-none select-none">+</span>
-                          <span className="font-mono text-[10px] font-bold text-[#0B2C6B] uppercase tracking-widest">
+                          <span className="text-[#2563EB] font-mono text-xs font-bold leading-none select-none">+</span>
+                          <span className="font-mono text-[10px] font-bold text-[#2563EB] uppercase tracking-widest">
                             FORENSIC PIPELINE ACTIVE
                           </span>
                         </div>
-                        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/25 px-2 py-0.5 rounded-md font-semibold">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#0B2C6B] animate-ping" />
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md font-semibold">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] animate-ping" />
                           Processing
                         </span>
                       </div>
@@ -418,12 +418,12 @@ export default function Home() {
                       {/* 4 Pipeline Stages */}
                       <div className="mt-4 space-y-2.5">
                         <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-100">
-                          <div className="w-5 h-5 rounded-full bg-[#0B2C6B] text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                          <div className="w-5 h-5 rounded-full bg-[#2563EB] text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                             1
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-[#0A192F]">Text Partitioning</span>
+                              <span className="text-xs font-bold text-[#0F172A]">Text Partitioning</span>
                               <span className="font-mono text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-1.5 py-0.2 rounded">Done</span>
                             </div>
                             <p className="text-[11px] text-[#64748B] mt-0.5">
@@ -432,15 +432,15 @@ export default function Home() {
                           </div>
                         </div>
 
-                        <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#F0F4FA] border border-[#0B2C6B]/30">
-                          <div className="w-5 h-5 rounded-full bg-[#0B2C6B] text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                        <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#EFF6FF] border border-[#2563EB]/30">
+                          <div className="w-5 h-5 rounded-full bg-[#2563EB] text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                             2
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-[#0B2C6B]">Attention Extraction</span>
-                              <span className="font-mono text-[10px] text-[#0B2C6B] font-semibold bg-white border border-[#0B2C6B]/30 px-1.5 py-0.2 rounded flex items-center gap-1">
-                                <span className="w-1 h-1 rounded-full bg-[#0B2C6B] animate-ping" /> Active
+                              <span className="text-xs font-bold text-[#2563EB]">Attention Extraction</span>
+                              <span className="font-mono text-[10px] text-[#2563EB] font-semibold bg-white border border-[#BFDBFE] px-1.5 py-0.2 rounded flex items-center gap-1">
+                                <span className="w-1 h-1 rounded-full bg-[#2563EB] animate-ping" /> Active
                               </span>
                             </div>
                             <p className="text-[11px] text-[#475569] mt-0.5">
@@ -484,17 +484,17 @@ export default function Home() {
                     {/* Progress Bar & Footer */}
                     <div className="pt-3 border-t border-slate-100 space-y-2">
                       <div className="relative h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                        <div className="absolute left-0 top-0 h-full bg-[#0B2C6B] rounded-full w-2/3 animate-pulse" />
+                        <div className="absolute left-0 top-0 h-full bg-[#2563EB] rounded-full w-2/3 animate-pulse" />
                       </div>
                       <div className="flex justify-between items-center text-[10.5px] font-mono text-[#64748B]">
                         <span>Threshold: {threshold}%</span>
-                        <span className="text-[#0B2C6B] font-semibold">Correlating tensors...</span>
+                        <span className="text-[#2563EB] font-semibold">Correlating tensors...</span>
                       </div>
                     </div>
                   </div>
                 ) : errorMsg ? (
-                  <div className="bg-white border border-rose-200 border-l-[3px] border-l-rose-500 rounded-2xl p-6 shadow-sm">
-                    <div className="flex items-center gap-3 text-rose-600 font-bold text-sm">
+                  <div className="bg-white border border-red-200 border-l-[3px] border-l-red-500 rounded-2xl p-6 shadow-sm">
+                    <div className="flex items-center gap-3 text-red-600 font-bold text-sm">
                       <AlertCircle size={18} />
                       Connection error
                     </div>
@@ -518,11 +518,11 @@ export default function Home() {
                       <div className="space-y-3.5">
                         <div className="flex items-center justify-between pb-1 border-b border-slate-100">
                           <div className="flex items-center gap-2">
-                            <span className="text-[#0B2C6B] font-mono text-xs font-bold leading-none select-none">+</span>
-                            <span className="font-mono text-[10.5px] font-bold text-[#0B2C6B] uppercase tracking-widest">
+                            <span className="text-[#2563EB] font-mono text-xs font-bold leading-none select-none">+</span>
+                            <span className="font-mono text-[10.5px] font-bold text-[#2563EB] uppercase tracking-widest">
                               Model Comparison
                             </span>
-                            <span className="font-mono text-[9.5px] text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md font-semibold">
+                            <span className="font-mono text-[9.5px] text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md font-semibold">
                               {resultData.results.length} Engines Evaluated
                             </span>
                           </div>
@@ -590,11 +590,11 @@ export default function Home() {
               ) : (
                   <>
                     {/* FUNCTIONAL WORKSPACE IDLE STATE: INTERACTIVE BENCHMARKS & READINESS */}
-                    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col justify-between shadow-sm gap-4">
+                    <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col justify-between shadow-[0_1px_2px_rgba(0,0,0,0.03),0_4px_16px_rgba(0,0,0,0.04)] gap-4">
                       <div>
                         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                           <div className="flex items-center gap-2">
-                            <Clock size={15} className="text-[#0B2C6B]" />
+                            <Clock size={15} className="text-[#2563EB]" />
                             <span className="font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase text-[#64748B]">
                               {history.length > 0 ? "Recent Verifications" : "Awaiting Input Stream"}
                             </span>
@@ -602,12 +602,12 @@ export default function Home() {
                           {history.length > 0 ? (
                             <button
                               onClick={() => setShowHistory(true)}
-                              className="font-mono text-[11px] text-[#0B2C6B] hover:underline font-medium cursor-pointer"
+                              className="font-mono text-[11px] text-[#2563EB] hover:underline font-medium cursor-pointer"
                             >
                               View all ({history.length})
                             </button>
                           ) : (
-                            <span className="font-mono text-[10px] text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md font-medium">
+                            <span className="font-mono text-[10px] text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md font-medium">
                               Ready
                             </span>
                           )}
@@ -626,7 +626,7 @@ export default function Home() {
                                     setText(item.response.results?.[0]?.all_segments?.map(s => s.text).join(" ") || item.textSnippet);
                                     setResultData(item.response);
                                   }}
-                                  className="p-3 rounded-xl bg-slate-50/70 border border-slate-200/70 hover:border-[#0B2C6B]/40 hover:bg-white hover:-translate-y-0.5 hover:shadow-xs transition-all cursor-pointer space-y-1.5 group active:scale-[0.99]"
+                                  className="p-3 rounded-xl bg-slate-50/70 border border-slate-200/70 hover:border-[#2563EB]/40 hover:bg-white hover:-translate-y-0.5 hover:shadow-xs transition-all cursor-pointer space-y-1.5 group active:scale-[0.99]"
                                 >
                                   <div className="flex items-center justify-between text-xs">
                                     <span className="font-mono text-xs text-slate-500">
@@ -634,13 +634,13 @@ export default function Home() {
                                     </span>
                                     <span
                                       className={`font-semibold px-2 py-0.5 rounded text-[11px] border ${
-                                        isAi ? "bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3]" : "bg-[#F0F4FA] text-[#0B2C6B] border-[#0B2C6B]/20"
+                                        isAi ? "bg-red-50 text-red-700 border-red-200" : "bg-emerald-50 text-emerald-700 border-emerald-200"
                                       }`}
                                     >
                                       {isAi ? "AI" : "Human"} ({aiPct.toFixed(0)}%)
                                     </span>
                                   </div>
-                                  <p className="text-[13px] font-medium text-[#0A192F] line-clamp-1 group-hover:text-[#0B2C6B] transition-colors">
+                                  <p className="text-[13px] font-medium text-[#0F172A] line-clamp-1 group-hover:text-[#2563EB] transition-colors">
                                     {item.textSnippet}
                                   </p>
                                 </div>
@@ -651,11 +651,11 @@ export default function Home() {
                           <div className="mt-3.5 space-y-3">
                             <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/70 text-xs text-[#475569] space-y-2.5">
                               <div className="flex items-center justify-between">
-                                <div className="font-bold text-[#0A192F] flex items-center gap-1.5">
-                                  <span className="text-[#0B2C6B] font-bold">+</span>
+                                <div className="font-bold text-[#0F172A] flex items-center gap-1.5">
+                                  <span className="text-[#2563EB] font-bold">+</span>
                                   Dual-Layer Forensic Pipeline
                                 </div>
-                                <span className="font-mono text-[9.5px] text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md font-semibold">
+                                <span className="font-mono text-[9.5px] text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md font-semibold">
                                   Spectral V2.4
                                 </span>
                               </div>
@@ -684,11 +684,11 @@ export default function Home() {
                                   <button
                                     key={sample.type}
                                     onClick={() => setSample(sample.type)}
-                                    className="text-left p-2.5 rounded-xl border border-slate-200/80 hover:border-[#0B2C6B] bg-white hover:bg-slate-50/60 hover:-translate-y-0.5 hover:shadow-2xs active:scale-[0.99] transition-all cursor-pointer group shadow-2xs"
+                                    className="text-left p-2.5 rounded-xl border border-slate-200/80 hover:border-[#2563EB] bg-white hover:bg-slate-50/60 hover:-translate-y-0.5 hover:shadow-2xs active:scale-[0.99] transition-all cursor-pointer group shadow-2xs"
                                   >
-                                    <div className="flex items-center justify-between text-xs font-bold text-[#0A192F] group-hover:text-[#0B2C6B] transition-colors">
+                                    <div className="flex items-center justify-between text-xs font-bold text-[#0F172A] group-hover:text-[#2563EB] transition-colors">
                                       <span>{sample.title}</span>
-                                      <span className="font-mono text-[9.5px] font-medium text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-1.5 py-0.2 rounded">
+                                      <span className="font-mono text-[9.5px] font-medium text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-1.5 py-0.2 rounded">
                                         Load
                                       </span>
                                     </div>
@@ -705,22 +705,22 @@ export default function Home() {
 
                       <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-[#64748B] font-normal">
                         <span>Ready to evaluate</span>
-                        <span className="font-mono text-[10.5px] text-[#0B2C6B] font-medium bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md">Ctrl + Enter</span>
+                        <span className="font-mono text-[10.5px] text-[#2563EB] font-medium bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md">Ctrl + Enter</span>
                       </div>
                     </div>
 
-                    {/* FORENSIC METHODOLOGY & TELEMETRY CARD */}
-                    <div className="bg-[#FAFBFC] border border-slate-200/70 rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xs">
+                    {/* FORENSIC METHODOLOGY & TELEMETRY CARD (SUNKEN SURFACE) */}
+                    <div className="bg-[#F1F5F9] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-lg bg-[#0B2C6B]/10 flex items-center justify-center text-[#0B2C6B]">
+                          <div className="w-6 h-6 rounded-lg bg-[#2563EB]/10 flex items-center justify-center text-[#2563EB]">
                             <ShieldCheck size={14} />
                           </div>
                           <span className="font-mono text-[10.5px] font-semibold tracking-[0.14em] uppercase text-[#64748B]">
                             Forensic Methodology
                           </span>
                         </div>
-                        <span className="font-mono text-[10px] text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md font-medium">
+                        <span className="font-mono text-[10px] text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md font-medium">
                           Zero Retention
                         </span>
                       </div>
@@ -734,7 +734,7 @@ export default function Home() {
                           <div className="font-mono text-[9.5px] sm:text-[10px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
                             ARCHITECTURE
                           </div>
-                          <div className="font-mono text-[11px] sm:text-[13px] font-bold text-[#0A192F] mt-0.5 leading-tight">
+                          <div className="font-mono text-[11px] sm:text-[13px] font-bold text-[#0F172A] mt-0.5 leading-tight">
                             RoBERTa + Stylometrics
                           </div>
                         </div>
@@ -742,7 +742,7 @@ export default function Home() {
                           <div className="font-mono text-[9.5px] sm:text-[10px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
                             BENCHMARK TARGET
                           </div>
-                          <div className="font-mono text-[11px] sm:text-[13px] font-bold text-[#0A192F] mt-0.5 leading-tight">
+                          <div className="font-mono text-[11px] sm:text-[13px] font-bold text-[#0F172A] mt-0.5 leading-tight">
                             RAID / HC3 Corpora
                           </div>
                         </div>
@@ -763,9 +763,9 @@ export default function Home() {
                   </div>
                   <div className="relative flex justify-center">
                     <span className="bg-white px-4 font-mono text-[10px] font-semibold tracking-[0.2em] uppercase text-[#64748B] flex items-center gap-2">
-                      <span className="text-[#0B2C6B] font-bold">+</span>
+                      <span className="text-[#2563EB] font-bold">+</span>
                       FORENSIC EVIDENCE &amp; ATTRIBUTION HEADS
-                      <span className="text-[#0B2C6B] font-bold">+</span>
+                      <span className="text-[#2563EB] font-bold">+</span>
                     </span>
                   </div>
                 </div>

@@ -1,57 +1,110 @@
 @import "tailwindcss";
 
 :root {
+  /* ── Core Brand ── */
   --background: #FFFFFF;
-  --foreground: #0A192F;
+  --foreground: #0F172A;
   --card-border: #E2E8F0;
   --brand-primary: #0B2C6B;
   --brand-primary-hover: #071E4A;
+
+  /* ── Accent (CTA / Interactive) ── */
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-soft: #EFF6FF;
+  --accent-border: #BFDBFE;
+
+  /* ── Surface Hierarchy ── */
+  --surface-page: #F8FAFC;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #F1F5F9;
+
+  /* ── Text Scale ── */
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-tertiary: #94A3B8;
+  --text-muted: #64748B;
+
+  /* ── Borders ── */
+  --border-subtle: #E2E8F0;
+  --border-prominent: #CBD5E1;
+
+  /* ── Semantic Feedback ── */
+  --success: #059669;
+  --success-soft: #ECFDF5;
+  --success-border: #A7F3D0;
+  --danger: #DC2626;
+  --danger-soft: #FEF2F2;
+  --danger-border: #FECACA;
+  --warning: #D97706;
+  --warning-soft: #FFFBEB;
+  --warning-border: #FDE68A;
 }
 
 body {
-  background-color: var(--background);
+  background-color: var(--surface-page);
   color: var(--foreground);
   font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* ── Display Font (Serif Editorial) ── */
 .font-display {
-  font-family: var(--font-space-grotesk), sans-serif;
-  letter-spacing: -0.03em;
+  font-family: var(--font-dm-serif-display), Georgia, "Times New Roman", serif;
+  letter-spacing: -0.02em;
 }
 
+/* ── Monospace Telemetry ── */
 .font-mono {
   font-family: var(--font-jetbrains-mono), monospace;
 }
 
+/* ── Eyebrow Labels (Uppercase Mono Micro) ── */
 .eyebrow-label {
   font-family: var(--font-jetbrains-mono), monospace;
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #64748B;
+  color: var(--text-muted);
 }
 
-/* Crisp Clean Editorial Hero Surface */
+/* ── Elevated Card Surface (Layered Premium Shadow) ── */
+.card-elevated {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.card-elevated:hover {
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.04),
+    0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+/* ── Sunken Card Surface ── */
+.card-sunken {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+}
+
+/* ── Textarea Placeholder ── */
+textarea::placeholder {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+/* ── Hero Surface Gradient ── */
 .hero-gradient-bg {
-  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+  background: linear-gradient(180deg, #FFFFFF 0%, var(--surface-page) 100%);
 }
 
-/* Ultra Subtle Luxury Grid Whisper */
-.bg-forensic-grid {
-  background-image: radial-gradient(rgba(11, 44, 107, 0.035) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-/* Scanline / Calibration line */
-.forensic-scanline {
-  background: linear-gradient(90deg, transparent, rgba(11, 44, 107, 0.4) 50%, transparent);
-  height: 1px;
-}
-
-/* Hide scrollbar for clean horizontal mobile swipes */
+/* ── Hide scrollbar for clean horizontal mobile swipes ── */
 .scrollbar-none::-webkit-scrollbar,
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -62,18 +115,18 @@ body {
   scrollbar-width: none;
 }
 
-/* Linear / Stripe / Apple Spring Curve */
+/* ── Linear / Stripe / Apple Spring Curve ── */
 .ease-spring {
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Global Accessible Focus Outline */
+/* ── Global Accessible Focus Outline ── */
 :focus-visible {
-  outline: 2px solid var(--brand-primary);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* WCAG Prefers-Reduced-Motion Guard */
+/* ── WCAG Prefers-Reduced-Motion Guard ── */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

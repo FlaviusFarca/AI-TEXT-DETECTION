@@ -19,7 +19,7 @@ export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) 
     <div
       role="tablist"
       aria-label="Detection sections"
-      className="grid grid-cols-4 sm:flex sm:flex-row gap-1.5 sm:gap-2.5 border-b border-slate-200/80 mb-6 sm:mb-7 px-0.5 pb-2.5 items-stretch sm:items-center"
+      className="grid grid-cols-4 sm:flex sm:flex-row gap-0 border-b border-slate-200 mb-8 sm:mb-10"
     >
       {tabs.map(({ key, fullLabel, shortLabel, logo }) => (
         <button
@@ -30,17 +30,22 @@ export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) 
           aria-selected={activeTab === key}
           aria-controls={`panel-${key}`}
           onClick={() => onSelectTab(key)}
-          className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2.5 px-2 sm:px-4 lg:px-4.5 py-1.5 sm:py-2 rounded-xl font-semibold text-xs sm:text-[13.5px] transition-all whitespace-nowrap cursor-pointer active:scale-[0.98] ${
+          className={`group flex items-center justify-center gap-2 px-1 sm:px-4 lg:px-5 py-2.5 sm:py-3 text-xs sm:text-sm transition-colors duration-200 whitespace-nowrap cursor-pointer -mb-px border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
             activeTab === key
-              ? "bg-[#0B2C6B] text-white shadow-sm border border-[#0B2C6B]"
-              : "bg-white/80 hover:bg-white text-[#475569] hover:text-[#0A192F] border border-slate-200/80 hover:border-slate-300 shadow-2xs"
+              ? "border-[#2563EB] text-[#0F172A] font-semibold"
+              : "border-transparent text-[#64748B] hover:text-[#0F172A]"
           }`}
         >
-          <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg overflow-hidden shrink-0 flex items-center justify-center p-0.5 bg-white shadow-xs border border-slate-200/50">
-            <img src={logo} alt={shortLabel} className="w-full h-full object-contain" />
-          </div>
-          <span className="hidden sm:inline font-semibold tracking-[-0.01em]">{fullLabel}</span>
-          <span className="inline sm:hidden font-medium text-[11px]">{shortLabel}</span>
+          <img
+            src={logo}
+            alt=""
+            aria-hidden="true"
+            className={`w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0 hidden sm:block transition-opacity duration-200 ${
+              activeTab === key ? "opacity-100" : "opacity-60 group-hover:opacity-100"
+            }`}
+          />
+          <span className="hidden sm:inline tracking-[-0.01em]">{fullLabel}</span>
+          <span className="inline sm:hidden">{shortLabel}</span>
         </button>
       ))}
     </div>

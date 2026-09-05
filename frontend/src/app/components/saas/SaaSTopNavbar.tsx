@@ -52,11 +52,11 @@ export function SaaSTopNavbar({
           </div>
           <div>
             <div className="font-display font-black text-lg tracking-tight leading-none">
-              <span className="text-[#0A192F]">Text</span>
+              <span className="text-[#0F172A]">Text</span>
               <span className="text-[#0B2C6B]">Scan</span>
             </div>
             <div className="text-[10px] font-mono font-medium text-[#64748B] uppercase tracking-wider mt-1">
-              Forensic Intelligence
+              AI Detection
             </div>
           </div>
         </div>
@@ -67,7 +67,7 @@ export function SaaSTopNavbar({
           {/* Upgrade Plan Button (High-End Monetization CTA) */}
           <button
             onClick={onOpenPricing}
-            className="flex items-center gap-1.5 bg-gradient-to-r from-[#0B2C6B] to-[#153B82] hover:from-[#071E4A] hover:to-[#0B2C6B] text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-[0_2px_8px_rgba(11,44,107,0.22)] hover:shadow-[0_4px_14px_rgba(11,44,107,0.32)] hover:-translate-y-0.5"
+            className="flex items-center gap-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-[0_2px_8px_rgba(37,99,235,0.25)] hover:shadow-[0_4px_14px_rgba(37,99,235,0.35)] hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[#2563EB]"
           >
             <ArrowUpRight size={13} className="text-blue-200" />
             <span>Upgrade</span>
@@ -77,9 +77,9 @@ export function SaaSTopNavbar({
           <button
             onClick={onOpenApiKeys}
             title="Developer API & Keys"
-            className="hidden sm:flex items-center gap-1.5 bg-white hover:bg-slate-50 text-[#0A192F] border border-slate-200/80 hover:border-[#0B2C6B] px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
+            className="hidden sm:flex items-center gap-1.5 bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-200/80 hover:border-[#2563EB] px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-[#2563EB]"
           >
-            <Code2 size={13} className="text-[#0B2C6B]" />
+            <Code2 size={13} className="text-[#2563EB]" />
             <span>API</span>
           </button>
 
@@ -90,9 +90,9 @@ export function SaaSTopNavbar({
           <div ref={profileRef} className="relative">
             <button
               onClick={() => setShowProfileMenu(!showProfileMenu)}
-              className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border border-slate-200/80 hover:border-[#0B2C6B] bg-white transition-colors cursor-pointer shadow-2xs"
+              className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border border-slate-200/80 hover:border-[#2563EB] bg-white transition-colors cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
-              <div className="w-7 h-7 rounded-lg bg-[#0A192F] text-white flex items-center justify-center font-bold text-xs">
+              <div className="w-7 h-7 rounded-lg bg-[#0F172A] text-white flex items-center justify-center font-bold text-xs">
                 FF
               </div>
               <ChevronDown size={13} className="text-[#64748B]" />
@@ -101,9 +101,9 @@ export function SaaSTopNavbar({
             {showProfileMenu && (
               <div className="absolute right-0 mt-2 w-60 bg-white border border-slate-200/80 rounded-2xl shadow-xl p-2 text-xs z-50 animate-in fade-in duration-150">
                 <div className="px-3 py-2 border-b border-[#E2E8F0]">
-                  <div className="font-bold text-[#0A192F]">Flavius Farca</div>
+                  <div className="font-bold text-[#0F172A]">Flavius Farca</div>
                   <div className="text-[11px] text-[#64748B] truncate">developer@textscan.ai</div>
-                  <div className="mt-1.5 inline-flex items-center gap-1 bg-[#F0F4FA] text-[#0B2C6B] font-semibold text-[10px] px-2 py-0.5 rounded-md">
+                  <div className="mt-1.5 inline-flex items-center gap-1 bg-[#EFF6FF] text-[#2563EB] font-semibold text-[10px] px-2 py-0.5 rounded-md border border-[#BFDBFE]">
                     <Zap size={10} />
                     {currentPlan}
                   </div>
@@ -115,7 +115,7 @@ export function SaaSTopNavbar({
                       setShowProfileMenu(false);
                       onOpenPricing();
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left hover:bg-[#F0F4FA] hover:text-[#0B2C6B] text-[#0A192F] font-medium transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left hover:bg-[#EFF6FF] hover:text-[#2563EB] text-[#0F172A] font-medium transition-colors cursor-pointer"
                   >
                     <CreditCard size={14} />
                     <span>Manage Subscription</span>
@@ -125,14 +125,14 @@ export function SaaSTopNavbar({
                       setShowProfileMenu(false);
                       onOpenApiKeys();
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left hover:bg-[#F0F4FA] hover:text-[#0B2C6B] text-[#0A192F] font-medium transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left hover:bg-[#EFF6FF] hover:text-[#2563EB] text-[#0F172A] font-medium transition-colors cursor-pointer"
                   >
                     <KeyRound size={14} />
                     <span>API Keys &amp; Webhooks</span>
                   </button>
                   <button
                     onClick={() => setShowProfileMenu(false)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left hover:bg-slate-50 text-[#0A192F] font-medium transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left hover:bg-slate-50 text-[#0F172A] font-medium transition-colors cursor-pointer"
                   >
                     <Settings size={14} />
                     <span>Account Settings</span>

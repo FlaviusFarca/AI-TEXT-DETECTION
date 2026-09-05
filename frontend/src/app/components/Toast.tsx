@@ -49,9 +49,9 @@ const STYLES = {
     bar: "bg-red-400",
   },
   info: {
-    container: "bg-white border border-[#0B2C6B]/20 shadow-lg shadow-[#0B2C6B]/10",
-    icon: "text-[#0B2C6B]",
-    bar: "bg-[#0B2C6B]",
+    container: "bg-white border border-[#2563EB]/20 shadow-lg shadow-[#2563EB]/10",
+    icon: "text-[#2563EB]",
+    bar: "bg-[#2563EB]",
   },
 } as const;
 
@@ -77,7 +77,7 @@ function ToastItem({
       <Icon size={16} className={`mt-0.5 shrink-0 ${styles.icon}`} />
 
       {/* Message */}
-      <p className="text-[13px] font-medium text-[#0A192F] leading-snug flex-1 pr-1">
+      <p className="text-[13px] font-medium text-[#0F172A] leading-snug flex-1 pr-1">
         {toast.message}
       </p>
 
@@ -85,7 +85,7 @@ function ToastItem({
       <button
         onClick={() => onRemove(toast.id)}
         aria-label="Close notification"
-        className="shrink-0 text-[#94A3B8] hover:text-[#0A192F] transition-colors cursor-pointer mt-0.5 focus-visible:ring-2 focus-visible:ring-[#0B2C6B] rounded"
+        className="shrink-0 text-[#94A3B8] hover:text-[#0F172A] transition-colors cursor-pointer mt-0.5 focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded"
       >
         <X size={14} />
       </button>

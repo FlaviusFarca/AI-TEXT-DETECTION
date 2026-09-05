@@ -55,13 +55,13 @@ export function HighlightedText({
             </span>
           ))}
         </div>
-        <span className="text-[11px] font-mono font-semibold text-[#0B2C6B] bg-[#F0F4FA] px-2.5 py-1 rounded-md border border-[#0B2C6B]/20">
+        <span className="text-[11px] font-mono font-semibold text-[#2563EB] bg-[#EFF6FF] px-2.5 py-1 rounded-md border border-[#BFDBFE]">
           Live Threshold: {threshold}%
         </span>
       </div>
 
       {/* Highlighted spans (Generous focal reading canvas) */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 leading-loose text-[15px] font-sans text-[#0A192F] select-text shadow-sm">
+      <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 leading-loose text-[15px] font-sans text-[#0F172A] select-text shadow-[0_1px_2px_rgba(0,0,0,0.03),0_4px_16px_rgba(0,0,0,0.04)]">
         {activeDisplayResult.all_segments.map((seg: TextSegment, idx: number) => {
           const prob = seg.ai_prob;
           let bg = "#bbf7d0";
@@ -120,11 +120,11 @@ export function HighlightedText({
               onMouseLeave={() => setHoveredSegment(null)}
               style={{
                 backgroundColor: bg,
-                borderBottom: isHovered ? "2px solid #0B2C6B" : `2px solid ${border}`,
+                borderBottom: isHovered ? "2px solid #2563EB" : `2px solid ${border}`,
               }}
-              className={`px-1.5 py-0.5 rounded-md mx-0.5 cursor-pointer transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#0B2C6B] ${
+              className={`px-1.5 py-0.5 rounded-md mx-0.5 cursor-pointer transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#2563EB] ${
                 isHovered
-                  ? "ring-2 ring-[#0B2C6B] scale-[1.01]"
+                  ? "ring-2 ring-[#2563EB] scale-[1.01]"
                   : "hover:brightness-95"
               }`}
             >
@@ -135,10 +135,10 @@ export function HighlightedText({
       </div>
 
       {/* Interactive Fragment Inspector Bar (Directional Left Accent Border, Zero Layout Shift) */}
-      <div className="bg-[#F8FAFC] border-y border-r border-slate-200/80 border-l-4 border-l-[#0B2C6B] rounded-r-xl px-4 py-2.5 text-xs min-h-[44px] flex items-center justify-between">
+      <div className="bg-[#F8FAFC] border-y border-r border-slate-200/80 border-l-4 border-l-[#2563EB] rounded-r-xl px-4 py-2.5 text-xs min-h-[44px] flex items-center justify-between">
         {hoveredSegment ? (
           <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="font-mono font-bold text-[11px] bg-[#F0F4FA] text-[#0B2C6B] border border-[#0B2C6B]/20 px-2 py-0.5 rounded">
+            <span className="font-mono font-bold text-[11px] bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] px-2 py-0.5 rounded">
               Segment #{hoveredSegment.idx + 1}
             </span>
             {hoveredSegment.is_data ? (
@@ -164,7 +164,7 @@ export function HighlightedText({
           </div>
         ) : (
           <div className="text-[11.5px] text-[#64748B] flex items-center gap-1.5">
-            <Info size={13} className="text-[#0B2C6B]/70 shrink-0" />
+            <Info size={13} className="text-[#2563EB]/70 shrink-0" />
             <span>Hover over any highlighted sentence to inspect its exact AI probability score and classification reason.</span>
           </div>
         )}

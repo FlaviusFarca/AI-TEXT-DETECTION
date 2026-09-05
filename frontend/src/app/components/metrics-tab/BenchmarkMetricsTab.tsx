@@ -119,7 +119,7 @@ export function BenchmarkMetricsTab() {
       {/* RAID TABLE */}
       <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
         <div>
-          <h4 className="font-display text-sm font-bold text-[#0A192F]">RoBERTa v2: RAID Benchmark Validation</h4>
+          <h4 className="font-display text-sm font-bold text-[#0F172A]">RoBERTa v2: RAID Benchmark Validation</h4>
           <p className="text-xs text-[#475569] mt-0.5">
             Externally validated across 11 AI generators on the standardized RAID benchmark.
           </p>
@@ -135,10 +135,10 @@ export function BenchmarkMetricsTab() {
                 <th className="p-2.5">F1-Score</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-mono text-[#0A192F]">
+            <tbody className="divide-y divide-slate-100 font-mono text-[#0F172A]">
               {RAID_BENCHMARK_ROWS.map((row) => (
                 <tr key={row.name} className="hover:bg-slate-50 transition-colors">
-                  <td className="p-2.5 font-sans font-semibold text-[#0A192F]">{row.name}</td>
+                  <td className="p-2.5 font-sans font-semibold text-[#0F172A]">{row.name}</td>
                   <td className="p-2.5">{row.acc}</td>
                   <td className="p-2.5">{row.prec}</td>
                   <td className="p-2.5">{row.rec}</td>

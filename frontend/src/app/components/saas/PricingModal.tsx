@@ -106,18 +106,18 @@ export function PricingModal({
         <button
           onClick={onClose}
           aria-label="Close pricing modal"
-          className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2 rounded-xl text-[#475569] hover:text-[#0B2C6B] hover:bg-[#F0F4FA] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0B2C6B] focus-visible:outline-none"
+          className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2 rounded-xl text-[#475569] hover:text-[#2563EB] hover:bg-[#EFF6FF] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none"
         >
           <X size={20} />
         </button>
 
         {/* Title & Billing Toggle */}
         <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F0F4FA] text-[#0B2C6B] text-[11px] font-mono font-bold uppercase tracking-wider mb-2 border border-[#0B2C6B]/15">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[11px] font-mono font-bold uppercase tracking-wider mb-2 border border-[#BFDBFE]">
             <Zap size={12} />
             Subscription Plans
           </div>
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0A192F] tracking-tight">
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
             Transparent Forensic Capacity
           </h2>
           <p className="text-xs sm:text-sm text-[#475569] mt-1.5 leading-relaxed">
@@ -130,8 +130,8 @@ export function PricingModal({
               onClick={() => setAnnualBilling(false)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 !annualBilling
-                  ? "bg-white text-[#0A192F] shadow-2xs"
-                  : "text-[#475569] hover:text-[#0B2C6B]"
+                  ? "bg-white text-[#0F172A] shadow-2xs"
+                  : "text-[#475569] hover:text-[#2563EB]"
               }`}
             >
               Monthly Billing
@@ -140,8 +140,8 @@ export function PricingModal({
               onClick={() => setAnnualBilling(true)}
               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 annualBilling
-                  ? "bg-[#0B2C6B] text-white shadow-xs"
-                  : "text-[#475569] hover:text-[#0B2C6B]"
+                  ? "bg-[#2563EB] text-white shadow-xs"
+                  : "text-[#475569] hover:text-[#2563EB]"
               }`}
             >
               <span>Annual Billing</span>
@@ -167,32 +167,32 @@ export function PricingModal({
                 key={p.id}
                 className={`rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all duration-200 relative ${
                   p.highlight
-                    ? "bg-[#FBFCFF] border-2 border-[#0B2C6B] shadow-md ring-4 ring-[#0B2C6B]/5"
-                    : "bg-white border border-slate-200/80 hover:border-[#0B2C6B]/50"
+                    ? "bg-[#FBFCFF] border-2 border-[#2563EB] shadow-md ring-4 ring-[#2563EB]/5"
+                    : "bg-white border border-slate-200/80 hover:border-[#2563EB]/50"
                 }`}
               >
                 {p.highlight && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#0B2C6B] text-white text-[10px] font-mono font-bold tracking-wider uppercase px-3 py-0.5 rounded-full shadow-xs">
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#2563EB] text-white text-[10px] font-mono font-bold tracking-wider uppercase px-3 py-0.5 rounded-full shadow-xs">
                     Most Popular
                   </div>
                 )}
 
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="w-8 h-8 rounded-xl bg-[#F0F4FA] text-[#0B2C6B] flex items-center justify-center border border-[#0B2C6B]/20 shadow-2xs">
+                    <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center border border-[#BFDBFE] shadow-2xs">
                       <Icon size={18} />
                     </div>
-                    <span className="text-[11px] font-mono font-semibold text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md">
+                    <span className="text-[11px] font-mono font-semibold text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md">
                       {p.words}
                     </span>
                   </div>
 
-                  <h3 className="font-display text-lg font-bold text-[#0A192F]">{p.name}</h3>
+                  <h3 className="font-display text-lg font-bold text-[#0F172A]">{p.name}</h3>
                   <p className="text-xs text-[#475569] mt-1 leading-relaxed min-h-[36px]">{p.desc}</p>
 
                   {/* Price */}
                   <div className="my-5 flex items-baseline gap-1">
-                    <span className="font-display text-3xl font-extrabold text-[#0A192F] tracking-tight">
+                    <span className="font-display text-3xl font-extrabold text-[#0F172A] tracking-tight">
                       ${price}
                     </span>
                     <span className="text-xs text-[#475569] font-medium">/ month</span>
@@ -202,7 +202,7 @@ export function PricingModal({
                   </div>
 
                   {/* Features List */}
-                  <div className="space-y-2.5 pt-4 border-t border-slate-100 text-xs text-[#0A192F]">
+                  <div className="space-y-2.5 pt-4 border-t border-slate-100 text-xs text-[#0F172A]">
                     {p.features.map((f, i) => (
                       <div key={i} className="flex items-start gap-2.5">
                         <div className="w-4 h-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
@@ -222,12 +222,12 @@ export function PricingModal({
                       if (onSelectPlan) onSelectPlan(p.name);
                       onClose();
                     }}
-                    className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all duration-150 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 ${
+                    className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all duration-150 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                       p.isCurrent
                         ? "bg-slate-100 text-[#64748B] border border-slate-200 cursor-default"
                         : p.highlight
-                        ? "bg-[#0B2C6B] hover:bg-[#071E4A] text-white shadow-[0_4px_16px_rgba(11,44,107,0.3)] hover:shadow-[0_6px_22px_rgba(11,44,107,0.4)]"
-                        : "bg-white hover:bg-slate-50 text-[#0A192F] border border-slate-200/80 hover:border-[#0B2C6B] shadow-2xs"
+                        ? "bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-[0_4px_14px_rgba(37,99,235,0.3)] hover:shadow-[0_6px_20px_rgba(37,99,235,0.4)]"
+                        : "bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-200/80 hover:border-[#2563EB] shadow-2xs"
                     }`}
                   >
                     {p.cta}
@@ -241,7 +241,7 @@ export function PricingModal({
         {/* Footer Guarantee */}
         <div className="mt-8 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-[#475569]">
           <div className="flex items-center gap-2">
-            <Shield size={14} className="text-[#0B2C6B]" />
+            <Shield size={14} className="text-[#2563EB]" />
             <span>Zero Data Retention SLA: Customer text is never used to train neural models.</span>
           </div>
           <div className="font-mono text-[11px] text-[#475569]">

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Inter, DM_Serif_Display, JetBrains_Mono } from "next/font/google";
 import { ToastProvider } from "./components/Toast";
 import "./globals.css";
 
@@ -8,9 +8,10 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+const dmSerifDisplay = DM_Serif_Display({
+  variable: "--font-dm-serif-display",
   subsets: ["latin"],
+  weight: "400",
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -36,9 +37,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} antialiased`}
+      className={`${inter.variable} ${dmSerifDisplay.variable} ${jetbrainsMono.variable} antialiased`}
     >
-      <body className="min-h-screen bg-white text-[#0A192F] font-sans antialiased">
+      <body className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans antialiased">
         <ToastProvider>
           {children}
         </ToastProvider>
@@ -46,4 +47,3 @@ export default function RootLayout({
     </html>
   );
 }
-

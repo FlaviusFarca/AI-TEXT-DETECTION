@@ -35,10 +35,10 @@ export function EvolutionChart({ activeDisplayResult, threshold }: EvolutionChar
   if (chartData.length <= 1) return null;
 
   return (
-    <div className="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4 shadow-sm">
+    <div className="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_4px_16px_rgba(0,0,0,0.04)]">
       <div className="flex justify-between items-center flex-wrap gap-2">
         <div>
-          <div className="font-display text-sm font-bold text-[#0A192F]">
+          <div className="font-display text-sm font-bold text-[#0F172A]">
             Fragment-Level AI Probability Progression
           </div>
           <p className="text-xs text-[#475569] mt-0.5">
@@ -47,7 +47,7 @@ export function EvolutionChart({ activeDisplayResult, threshold }: EvolutionChar
         </div>
         <div className="flex items-center gap-4 text-xs font-semibold text-[#475569]">
           <span className="flex items-center gap-1.5">
-            <span className="w-3 h-0.5 bg-[#0B2C6B] inline-block rounded" />
+            <span className="w-3 h-0.5 bg-[#2563EB] inline-block rounded" />
             AI Probability
           </span>
           <span className="flex items-center gap-1.5">
@@ -76,10 +76,10 @@ export function EvolutionChart({ activeDisplayResult, threshold }: EvolutionChar
             <Line
               type="monotone"
               dataKey="ai_prob"
-              stroke="#0B2C6B"
+              stroke="#2563EB"
               strokeWidth={2.5}
-              dot={{ r: 3, fill: "#0B2C6B", strokeWidth: 0 }}
-              activeDot={{ r: 5, fill: "#0B2C6B" }}
+              dot={{ r: 3, fill: "#2563EB", strokeWidth: 0 }}
+              activeDot={{ r: 5, fill: "#2563EB" }}
             />
           </LineChart>
         </ResponsiveContainer>

@@ -26,10 +26,10 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Metric 1: Words per Sentence */}
-        <div className="bg-white border border-slate-200/80 border-t-2 border-t-[#0B2C6B] rounded-xl p-3.5 sm:p-4 space-y-2 shadow-2xs">
+        <div className="bg-white border border-slate-200/80 border-t-2 border-t-[#2563EB] rounded-xl p-3.5 sm:p-4 space-y-2 shadow-2xs">
           <div className="flex justify-between items-center text-xs font-semibold text-[#475569]">
             <span>Sentence Length</span>
-            <span className="font-mono text-sm font-bold text-[#0A192F]">
+            <span className="font-mono text-sm font-bold text-[#0F172A]">
               {wps !== undefined ? `${wps.toFixed(1)} w/s` : "—"}
             </span>
           </div>
@@ -43,10 +43,10 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
         </div>
 
         {/* Metric 2: Automated Readability Index */}
-        <div className="bg-white border border-slate-200/80 border-t-2 border-t-[#0B2C6B] rounded-xl p-3.5 sm:p-4 space-y-2 shadow-2xs">
+        <div className="bg-white border border-slate-200/80 border-t-2 border-t-[#2563EB] rounded-xl p-3.5 sm:p-4 space-y-2 shadow-2xs">
           <div className="flex justify-between items-center text-xs font-semibold text-[#475569]">
             <span>Readability (ARI)</span>
-            <span className="font-mono text-sm font-bold text-[#0A192F]">
+            <span className="font-mono text-sm font-bold text-[#0F172A]">
               {ari !== undefined ? ari.toFixed(1) : "—"}
             </span>
           </div>
@@ -60,10 +60,10 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
         </div>
 
         {/* Metric 3: Lexical Diversity (TTR) */}
-        <div className="bg-white border border-slate-200/80 border-t-2 border-t-[#0B2C6B] rounded-xl p-3.5 sm:p-4 space-y-2 shadow-2xs">
+        <div className="bg-white border border-slate-200/80 border-t-2 border-t-[#2563EB] rounded-xl p-3.5 sm:p-4 space-y-2 shadow-2xs">
           <div className="flex justify-between items-center text-xs font-semibold text-[#475569]">
             <span>Lexical Diversity</span>
-            <span className="font-mono text-sm font-bold text-[#0A192F]">
+            <span className="font-mono text-sm font-bold text-[#0F172A]">
               {ttr !== undefined ? `${ttr.toFixed(2)} TTR` : "—"}
             </span>
           </div>
@@ -77,10 +77,10 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
         </div>
 
         {/* Metric 4: Formal Suffixes */}
-        <div className="bg-white border border-slate-200/80 border-t-2 border-t-[#0B2C6B] rounded-xl p-3.5 sm:p-4 space-y-2 shadow-2xs">
+        <div className="bg-white border border-slate-200/80 border-t-2 border-t-[#2563EB] rounded-xl p-3.5 sm:p-4 space-y-2 shadow-2xs">
           <div className="flex justify-between items-center text-xs font-semibold text-[#475569]">
             <span>Formal Suffixes</span>
-            <span className="font-mono text-sm font-bold text-[#0A192F]">
+            <span className="font-mono text-sm font-bold text-[#0F172A]">
               {formalPct !== undefined ? `${formalPct.toFixed(1)}%` : "—"}
             </span>
           </div>
@@ -103,17 +103,17 @@ export function LinguisticsPanel({ linguistics }: LinguisticsPanelProps) {
             </div>
             <div className="relative flex justify-center">
               <span className="bg-white px-3 font-mono text-[9.5px] font-semibold tracking-[0.16em] uppercase text-[#64748B] flex items-center gap-1.5">
-                <span className="text-[#0B2C6B] font-bold">+</span>
+                <span className="text-[#2563EB] font-bold">+</span>
                 FEATURE ATTRIBUTION MATRIX
-                <span className="text-[#0B2C6B] font-bold">+</span>
+                <span className="text-[#2563EB] font-bold">+</span>
               </span>
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3 shadow-sm">
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_4px_16px_rgba(0,0,0,0.04)]">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <div className="text-xs font-bold text-[#0A192F] uppercase tracking-wider flex items-center gap-1.5">
-                <span className="text-[#0B2C6B] font-mono text-xs font-bold">+</span>
+              <div className="text-xs font-bold text-[#0F172A] uppercase tracking-wider flex items-center gap-1.5">
+                <span className="text-[#2563EB] font-mono text-xs font-bold">+</span>
                 Forensic Feature Attribution (Decision Drivers)
               </div>
               <span className="text-[11px] text-[#64748B] font-mono">
