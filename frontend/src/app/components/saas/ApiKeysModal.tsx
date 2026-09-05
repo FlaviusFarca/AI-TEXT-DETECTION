@@ -130,18 +130,19 @@ print(response.json())`;
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2 rounded-xl text-[#475569] hover:text-[#0B1E3B] hover:bg-[#EEF2FF] transition-colors cursor-pointer"
+          aria-label="Close API keys modal"
+          className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2 rounded-xl text-[#475569] hover:text-[#0B2C6B] hover:bg-[#F0F4FA] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0B2C6B] focus-visible:outline-none"
         >
           <X size={20} />
         </button>
 
         {/* Header */}
         <div className="flex items-start sm:items-center gap-3 mb-5 pr-10">
-          <div className="w-10 h-10 rounded-2xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+          <div className="w-10 h-10 rounded-2xl bg-[#F0F4FA] text-[#0B2C6B] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 border border-[#0B2C6B]/15 shadow-2xs">
             <KeyRound size={20} />
           </div>
           <div>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-[#0B1E3B] leading-tight">Developer API &amp; Webhooks</h2>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#0A192F] leading-tight">Developer API &amp; Webhooks</h2>
             <p className="text-xs text-[#475569] mt-0.5">
               Automate text classification through our REST API endpoints.
             </p>
@@ -149,13 +150,13 @@ print(response.json())`;
         </div>
 
         {/* Tab Toggle */}
-        <div className="flex items-center gap-4 border-b border-[#EEF2F6] mb-5 overflow-x-auto scrollbar-none">
+        <div className="flex items-center gap-4 border-b border-slate-200/80 mb-5 overflow-x-auto scrollbar-none">
           <button
             onClick={() => setActiveTab("keys")}
             className={`pb-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === "keys"
-                ? "border-[#3B49DF] text-[#3B49DF]"
-                : "border-transparent text-[#475569] hover:text-[#0B1E3B]"
+                ? "border-[#0B2C6B] text-[#0B2C6B]"
+                : "border-transparent text-[#475569] hover:text-[#0A192F]"
             }`}
           >
             Secret API Keys ({keys.length})
@@ -164,8 +165,8 @@ print(response.json())`;
             onClick={() => setActiveTab("docs")}
             className={`pb-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === "docs"
-                ? "border-[#3B49DF] text-[#3B49DF]"
-                : "border-transparent text-[#475569] hover:text-[#0B1E3B]"
+                ? "border-[#0B2C6B] text-[#0B2C6B]"
+                : "border-transparent text-[#475569] hover:text-[#0A192F]"
             }`}
           >
             <Code2 size={13} />
@@ -186,11 +187,11 @@ print(response.json())`;
                 onKeyDown={(e) => {
                   if (e.key === "Enter") handleCreateKey();
                 }}
-                className="flex-1 px-3.5 py-2 rounded-xl border border-[#D5E1F2] text-xs focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
+                className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200/80 text-xs focus:outline-none focus:ring-2 focus:ring-[#0B2C6B]"
               />
               <button
                 onClick={handleCreateKey}
-                className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#3B49DF] text-white text-xs font-semibold hover:bg-[#2F3CBF] transition-colors cursor-pointer shadow-2xs whitespace-nowrap active:scale-[0.98]"
+                className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B2C6B] text-white text-xs font-semibold hover:bg-[#071E4A] transition-colors cursor-pointer shadow-2xs whitespace-nowrap active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#0B2C6B]"
               >
                 <Plus size={14} />
                 Generate Key
@@ -198,12 +199,12 @@ print(response.json())`;
             </div>
 
             {/* Keys Table */}
-            <div className="border border-[#D5E1F2] rounded-2xl overflow-hidden shadow-2xs">
-              <div className="divide-y divide-[#EEF2F6]">
+            <div className="border border-slate-200/80 rounded-2xl overflow-hidden shadow-2xs">
+              <div className="divide-y divide-slate-100">
                 {keys.map((k) => (
                   <div key={k.id} className="p-3.5 flex items-center justify-between gap-3 hover:bg-[#F8FAFC]">
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-xs text-[#0B1E3B] truncate">{k.name}</div>
+                      <div className="font-bold text-xs text-[#0A192F] truncate">{k.name}</div>
                       <div className="font-mono text-[11px] text-[#475569] mt-0.5 select-all">
                         {k.key}
                       </div>
@@ -214,7 +215,8 @@ print(response.json())`;
                       </span>
                       <button
                         onClick={() => handleCopy(k.id, k.key)}
-                        className="p-1.5 rounded-lg border border-[#D5E1F2] hover:border-[#3B49DF] hover:bg-[#EEF2FF] text-[#0B1E3B] hover:text-[#3B49DF] transition-colors cursor-pointer"
+                        aria-label="Copy API key"
+                        className="p-1.5 rounded-lg border border-slate-200/80 hover:border-[#0B2C6B] hover:bg-[#F0F4FA] text-[#0A192F] hover:text-[#0B2C6B] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0B2C6B]"
                         title="Copy Key"
                       >
                         {copiedKeyId === k.id ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
@@ -231,39 +233,39 @@ print(response.json())`;
         {activeTab === "docs" && (
           <div className="space-y-4">
             <div>
-              <div className="flex items-center justify-between text-xs font-bold text-[#0B1E3B] mb-1.5">
+              <div className="flex items-center justify-between text-xs font-bold text-[#0A192F] mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <Terminal size={13} className="text-[#3B49DF]" />
+                  <Terminal size={13} className="text-[#0B2C6B]" />
                   cURL Request
                 </span>
                 <button
                   onClick={() => handleCopy("curl", curlSnippet)}
-                  className="text-[11px] text-[#3B49DF] hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] text-[#0B2C6B] hover:underline flex items-center gap-1 cursor-pointer font-medium"
                 >
                   {copiedKeyId === "curl" ? <Check size={12} /> : <Copy size={12} />}
                   Copy cURL
                 </button>
               </div>
-              <pre className="p-3.5 rounded-xl bg-[#0B1E3B] text-[#EEF2FF] font-mono text-[11px] overflow-x-auto leading-relaxed">
+              <pre className="p-3.5 rounded-xl bg-[#0A192F] text-slate-100 font-mono text-[11px] overflow-x-auto leading-relaxed border border-slate-800">
                 {curlSnippet}
               </pre>
             </div>
 
             <div>
-              <div className="flex items-center justify-between text-xs font-bold text-[#0B1E3B] mb-1.5">
+              <div className="flex items-center justify-between text-xs font-bold text-[#0A192F] mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <Code2 size={13} className="text-[#3B49DF]" />
+                  <Code2 size={13} className="text-[#0B2C6B]" />
                   Python (requests)
                 </span>
                 <button
                   onClick={() => handleCopy("python", pythonSnippet)}
-                  className="text-[11px] text-[#3B49DF] hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] text-[#0B2C6B] hover:underline flex items-center gap-1 cursor-pointer font-medium"
                 >
                   {copiedKeyId === "python" ? <Check size={12} /> : <Copy size={12} />}
                   Copy Python
                 </button>
               </div>
-              <pre className="p-3.5 rounded-xl bg-[#0B1E3B] text-[#EEF2FF] font-mono text-[11px] overflow-x-auto leading-relaxed">
+              <pre className="p-3.5 rounded-xl bg-[#0A192F] text-slate-100 font-mono text-[11px] overflow-x-auto leading-relaxed border border-slate-800">
                 {pythonSnippet}
               </pre>
             </div>
@@ -271,13 +273,13 @@ print(response.json())`;
         )}
 
         {/* Footer */}
-        <div className="mt-6 pt-4 border-t border-[#EEF2F6] flex items-center justify-between text-xs text-[#475569]">
+        <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-[#475569]">
           <span>Rate Limit: 120 requests / minute</span>
           <a
             href="http://127.0.0.1:8000/docs"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#3B49DF] hover:underline font-semibold flex items-center gap-1"
+            className="text-[#0B2C6B] hover:underline font-semibold flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-[#0B2C6B] rounded"
           >
             Open Interactive OpenAPI Docs
             <ExternalLink size={12} />

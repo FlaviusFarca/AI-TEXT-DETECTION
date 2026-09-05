@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Clock, X, Trash2, ChevronRight } from "lucide-react";
 import type { HistoryEntry } from "../../types";
 
@@ -17,16 +17,25 @@ export function HistoryDrawer({
   clearHistory,
   onRestore,
 }: HistoryDrawerProps) {
+  // Close drawer on Escape key
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && showHistory) setShowHistory(false);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showHistory, setShowHistory]);
+
   if (!showHistory) return null;
 
   return (
     <div
       onClick={() => setShowHistory(false)}
-      className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-xs cursor-pointer"
+      className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-xs cursor-pointer animate-in fade-in duration-200"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white w-full max-w-md h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto cursor-default"
+        className="bg-white w-full max-w-md h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto cursor-default animate-in slide-in-from-right duration-250 ease-spring"
       >
         <div>
           <div className="flex items-center justify-between pb-4 border-b border-slate-200/80">
@@ -36,7 +45,8 @@ export function HistoryDrawer({
             </div>
             <button
               onClick={() => setShowHistory(false)}
-              className="p-1 text-[#64748B] hover:text-[#0A192F] rounded-lg hover:bg-slate-100 cursor-pointer"
+              aria-label="Close history drawer"
+              className="p-1 text-[#64748B] hover:text-[#0A192F] rounded-lg hover:bg-slate-100 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0B2C6B] focus-visible:outline-none"
             >
               <X size={18} />
             </button>
@@ -93,7 +103,9 @@ export function HistoryDrawer({
                         <span className="font-mono truncate max-w-[180px]">
                           sha256: {primary.sha256_hash.slice(0, 12)}...
                         </span>
-                        <span className="text-emerald-700 font-semibold text-[10px]">Verifiable SQL Audit</span>
+                        <span className="text-[#0B2C6B] font-semibold text-[10px] bg-[#F0F4FA] px-1.5 py-0.5 rounded border border-[#0B2C6B]/15">
+                          SQL Audit Trail
+                        </span>
                       </div>
                     )}
                   </div>

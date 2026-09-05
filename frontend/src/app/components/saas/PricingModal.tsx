@@ -105,18 +105,19 @@ export function PricingModal({
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2 rounded-xl text-[#475569] hover:text-[#0B1E3B] hover:bg-[#EEF2FF] transition-colors cursor-pointer"
+          aria-label="Close pricing modal"
+          className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2 rounded-xl text-[#475569] hover:text-[#0B2C6B] hover:bg-[#F0F4FA] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0B2C6B] focus-visible:outline-none"
         >
           <X size={20} />
         </button>
 
         {/* Title & Billing Toggle */}
         <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF2FF] text-[#3B49DF] text-[11px] font-mono font-bold uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F0F4FA] text-[#0B2C6B] text-[11px] font-mono font-bold uppercase tracking-wider mb-2 border border-[#0B2C6B]/15">
             <Zap size={12} />
             Subscription Plans
           </div>
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B1E3B] tracking-tight">
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0A192F] tracking-tight">
             Transparent Forensic Capacity
           </h2>
           <p className="text-xs sm:text-sm text-[#475569] mt-1.5 leading-relaxed">
@@ -124,13 +125,13 @@ export function PricingModal({
           </p>
 
           {/* Billing Cycle Toggle */}
-          <div className="mt-5 inline-flex items-center gap-2 p-1 rounded-2xl bg-[#F4F7FC] border border-[#D5E1F2]">
+          <div className="mt-5 inline-flex items-center gap-2 p-1 rounded-2xl bg-[#F8FAFC] border border-slate-200/80">
             <button
               onClick={() => setAnnualBilling(false)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 !annualBilling
-                  ? "bg-white text-[#0B1E3B] shadow-2xs"
-                  : "text-[#475569] hover:text-[#0B1E3B]"
+                  ? "bg-white text-[#0A192F] shadow-2xs"
+                  : "text-[#475569] hover:text-[#0B2C6B]"
               }`}
             >
               Monthly Billing
@@ -139,8 +140,8 @@ export function PricingModal({
               onClick={() => setAnnualBilling(true)}
               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 annualBilling
-                  ? "bg-[#3B49DF] text-white shadow-xs"
-                  : "text-[#475569] hover:text-[#0B1E3B]"
+                  ? "bg-[#0B2C6B] text-white shadow-xs"
+                  : "text-[#475569] hover:text-[#0B2C6B]"
               }`}
             >
               <span>Annual Billing</span>
@@ -238,9 +239,9 @@ export function PricingModal({
         </div>
 
         {/* Footer Guarantee */}
-        <div className="mt-8 pt-4 border-t border-[#EEF2F6] flex flex-wrap items-center justify-between gap-3 text-xs text-[#475569]">
+        <div className="mt-8 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-[#475569]">
           <div className="flex items-center gap-2">
-            <Shield size={14} className="text-[#3B49DF]" />
+            <Shield size={14} className="text-[#0B2C6B]" />
             <span>Zero Data Retention SLA: Customer text is never used to train neural models.</span>
           </div>
           <div className="font-mono text-[11px] text-[#475569]">

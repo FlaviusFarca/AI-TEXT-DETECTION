@@ -49,9 +49,9 @@ const STYLES = {
     bar: "bg-red-400",
   },
   info: {
-    container: "bg-white border border-[#C8D6EB] shadow-lg shadow-[#3B49DF]/10",
-    icon: "text-[#3B49DF]",
-    bar: "bg-[#3B49DF]",
+    container: "bg-white border border-[#0B2C6B]/20 shadow-lg shadow-[#0B2C6B]/10",
+    icon: "text-[#0B2C6B]",
+    bar: "bg-[#0B2C6B]",
   },
 } as const;
 
@@ -67,7 +67,7 @@ function ToastItem({
 
   return (
     <div
-      className={`relative flex items-start gap-3 px-4 py-3 rounded-xl min-w-[280px] max-w-[360px] overflow-hidden
+      className={`pointer-events-auto relative flex items-start gap-3 px-4 py-3 rounded-xl min-w-[280px] max-w-[360px] overflow-hidden
         animate-in slide-in-from-right-4 fade-in duration-300 ${styles.container}`}
     >
       {/* Color bar */}
@@ -77,14 +77,15 @@ function ToastItem({
       <Icon size={16} className={`mt-0.5 shrink-0 ${styles.icon}`} />
 
       {/* Message */}
-      <p className="text-[13px] font-medium text-[#0B1E3B] leading-snug flex-1 pr-1">
+      <p className="text-[13px] font-medium text-[#0A192F] leading-snug flex-1 pr-1">
         {toast.message}
       </p>
 
       {/* Close */}
       <button
         onClick={() => onRemove(toast.id)}
-        className="shrink-0 text-[#9AA7C0] hover:text-[#52637D] transition-colors cursor-pointer mt-0.5"
+        aria-label="Close notification"
+        className="shrink-0 text-[#94A3B8] hover:text-[#0A192F] transition-colors cursor-pointer mt-0.5 focus-visible:ring-2 focus-visible:ring-[#0B2C6B] rounded"
       >
         <X size={14} />
       </button>
@@ -117,8 +118,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={{ addToast }}>
       {children}
 
-      {/* Toast Container — fixed bottom-right */}
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2 items-end">
+      {/* Toast Container — fixed bottom-right with pointer-events-none */}
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-60 flex flex-col gap-2 items-end pointer-events-none max-w-[calc(100vw-2rem)]">
         {toasts.map((toast) => (
           <ToastItem key={toast.id} toast={toast} onRemove={removeToast} />
         ))}

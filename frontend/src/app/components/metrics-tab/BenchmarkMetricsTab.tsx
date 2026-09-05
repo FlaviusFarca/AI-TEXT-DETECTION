@@ -85,7 +85,7 @@ export function BenchmarkMetricsTab() {
                   boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
                 }}
               />
-              <Bar dataKey="f1" radius={[0, 4, 4, 0]}>
+              <Bar dataKey="f1" radius={[0, 4, 4, 0]} isAnimationActive={false}>
                 <LabelList
                   dataKey="f1"
                   position="right"
@@ -117,16 +117,16 @@ export function BenchmarkMetricsTab() {
       </div>
 
       {/* RAID TABLE */}
-      <div className="bg-white border border-[#D5E1F2] rounded-2xl p-6 shadow-xs space-y-4">
+      <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
         <div>
-          <h4 className="font-display text-sm font-bold text-[#0B1E3B]">RoBERTa v2: RAID Benchmark Validation</h4>
+          <h4 className="font-display text-sm font-bold text-[#0A192F]">RoBERTa v2: RAID Benchmark Validation</h4>
           <p className="text-xs text-[#475569] mt-0.5">
             Externally validated across 11 AI generators on the standardized RAID benchmark.
           </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F5] text-[#475569] font-bold">
+            <thead className="bg-[#F8FAFC] border-b border-slate-200/80 text-[#475569] font-bold">
               <tr>
                 <th className="p-2.5">AI Generator</th>
                 <th className="p-2.5">Accuracy</th>
@@ -135,14 +135,14 @@ export function BenchmarkMetricsTab() {
                 <th className="p-2.5">F1-Score</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F5] font-mono text-[#0E1A2B]">
+            <tbody className="divide-y divide-slate-100 font-mono text-[#0A192F]">
               {RAID_BENCHMARK_ROWS.map((row) => (
                 <tr key={row.name} className="hover:bg-slate-50 transition-colors">
-                  <td className="p-2.5 font-sans font-semibold text-[#0B1E3B]">{row.name}</td>
+                  <td className="p-2.5 font-sans font-semibold text-[#0A192F]">{row.name}</td>
                   <td className="p-2.5">{row.acc}</td>
                   <td className="p-2.5">{row.prec}</td>
                   <td className="p-2.5">{row.rec}</td>
-                  <td className="p-2.5 font-bold text-[#3B49DF]">{row.f1}</td>
+                  <td className="p-2.5 font-bold text-[#0B2C6B]">{row.f1}</td>
                 </tr>
               ))}
             </tbody>

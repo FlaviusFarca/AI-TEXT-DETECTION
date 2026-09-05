@@ -122,48 +122,48 @@ export function ModelGuideTab() {
             <tbody className="divide-y divide-[#E2E8F0] text-[#0F172A]">
               <tr className="hover:bg-[#F8FAFC] transition-colors">
                 <td className="p-3.5 pl-4 font-bold flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg border border-[#CBD5E1] bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
+                  <div className="w-8 h-8 rounded-lg border border-slate-200 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
                     <img src="/brand/model_v2.png" alt="RoBERTa v2" className="w-full h-full object-contain" />
                   </div>
                   <span>RoBERTa v2</span>
-                  <span className="text-[10px] font-mono bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded">
+                  <span className="text-[10px] font-mono bg-[#F0F4FA] text-[#0B2C6B] border border-[#0B2C6B]/20 px-1.5 py-0.5 rounded font-semibold">
                     Default
                   </span>
                 </td>
                 <td className="p-3.5 font-mono text-[11px]">RoBERTa-base (125M)</td>
                 <td className="p-3.5 text-[#475569]">5 LLMs (GPT, Llama, Claude, Mistral, Gemini)</td>
-                <td className="p-3.5 font-mono font-semibold text-emerald-700">99.62%</td>
-                <td className="p-3.5 font-mono font-bold text-emerald-700">88.49%</td>
+                <td className="p-3.5 font-mono font-semibold text-[#0B2C6B]">99.62%</td>
+                <td className="p-3.5 font-mono font-bold text-[#0B2C6B]">88.49%</td>
                 <td className="p-3.5 font-mono text-[11px]">~420ms (GPU)</td>
                 <td className="p-3.5 text-[#475569]">Token-Weighted Attention</td>
               </tr>
               <tr className="hover:bg-[#F8FAFC] transition-colors">
                 <td className="p-3.5 pl-4 font-bold flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg border border-[#CBD5E1] bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
+                  <div className="w-8 h-8 rounded-lg border border-slate-200 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
                     <img src="/brand/model_v1.png" alt="RoBERTa v1" className="w-full h-full object-contain" />
                   </div>
                   <span>RoBERTa v1</span>
                 </td>
                 <td className="p-3.5 font-mono text-[11px]">RoBERTa-base (125M)</td>
                 <td className="p-3.5 text-[#475569]">OpenAI HC3 (ChatGPT 3.5/4 only)</td>
-                <td className="p-3.5 font-mono font-semibold text-emerald-700">99.91%</td>
-                <td className="p-3.5 font-mono text-red-600">25.96%</td>
+                <td className="p-3.5 font-mono font-semibold text-[#0B2C6B]">99.91%</td>
+                <td className="p-3.5 font-mono text-[#9F1239] font-semibold">25.96%</td>
                 <td className="p-3.5 font-mono text-[11px]">~410ms (GPU)</td>
                 <td className="p-3.5 text-[#475569]">OpenAI Token Bias</td>
               </tr>
               <tr className="hover:bg-[#F8FAFC] transition-colors">
                 <td className="p-3.5 pl-4 font-bold flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg border border-[#CBD5E1] bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
+                  <div className="w-8 h-8 rounded-lg border border-slate-200 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
                     <img src="/brand/model_rf.png" alt="Stylometric RF" className="w-full h-full object-contain" />
                   </div>
                   <span>Stylometric RF</span>
                 </td>
                 <td className="p-3.5 font-mono text-[11px]">Random Forest (100 Trees)</td>
                 <td className="p-3.5 text-[#475569]">9 Empirical Stylometric Indices</td>
-                <td className="p-3.5 font-mono font-semibold text-[#0F172A]">86.57%</td>
-                <td className="p-3.5 font-mono text-[#0F172A]">84.10%</td>
-                <td className="p-3.5 font-mono text-[11px] text-emerald-700 font-bold">&lt; 15ms (CPU)</td>
-                <td className="p-3.5 text-emerald-700 font-semibold">100% White-Box Metric Attribution</td>
+                <td className="p-3.5 font-mono font-semibold text-[#0A192F]">86.57%</td>
+                <td className="p-3.5 font-mono text-[#0A192F]">84.10%</td>
+                <td className="p-3.5 font-mono text-[11px] text-[#0B2C6B] font-bold">&lt; 15ms (CPU)</td>
+                <td className="p-3.5 text-[#0B2C6B] font-semibold">100% White-Box Metric Attribution</td>
               </tr>
             </tbody>
           </table>
@@ -208,7 +208,7 @@ export function ModelGuideTab() {
                   {active.rationale}
                 </p>
               </div>
-              <div className="shrink-0 flex items-center gap-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg text-xs font-semibold">
+              <div className="shrink-0 flex items-center gap-1.5 text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-3 py-1.5 rounded-lg text-xs font-semibold">
                 <CheckCircle2 size={14} />
                 <span>Empirically Validated</span>
               </div>

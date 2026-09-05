@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import axios from "axios";
 import { AlertCircle, FileCheck, Clock, ShieldCheck } from "lucide-react";
 import type {
@@ -78,12 +78,16 @@ export default function Home() {
   const [batchProgress, setBatchProgress] = useState(0);
   const [batchResults, setBatchResults] = useState<BatchResult[]>([]);
 
-  // ── Derived metrics ──────────────────────────────────────────────────────
-  const wordsCount = text.trim() ? text.trim().split(/\s+/).length : 0;
-  const charsCount = text.length;
-  const readTime = Math.max(1, Math.ceil(wordsCount / 200));
-  const tokensCount = Math.ceil(wordsCount * 1.3);
-  const numChunks = Math.max(1, Math.ceil(tokensCount / 126));
+  // ── Derived metrics (memoized for instantaneous keystroke responsiveness) ──
+  const { wordsCount, charsCount, readTime, tokensCount, numChunks } = useMemo(() => {
+    const trimmed = text.trim();
+    const words = trimmed ? trimmed.split(/\s+/).length : 0;
+    const chars = text.length;
+    const read = Math.max(1, Math.ceil(words / 200));
+    const tokens = Math.ceil(words * 1.3);
+    const chunks = Math.max(1, Math.ceil(tokens / 126));
+    return { wordsCount: words, charsCount: chars, readTime: read, tokensCount: tokens, numChunks: chunks };
+  }, [text]);
 
   const activeDisplayResult = resultData
     ? (resultData.results.find((r) => r.model_key === compareActiveModel) || resultData.results[0])
@@ -562,6 +566,27 @@ export default function Home() {
                     )
                   )}
                 </div>
+              ) : loading ? (
+                /* HIGH-END SKELETON LOADER (LINEAR / VERCEL STANDARD) */
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-7 shadow-sm space-y-6 animate-pulse">
+                  <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                    <div className="h-4 w-32 bg-slate-200/70 rounded-md" />
+                    <div className="h-4 w-20 bg-slate-200/70 rounded-md" />
+                  </div>
+                  <div className="space-y-3 py-2 text-center">
+                    <div className="h-12 w-32 mx-auto bg-slate-200/80 rounded-xl" />
+                    <div className="h-3.5 w-44 mx-auto bg-slate-200/60 rounded-md" />
+                    <div className="h-3 w-full bg-slate-200/60 rounded-full mt-5" />
+                  </div>
+                  <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-100 space-y-2">
+                    <div className="h-3 w-3/4 bg-slate-200/60 rounded-md" />
+                    <div className="h-3 w-1/2 bg-slate-200/60 rounded-md" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5 pt-2">
+                    <div className="h-9 bg-slate-200/70 rounded-xl" />
+                    <div className="h-9 bg-slate-200/70 rounded-xl" />
+                  </div>
+                </div>
               ) : (
                   <>
                     {/* FUNCTIONAL WORKSPACE IDLE STATE: INTERACTIVE BENCHMARKS & READINESS */}
@@ -695,7 +720,7 @@ export default function Home() {
                             Forensic Methodology
                           </span>
                         </div>
-                        <span className="font-mono text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-md font-medium">
+                        <span className="font-mono text-[10px] text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md font-medium">
                           Zero Retention
                         </span>
                       </div>
@@ -709,7 +734,7 @@ export default function Home() {
                           <div className="font-mono text-[9.5px] sm:text-[10px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
                             ARCHITECTURE
                           </div>
-                          <div className="font-mono text-xs sm:text-[13px] font-bold text-[#0A192F] mt-0.5 truncate">
+                          <div className="font-mono text-[11px] sm:text-[13px] font-bold text-[#0A192F] mt-0.5 leading-tight">
                             RoBERTa + Stylometrics
                           </div>
                         </div>
@@ -717,7 +742,7 @@ export default function Home() {
                           <div className="font-mono text-[9.5px] sm:text-[10px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
                             BENCHMARK TARGET
                           </div>
-                          <div className="font-mono text-xs sm:text-[13px] font-bold text-[#0A192F] mt-0.5 truncate">
+                          <div className="font-mono text-[11px] sm:text-[13px] font-bold text-[#0A192F] mt-0.5 leading-tight">
                             RAID / HC3 Corpora
                           </div>
                         </div>

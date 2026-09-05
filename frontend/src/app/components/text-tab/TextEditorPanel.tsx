@@ -69,12 +69,12 @@ export function TextEditorPanel({
   return (
     <div className="flex flex-col gap-4">
       {/* HEADER & PRESETS (COMPACT UTILITY BAR) */}
-      <div className="flex items-center justify-between gap-2 overflow-x-auto scrollbar-none pb-1">
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="font-mono text-[9.5px] font-semibold text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-2 py-0.5 rounded-md mr-1 select-none">
+      <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pb-1 max-w-full">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <span className="font-mono text-[9px] sm:text-[9.5px] font-semibold text-[#0B2C6B] bg-[#F0F4FA] border border-[#0B2C6B]/20 px-1.5 sm:px-2 py-0.5 rounded-md mr-0.5 sm:mr-1 select-none">
             CORPUS
           </span>
-          <span className="font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-[#64748B] mr-1.5">
+          <span className="hidden sm:inline font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-[#64748B] mr-1.5">
             Benchmarks
           </span>
           {(["ai", "human", "hybrid"] as const).map((type) => (
@@ -88,9 +88,9 @@ export function TextEditorPanel({
                   ? "Photoemission paper written by human researchers"
                   : "Hybrid text with injected synthetic sentences"
               }
-              className="bg-white border border-slate-200/80 hover:border-[#0B2C6B] hover:-translate-y-0.5 hover:shadow-2xs text-slate-700 hover:text-[#0B2C6B] px-2.5 py-1 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-[0.98] shadow-2xs"
+              className="bg-white border border-slate-200/80 hover:border-[#0B2C6B] hover:-translate-y-0.5 hover:shadow-2xs text-slate-700 hover:text-[#0B2C6B] px-2 sm:px-2.5 py-1 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-[0.98] shadow-2xs focus-visible:ring-2 focus-visible:ring-[#0B2C6B]"
             >
-              {type === "ai" ? "GPT-4" : type === "human" ? "Human Paper" : "50/50 Hybrid"}
+              {type === "ai" ? "GPT-4" : type === "human" ? "Human Paper" : "Hybrid"}
             </button>
           ))}
         </div>
@@ -98,10 +98,11 @@ export function TextEditorPanel({
         {historyCount > 0 && (
           <button
             onClick={onOpenHistory}
-            className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-[#0A192F] bg-white border border-slate-200/80 hover:border-[#0B2C6B] hover:-translate-y-0.5 hover:shadow-2xs px-2.5 py-1 rounded-lg font-medium transition-all duration-150 cursor-pointer shrink-0 active:scale-[0.98] shadow-2xs"
+            className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-[#0A192F] bg-white border border-slate-200/80 hover:border-[#0B2C6B] hover:-translate-y-0.5 hover:shadow-2xs px-2.5 py-1 rounded-lg font-medium transition-all duration-150 cursor-pointer shrink-0 active:scale-[0.98] shadow-2xs focus-visible:ring-2 focus-visible:ring-[#0B2C6B]"
           >
             <Clock size={12} className="text-[#0B2C6B]" />
-            History ({historyCount})
+            <span>History</span>
+            <span className="font-mono text-[10.5px] text-[#64748B]">({historyCount})</span>
           </button>
         )}
       </div>

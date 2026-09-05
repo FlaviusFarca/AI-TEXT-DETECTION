@@ -118,17 +118,17 @@ export function ShareReportModal({
 
         {/* Public Share Link Bar */}
         <div className="space-y-2 mb-6">
-          <label className="text-xs font-bold text-[#0B1E3B]">Public Verification URL</label>
+          <label className="text-xs font-bold text-[#0A192F]">Public Verification URL</label>
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               readOnly
               value={publicUrl}
-              className="flex-1 px-3.5 py-2 rounded-xl border border-[#D5E1F2] bg-[#F8FAFC] font-mono text-xs text-[#0B1E3B] select-all focus:outline-none"
+              className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200/80 bg-[#F8FAFC] font-mono text-xs text-[#0A192F] select-all focus:outline-none focus:ring-2 focus:ring-[#0B2C6B]"
             />
             <button
               onClick={handleCopy}
-              className="flex items-center justify-center gap-1.5 bg-[#3B49DF] hover:bg-[#2F3CBF] text-white px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap"
+              className="flex items-center justify-center gap-1.5 bg-[#0B2C6B] hover:bg-[#071E4A] text-white px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[#0B2C6B]"
             >
               {copied ? <Check size={14} /> : <Copy size={14} />}
               <span>{copied ? "Copied" : "Copy Link"}</span>
