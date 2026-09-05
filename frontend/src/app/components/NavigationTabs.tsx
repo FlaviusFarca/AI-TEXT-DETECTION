@@ -19,7 +19,7 @@ export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) 
     <div
       role="tablist"
       aria-label="Detection sections"
-      className="grid grid-cols-4 sm:flex sm:flex-row gap-1.5 sm:gap-2 border-b border-slate-200/80 mb-6 px-0.5 pb-2"
+      className="grid grid-cols-4 sm:flex sm:flex-row gap-2 sm:gap-3 border-b border-slate-200/80 mb-8 px-0.5 pb-3.5 items-stretch"
     >
       {tabs.map(({ key, fullLabel, shortLabel, logo }) => (
         <button
@@ -30,17 +30,17 @@ export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) 
           aria-selected={activeTab === key}
           aria-controls={`panel-${key}`}
           onClick={() => onSelectTab(key)}
-          className={`flex items-center justify-center gap-2 px-2.5 sm:px-4 py-2.5 rounded-xl font-semibold text-xs md:text-sm transition-all whitespace-nowrap cursor-pointer active:scale-[0.98] ${
+          className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3 px-2 sm:px-5 lg:px-6 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl font-semibold text-xs sm:text-[14px] lg:text-[15px] transition-all whitespace-nowrap cursor-pointer active:scale-[0.98] ${
             activeTab === key
-              ? "bg-[#0B2C6B] text-white shadow-sm"
-              : "text-slate-600 hover:text-[#0A192F] hover:bg-slate-100/80"
+              ? "bg-[#0B2C6B] text-white shadow-md shadow-[#0B2C6B]/15 border border-[#0B2C6B]"
+              : "bg-white/80 hover:bg-white text-[#475569] hover:text-[#0A192F] border border-slate-200/80 hover:border-slate-300 shadow-xs"
           }`}
         >
-          <div className="w-5 h-5 rounded-md overflow-hidden shrink-0 flex items-center justify-center p-0.5 bg-white shadow-2xs">
+          <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg overflow-hidden shrink-0 flex items-center justify-center p-1 bg-white shadow-xs border border-slate-200/50">
             <img src={logo} alt={shortLabel} className="w-full h-full object-contain" />
           </div>
-          <span className="hidden sm:inline">{fullLabel}</span>
-          <span className="inline sm:hidden">{shortLabel}</span>
+          <span className="hidden sm:inline font-semibold tracking-[-0.01em]">{fullLabel}</span>
+          <span className="inline sm:hidden font-medium text-[11px]">{shortLabel}</span>
         </button>
       ))}
     </div>
