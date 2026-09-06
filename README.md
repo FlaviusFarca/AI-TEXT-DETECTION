@@ -1,40 +1,240 @@
-# TextScan — AI-Generated Text Detection Platform
+# TextScan — Enterprise AI Text Forensics & Detection Platform
 
-TextScan is a full-stack linguistic forensics platform designed for detecting artificial text generation. It combines fine-tuned neural models (RoBERTa v1 and v2 evaluated on the standardized RAID and HC3 benchmarks) with classical stylometric machine learning (Random Forest on lexical diversity and readability metrics).
+[![CI Pipeline](https://github.com/FlaviusFarca/AI-TEXT-DETECTION/actions/workflows/ci.yml/badge.svg)](https://github.com/FlaviusFarca/AI-TEXT-DETECTION/actions)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.110.0-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com)
+[![Next.js](https://img.shields.io/badge/Next.js-16.3.1-black.svg?logo=next.js)](https://nextjs.org)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.2+-EE4C2C.svg?logo=pytorch)](https://pytorch.org)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791.svg?logo=postgresql)](https://www.postgresql.org)
+[![Redis](https://img.shields.io/badge/Redis-7-DC382D.svg?logo=redis)](https://redis.io)
 
-## Architecture
+**TextScan** is a production-grade linguistic forensics and multi-model text verification suite designed for high-consequence academic, legal, and editorial integrity verification. It combines fine-tuned deep bidirectional transformers (**RoBERTa**) with stylometric random forest ensembles to detect synthetic machine-generated text (ChatGPT, Claude, Gemini, Llama) with calibrated confidence scoring and token-level attribution.
 
-- **frontend/**: Next.js 14 App Router, TypeScript, Tailwind CSS, Vitest + React Testing Library, Recharts
-- **api/**: FastAPI backend, PyTorch neural inference, Token-length weighted aggregation, Stylometric feature extraction, Signed PDF report generation
+---
 
-## Quick Start
+## 🏛️ System Architecture
 
-### 1. Backend (FastAPI)
+```mermaid
+graph TD
+    Client[Web Browser / API Client] -->|HTTPS :443| Nginx[Nginx Reverse Proxy & SSL Offloader]
+    
+    subgraph Frontend Tier
+        Nginx -->|/| NextApp[Next.js 16 App Router
+TypeScript + Tailwind CSS]
+        NextApp --> AppShell[AppShell Architecture]
+        AppShell --> Hooks[Custom Hooks: useDetection, useBatch, useAuth]
+        AppShell --> Context[LanguageContext EN/RO]
+    end
+
+    subgraph Backend Tier
+        Nginx -->|/api| FastAPI[FastAPI REST Engine]
+        FastAPI --> Auth[Dual-Mode Auth: HttpOnly Cookie + Bearer JWT]
+        FastAPI --> Limiter[Distributed Redis Rate Limiter]
+        FastAPI --> Quota[Word Quota Enforcement: 402 Gate]
+        
+        FastAPI --> Pipeline[Modular Pipeline]
+        Pipeline --> Chunker[services/chunker.py: Sentence Splitter & Cache]
+        Pipeline --> Sanitizer[services/text_processor.py: Adversarial Sanitizer]
+        Pipeline --> ModelLoader[services/model_loader.py: Thread-Safe Lazy Loader]
+        Pipeline --> Stylometric[stylometric_engine.py: 12 Forensic Features]
+    end
+
+    subgraph Persistence Tier
+        FastAPI --> DB[(PostgreSQL 16 / SQLite via SQLAlchemy)]
+        FastAPI --> Redis[(Redis Distributed Rate Limiter)]
+        DB --> Alembic[Alembic Database Migrations]
+    end
+```
+
+---
+
+## ✨ Key Forensic Capabilities
+
+1. **Multi-Model Neural Consensus**:
+   - **RoBERTa v1 (Base)**: Fast, memory-efficient neural classification.
+   - **RoBERTa v2 (Large)**: Calibrated against standardized **RAID** and **HC3** forensic benchmarks for subtle paraphrasing and mixed-origin text.
+   - **Weighted Token Aggregation**: Handles documents of up to 150,000 characters with non-linear length-weighted chunk scoring.
+2. **Stylometric Machine Learning**:
+   - Random Forest model trained on 12 linguistic forensic markers: Type-Token Ratio (TTR), Hapax Legomena frequency, Automated Readability Index (ARI), Flesch Reading Ease, sentence length variance, and punctuation entropy.
+3. **Adversarial Sanitization**:
+   - Strips zero-width unicode spaces, homoglyphs, and invisible formatting artifacts commonly injected to evade automated detectors.
+4. **Audit Trail & Cryptographic Signatures**:
+   - Generates verifiable **SHA-256 document fingerprints**.
+   - Produces official signed PDF inspection reports with segment heatmaps and Latin-1 sanitized encoding.
+
+---
+
+## 🔒 Enterprise Security Hardening
+
+- **JWT_SECRET Production Validation**: In production environments (`ENVIRONMENT=production`), the application strictly halts startup if `JWT_SECRET` is unset or remains the default development secret.
+- **Dual-Mode HttpOnly Authentication**:
+  - Web browsers receive JWTs via **secure `httpOnly`, `SameSite=Lax` cookies**, completely eliminating token extraction risks from Cross-Site Scripting (XSS).
+  - External API clients and automation scripts authenticate via standard `Authorization: Bearer <token>` or `X-API-Key: <key>` headers.
+- **Distributed Redis Rate Limiter**:
+  - Implements atomic sliding-window rate limiting (120 requests/minute per IP, user, or API key).
+  - Automatically falls back to an in-memory sliding window if Redis is not configured.
+- **Dynamic CORS**:
+  - Configurable via `CORS_ORIGINS` environment variable to restrict cross-origin access to authorized frontends.
+- **Hardened Nginx Reverse Proxy**:
+  - Pre-configured with HSTS headers (`Strict-Transport-Security`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and request burst buffers.
+
+---
+
+## 🗄️ Database & Schema Migrations
+
+TextScan supports multi-dialect execution via SQLAlchemy:
+- **Local Dev & Testing**: In-memory or local file `sqlite:///textscan.db` with automated column migrations and seeding.
+- **Production**: PostgreSQL 16 with connection pooling (`pool_size=10`, `max_overflow=20`).
+
+### Alembic Migration Commands
+```bash
+cd api
+# Run all pending migrations
+alembic upgrade head
+
+# Generate a new migration schema revision
+alembic revision --autogenerate -m "describe_schema_change"
+
+# Rollback last migration
+alembic downgrade -1
+```
+
+---
+
+## 💳 SaaS Quota Enforcement & Tiered Plans
+
+TextScan enforces real-time account word quotas prior to running expensive GPU/CPU inference. When `words_used + new_words > words_limit`, the API gates execution with **HTTP 402 Payment Required**.
+
+| Tier | Word Limit | Primary Features |
+| :--- | :--- | :--- |
+| **Free Starter** | 5,000 words/mo | RoBERTa v2 single model, single document upload, basic stylometrics |
+| **Pro Researcher** | 50,000 words/mo | All 3 forensic models, multi-model comparison, batch uploads, signed PDF reports |
+| **Institutional & Lab** | 500,000 words/mo | Dedicated API keys, high rate-limit ceiling, zero-retention guarantee |
+
+---
+
+## 🚀 Quick Start Guide
+
+### Prerequisites
+- **Python** 3.11+
+- **Node.js** 20+ & npm
+- (Optional) **Docker** and Docker Compose
+
+---
+
+### Option A: Local Development Setup
+
+#### 1. Backend (FastAPI)
 ```bash
 cd api
 pip install -r requirements.txt
-uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+python main.py
 ```
+*The API will start at `http://localhost:8000` (Swagger docs available at `http://localhost:8000/docs`).*
 
-### 2. Frontend (Next.js)
+#### 2. Frontend (Next.js)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
+*The web studio will launch at `http://localhost:3000`.*
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+---
 
-## Automated Test Suites
+### Option B: Production Docker Deployment
 
-### Backend Unit & Integration Tests (pytest)
+Deploy the full enterprise stack with one command:
+```bash
+docker-compose up -d --build
+```
+This deploys:
+- `textscan-nginx`: SSL Reverse Proxy (Ports 80 & 443)
+- `textscan-frontend`: Next.js Application (Port 3000)
+- `textscan-backend`: FastAPI REST Engine (Port 8000)
+- `textscan-postgres`: PostgreSQL 16 Database (Port 5432)
+- `textscan-redis`: Distributed Rate Limiter & Cache (Port 6379)
+
+---
+
+## 🧪 Comprehensive Test Suites
+
+### Backend Unit & Integration Tests (Pytest — 44 Tests)
 ```bash
 cd api
 pytest tests -v
 ```
+Covers:
+- Model inference, chunking, and adversarial text sanitization
+- Stylometric feature extraction and language guardrails
+- Database seeding, user models, and API key lifecycles
+- User authentication, JWT issuance, and httpOnly cookie delivery
+- Quota gate enforcement (HTTP 402) and SaaS plan updates (`/api/saas/update-plan`)
+- Distributed Redis rate limiter sliding window
 
-### Frontend Component Tests (Vitest)
+### Frontend Component & Hook Tests (Vitest — 27 Tests)
 ```bash
 cd frontend
-npm test
+npm test -- --run
 ```
+Covers:
+- `useDetection` & `useBatchDetection` custom hooks
+- `useAuth` login, token persistence, and logout cycles
+- `LanguageContext` dynamic English / Romanian i18n switching
+- `SingleResultCard`, `CompareCard`, `HighlightedText`, `LinguisticsPanel`, `NavigationTabs`
+
+### End-to-End Browser Tests (Playwright)
+```bash
+cd frontend
+npm run test:e2e
+```
+
+---
+
+## 📖 REST API Reference
+
+### 1. Detect Text
+`POST /api/detect`
+
+```bash
+curl -X POST "http://localhost:8000/api/detect" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <your_jwt_token>" \
+  -d '{
+    "text": "The implementation of distributed systems necessitates robust consensus algorithms.",
+    "models": ["v1", "v2"],
+    "threshold": 0.5
+  }'
+```
+
+### 2. Update Plan
+`POST /api/saas/update-plan`
+
+```bash
+curl -X POST "http://localhost:8000/api/saas/update-plan" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <your_jwt_token>" \
+  -d '{"plan": "Pro Researcher"}'
+```
+
+### 3. Generate Signed PDF Report
+`POST /api/generate-pdf`
+
+```bash
+curl -X POST "http://localhost:8000/api/generate-pdf" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "result": {
+      "model_name": "RoBERTa v2 Calibrated",
+      "prob_ai": 0.88,
+      "prob_human": 0.12,
+      "label": "AI-Generated",
+      "text": "Evaluated document text..."
+    },
+    "filename": "Evaluation_Doc"
+  }' --output TextScan_Report.pdf
+```
+
+---
+
+## 📜 License & Forensic Guarantees
+Developed under the academic forensic baseline standard. Evaluated against the **RAID (Robust AI Detection)** and **HC3 (Human-ChatGPT Comparison Corpus)** benchmarks. Zero user text retention by default.

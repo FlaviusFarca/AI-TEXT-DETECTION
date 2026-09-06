@@ -61,3 +61,21 @@ def test_auth_me_with_bearer_token(client: TestClient):
 def test_auth_me_unauthorized(client: TestClient):
     res = client.get("/api/auth/me")
     assert res.status_code == 401
+
+def test_auth_cookie_login_and_logout(client: TestClient):
+    login_res = client.post("/api/auth/login", json={
+        "email": "developer@textscan.ai",
+        "password": "TextScanDev2026!"
+    })
+    assert login_res.status_code == 200
+    assert "access_token" in login_res.cookies
+
+    # Access /api/auth/me without Authorization header (using cookie)
+    res = client.get("/api/auth/me")
+    assert res.status_code == 200
+    assert res.json()["email"] == "developer@textscan.ai"
+
+    # Logout
+    logout_res = client.post("/api/auth/logout")
+    assert logout_res.status_code == 200
+    assert logout_res.json()["status"] == "logged_out"

@@ -55,3 +55,5 @@ export function extractErrorMessage(err: unknown): string {
   }
   return "An unexpected system error occurred during evaluation.";
 }
+
+export default apiClient;

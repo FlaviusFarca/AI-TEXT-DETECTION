@@ -239,3 +239,43 @@ def test_saas_history_and_real_hash_lookup(client):
     assert v_data["sha256"] == doc_hash
     assert "verdict" in v_data
 
+def test_saas_update_plan(client):
+    # Update to Pro Researcher
+    res = client.post("/api/saas/update-plan", json={"plan": "Pro Researcher"})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["plan"] == "Pro Researcher"
+    assert data["words_limit"] == 50000
+
+    # Verify usage endpoint reflects new plan and limit
+    usage_res = client.get("/api/saas/usage")
+    assert usage_res.status_code == 200
+    assert usage_res.json()["plan"] == "Pro Researcher"
+    assert usage_res.json()["words_limit"] == 50000
+
+    # Invalid plan returns 400
+    bad_res = client.post("/api/saas/update-plan", json={"plan": "SuperUltraEnterprise"})
+    assert bad_res.status_code == 400
+
+def test_quota_enforcement_402(client, db_session):
+    import models_db
+    # Set user words_used to equal words_limit
+    user = db_session.query(models_db.User).first()
+    assert user is not None
+    user.words_limit = 100
+    user.words_used = 100
+    db_session.commit()
+
+    # Attempt detect: should return 402 Payment Required
+    res = client.post("/api/detect", json={"text": "This request should exceed the quota limit.", "models": ["v2"]})
+    assert res.status_code == 402
+    assert "Word quota limit reached" in res.json()["detail"]
+
+    # Attempt batch-detect: should return 402
+    batch_res = client.post("/api/batch-detect", json={
+        "items": [{"filename": "doc.txt", "text": "Some text to detect."}],
+        "models": ["v2"]
+    })
+    assert batch_res.status_code == 402
+    assert "Batch word quota exceeded" in batch_res.json()["detail"]
+

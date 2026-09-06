@@ -5,15 +5,22 @@ import time
 import datetime
 import hashlib
 import secrets
+import os
+import logging
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from typing import List, Optional
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Request, Depends, status
-from fastapi.responses import Response
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Request, Depends, status, Response
 from pydantic import BaseModel, Field, EmailStr
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 import uvicorn
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] [%(name)s]: %(message)s",
+)
+logger = logging.getLogger("textscan")
 
 import database
 import models_db
@@ -46,7 +53,41 @@ class InMemoryRateLimiter:
         self.requests[key].append(now)
         return True
 
-rate_limiter = InMemoryRateLimiter(requests_per_minute=120)
+class RateLimiter:
+    """
+    Distributed Redis rate limiter with transparent fallback to in-memory sliding window.
+    """
+    def __init__(self, requests_per_minute: int = 120):
+        self.rpm = requests_per_minute
+        self.in_memory = InMemoryRateLimiter(requests_per_minute=requests_per_minute)
+        self.redis_client = None
+        
+        redis_url = os.environ.get("REDIS_URL")
+        if redis_url:
+            try:
+                import redis
+                client = redis.from_url(redis_url, decode_responses=True)
+                client.ping()
+                self.redis_client = client
+                logger.info("Distributed Redis rate limiter initialized (%s)", redis_url)
+            except Exception as e:
+                logger.warning("Redis rate limiter unavailable (%s), falling back to in-memory: %s", redis_url, e)
+                self.redis_client = None
+
+    def check(self, key: str) -> bool:
+        if self.redis_client:
+            try:
+                r_key = f"ratelimit:{key}"
+                current = self.redis_client.incr(r_key)
+                if current == 1:
+                    self.redis_client.expire(r_key, 60)
+                return current <= self.rpm
+            except Exception as e:
+                logger.warning("Redis rate limit check error (%s), using in-memory fallback", e)
+                return self.in_memory.check(key)
+        return self.in_memory.check(key)
+
+rate_limiter = RateLimiter(requests_per_minute=120)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -58,15 +99,21 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="TextScan AI Detector API", lifespan=lifespan)
 
-# Setup CORS for the Next.js frontend
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
+# Setup CORS for the Next.js frontend (dynamic from env in production)
+cors_origins_env = os.environ.get("CORS_ORIGINS")
+if cors_origins_env:
+    allow_origins = [orig.strip() for orig in cors_origins_env.split(",") if orig.strip()]
+else:
+    allow_origins = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
         "http://localhost:8000",
         "http://127.0.0.1:8000",
-    ],
+    ]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allow_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -105,6 +152,15 @@ class PDFRequest(BaseModel):
 
 class CreateApiKeyRequest(BaseModel):
     name: str
+
+class UpdatePlanRequest(BaseModel):
+    plan: str
+
+PLAN_LIMITS = {
+    "Free Starter": 5000,
+    "Pro Researcher": 50000,
+    "Institutional & Lab": 500000,
+}
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -160,7 +216,7 @@ def read_root():
 # ── Authentication Endpoints ──────────────────────────────────────────────────
 
 @app.post("/api/auth/register")
-def register(req: RegisterRequest, db: Session = Depends(database.get_db)):
+def register(req: RegisterRequest, response: Response, db: Session = Depends(database.get_db)):
     email_clean = req.email.strip().lower()
     if not email_clean or "@" not in email_clean:
         raise HTTPException(status_code=400, detail="Invalid email address.")
@@ -185,6 +241,16 @@ def register(req: RegisterRequest, db: Session = Depends(database.get_db)):
     db.refresh(new_user)
 
     token = auth.create_access_token({"sub": new_user.email, "id": new_user.id})
+    is_prod = os.environ.get("ENVIRONMENT") == "production"
+    response.set_cookie(
+        key="access_token",
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=is_prod,
+        max_age=auth.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+    logger.info("Registered new user: %s", new_user.email)
     return {
         "access_token": token,
         "token_type": "bearer",
@@ -199,13 +265,23 @@ def register(req: RegisterRequest, db: Session = Depends(database.get_db)):
     }
 
 @app.post("/api/auth/login")
-def login(req: LoginRequest, db: Session = Depends(database.get_db)):
+def login(req: LoginRequest, response: Response, db: Session = Depends(database.get_db)):
     email_clean = req.email.strip().lower()
     user = db.query(models_db.User).filter(models_db.User.email == email_clean).first()
     if not user or not auth.verify_password(req.password, user.password_hash or ""):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
     token = auth.create_access_token({"sub": user.email, "id": user.id})
+    is_prod = os.environ.get("ENVIRONMENT") == "production"
+    response.set_cookie(
+        key="access_token",
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=is_prod,
+        max_age=auth.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+    logger.info("User logged in: %s", user.email)
     return {
         "access_token": token,
         "token_type": "bearer",
@@ -218,6 +294,11 @@ def login(req: LoginRequest, db: Session = Depends(database.get_db)):
             "words_limit": user.words_limit,
         }
     }
+
+@app.post("/api/auth/logout")
+def logout(response: Response):
+    response.delete_cookie(key="access_token")
+    return {"status": "logged_out", "message": "Successfully logged out."}
 
 @app.get("/api/auth/me")
 def get_me(user: models_db.User = Depends(auth.get_current_user)):
@@ -250,6 +331,17 @@ def detect(
     if len(req.text) > 150_000:
         raise HTTPException(status_code=413, detail="Payload too large. Maximum text length is 150,000 characters (~25,000 words).")
         
+    words_count = len(req.text.strip().split())
+    chars_count = len(req.text)
+
+    # Word quota limit enforcement
+    target_user = user or db.query(models_db.User).first()
+    if target_user and (target_user.words_used + words_count > target_user.words_limit):
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=f"Word quota limit reached: account used {target_user.words_used:,} of {target_user.words_limit:,} words allowance. Please upgrade your plan in the Pricing modal.",
+        )
+
     try:
         ling_stats = compute_text_linguistics(req.text)
         
@@ -274,7 +366,6 @@ def detect(
 
         # Persist scan records and update user word quota
         try:
-            target_user = user or db.query(models_db.User).first()
             if target_user:
                 target_user.words_used += words_count
 
@@ -297,7 +388,7 @@ def detect(
             db.commit()
         except Exception as db_err:
             db.rollback()
-            print(f"[SQL Database Warning]: {db_err}")
+            logger.warning("SQL Database Warning: %s", db_err)
         
         return {
             "results": results,
@@ -406,6 +497,14 @@ def batch_detect(
     if not req.items:
         raise HTTPException(status_code=400, detail="No items provided.")
         
+    total_batch_words = sum(len(item.text.strip().split()) for item in req.items if item.text.strip())
+    target_user = user or db.query(models_db.User).first()
+    if target_user and (target_user.words_used + total_batch_words > target_user.words_limit):
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=f"Batch word quota exceeded: required {total_batch_words:,} words, but account only has {max(0, target_user.words_limit - target_user.words_used):,} words remaining ({target_user.words_used:,}/{target_user.words_limit:,} used). Please upgrade your plan.",
+        )
+
     try:
         results = []
         target_models = req.models if (req.models and len(req.models) > 0) else ([req.model] if req.model != "compare" else ["v1", "v2"])
@@ -423,10 +522,8 @@ def batch_detect(
                 results.append(res)
 
         try:
-            target_user = user or db.query(models_db.User).first()
-            total_words = sum(len(item.text.strip().split()) for item in req.items if item.text.strip())
             if target_user:
-                target_user.words_used += total_words
+                target_user.words_used += total_batch_words
 
             for res in results:
                 doc_hash = hashlib.sha256(
@@ -449,7 +546,7 @@ def batch_detect(
             db.commit()
         except Exception as db_err:
             db.rollback()
-            print(f"[SQL Database Warning (batch)]: {db_err}")
+            logger.warning("SQL Database Warning (batch): %s", db_err)
 
         return {"results": results}
     except Exception as e:
@@ -620,6 +717,35 @@ async def clear_saas_history(
         query.delete()
     db.commit()
     return {"status": "cleared"}
+
+@app.post("/api/saas/update-plan")
+def update_saas_plan(
+    req: UpdatePlanRequest,
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    target_user = user or db.query(models_db.User).first()
+    if not target_user:
+        raise HTTPException(status_code=404, detail="User account not found.")
+
+    plan_name = req.plan.strip()
+    if plan_name not in PLAN_LIMITS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid plan '{plan_name}'. Must be one of: {list(PLAN_LIMITS.keys())}"
+        )
+
+    target_user.plan = plan_name
+    target_user.words_limit = PLAN_LIMITS[plan_name]
+    db.commit()
+    db.refresh(target_user)
+    logger.info("Updated plan for user %s to '%s' (limit: %d)", target_user.email, target_user.plan, target_user.words_limit)
+    return {
+        "status": "success",
+        "plan": target_user.plan,
+        "words_limit": target_user.words_limit,
+        "words_used": target_user.words_used,
+    }
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

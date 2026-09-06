@@ -1,16 +1,30 @@
 import os
 import datetime
+import logging
 from typing import Optional
 import jwt
 import bcrypt
-from fastapi import Header, HTTPException, status, Depends
+from fastapi import Header, HTTPException, status, Depends, Request
 from sqlalchemy.orm import Session
 import database
 import models_db
 
-JWT_SECRET = os.environ.get("JWT_SECRET", "textscan-dev-secret-key-change-in-production-2026-sha256")
+logger = logging.getLogger("textscan.auth")
+
+DEFAULT_DEV_SECRET = "textscan-dev-secret-key-change-in-production-2026-sha256"
+JWT_SECRET = os.environ.get("JWT_SECRET", DEFAULT_DEV_SECRET)
 JWT_ALGORITHM = os.environ.get("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))  # 24 hours
+ENVIRONMENT = os.environ.get("ENVIRONMENT", "development").lower()
+
+if ENVIRONMENT == "production":
+    if not os.environ.get("JWT_SECRET") or JWT_SECRET == DEFAULT_DEV_SECRET:
+        raise RuntimeError(
+            "FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable must be explicitly defined with a strong secret in production."
+        )
+else:
+    if JWT_SECRET == DEFAULT_DEV_SECRET:
+        logger.warning("Using default dev JWT_SECRET. Set JWT_SECRET in environment for production deployments.")
 
 def hash_password(password: str) -> str:
     """Hash a plaintext password using bcrypt with a salt."""
@@ -45,14 +59,16 @@ def decode_access_token(token: str) -> Optional[dict]:
         return None
 
 def get_optional_current_user(
+    request: Request,
     authorization: Optional[str] = Header(None),
     x_api_key: Optional[str] = Header(None),
     db: Session = Depends(database.get_db),
 ) -> Optional[models_db.User]:
     """
-    Extract user from Bearer JWT or X-API-Key if provided, otherwise return None (guest mode).
+    Extract user from Bearer JWT, X-API-Key, or httpOnly cookie ('access_token') if provided,
+    otherwise return None (guest mode).
     """
-    # 1. Check Bearer Token
+    # 1. Check Bearer Token in Authorization header
     if authorization and authorization.startswith("Bearer "):
         token = authorization.split(" ")[1]
         payload = decode_access_token(token)
@@ -72,6 +88,17 @@ def get_optional_current_user(
             except Exception:
                 db.rollback()
             return api_key_record.user
+
+    # 3. Check httpOnly cookie ('access_token')
+    if request:
+        cookie_token = request.cookies.get("access_token")
+        if cookie_token:
+            payload = decode_access_token(cookie_token)
+            if payload and "sub" in payload:
+                email = payload["sub"]
+                user = db.query(models_db.User).filter(models_db.User.email == email).first()
+                if user:
+                    return user
 
     return None
 

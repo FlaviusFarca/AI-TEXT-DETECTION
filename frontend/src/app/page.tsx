@@ -9,20 +9,13 @@ import { useLanguage } from "./context/LanguageContext";
 import { SAMPLES } from "./constants/samples";
 import { DetectionResult, HistoryEntry } from "./types";
 
-// Modular Navigation & Content Tabs
-import { NavigationTabs, type TabKey } from "./components/NavigationTabs";
+// Layout & Workspace Tabs
+import { AppShell } from "./components/layout/AppShell";
+import { type TabKey } from "./components/NavigationTabs";
 import { TextWorkbenchTab } from "./components/text-tab/TextWorkbenchTab";
 import { FileUploadTab } from "./components/file-tab/FileUploadTab";
 import { ModelGuideTab } from "./components/guide-tab/ModelGuideTab";
 import { BenchmarkMetricsTab } from "./components/metrics-tab/BenchmarkMetricsTab";
-import { HistoryDrawer } from "./components/text-tab/HistoryDrawer";
-
-// SaaS Platform Shell & Modals
-import { SaaSTopNavbar } from "./components/saas/SaaSTopNavbar";
-import { PricingModal } from "./components/saas/PricingModal";
-import { ApiKeysModal } from "./components/saas/ApiKeysModal";
-import { ShareReportModal } from "./components/saas/ShareReportModal";
-import { AuthModal } from "./components/saas/AuthModal";
 
 export default function Home() {
   const { addToast } = useToast();
@@ -32,11 +25,8 @@ export default function Home() {
   // Tab navigation & URL deep-linking
   const [activeTab, setActiveTab] = useState<TabKey>("text");
 
-  // Modals state
-  const [showPricingModal, setShowPricingModal] = useState(false);
-  const [showApiKeysModal, setShowApiKeysModal] = useState(false);
+  // Modal / Drawer state needed for workbench interactions
   const [showShareModal, setShowShareModal] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
   const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
   const [shareTargetResult, setShareTargetResult] = useState<DetectionResult | null>(null);
 
@@ -148,115 +138,79 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] text-[#0F172A] font-sans pb-28 sm:pb-36 selection:bg-[#4F46E5] selection:text-white">
-      {/* ── SAAS TOP APPLICATION HEADER ── */}
-      <SaaSTopNavbar
-        onOpenPricing={() => setShowPricingModal(true)}
-        onOpenApiKeys={() => setShowApiKeysModal(true)}
-        onOpenAuth={() => setShowAuthModal(true)}
-      />
+    <AppShell
+      activeTab={activeTab}
+      onSelectTab={handleSelectTab}
+      history={history}
+      clearHistory={clearHistory}
+      onRestoreHistory={handleSelectHistoryEntry}
+      shareTargetResult={shareTargetResult}
+      showShareModal={showShareModal}
+      setShowShareModal={setShowShareModal}
+      showHistoryDrawer={showHistoryDrawer}
+      setShowHistoryDrawer={setShowHistoryDrawer}
+      onShowToast={addToast}
+    >
+      {activeTab === "text" && (
+        <TextWorkbenchTab
+          text={text}
+          setText={setText}
+          loading={loading}
+          selectedModels={selectedModels}
+          setSelectedModels={setSelectedModels}
+          threshold={threshold}
+          setThreshold={setThreshold}
+          showAdvanced={showAdvanced}
+          setShowAdvanced={setShowAdvanced}
+          wordsCount={wordsCount}
+          charsCount={charsCount}
+          readTime={readTime}
+          tokensCount={tokensCount}
+          numChunks={numChunks}
+          historyCount={history.length}
+          onSetSample={handleSetSample}
+          onOpenHistory={() => setShowHistoryDrawer(true)}
+          onDetect={handleDetect}
+          onClear={handleClear}
+          addToast={addToast}
+          results={results}
+          mode={mode}
+          linguistics={linguistics}
+          activeInspectorTab={activeInspectorTab}
+          setActiveInspectorTab={setActiveInspectorTab}
+          hoveredSegment={hoveredSegment}
+          setHoveredSegment={setHoveredSegment}
+          recentHistory={recentHistory}
+          onDownloadPDF={handleDownloadPDF}
+          onShare={handleShare}
+          onSelectHistoryEntry={handleSelectHistoryEntry}
+        />
+      )}
 
-      <main className="max-w-6xl mx-auto pt-6 px-6">
-        {/* ── NAVIGATION TABS ── */}
-        <NavigationTabs activeTab={activeTab} onSelectTab={handleSelectTab} />
+      {activeTab === "file" && (
+        <FileUploadTab
+          loadedFiles={loadedFiles}
+          selectedFileIndices={selectedFileIndices}
+          setSelectedFileIndices={setSelectedFileIndices}
+          selectedModels={selectedModels}
+          setSelectedModels={setSelectedModels}
+          batchThreshold={batchThreshold}
+          setBatchThreshold={setBatchThreshold}
+          batchLoading={batchLoading}
+          batchProgress={batchProgress}
+          batchResults={batchResults}
+          onFileUpload={handleFileUpload}
+          onRemoveFile={handleRemoveFile}
+          onBatchDetect={handleBatchDetect}
+          onClearBatch={handleClearBatch}
+          onExportTXT={exportBatchTXT}
+          onExportCSV={exportBatchCSV}
+          onDownloadPDF={handleBatchDownloadPDF}
+        />
+      )}
 
-        {/* ── WORKSPACE TABS CONTENT ── */}
-        {activeTab === "text" && (
-          <TextWorkbenchTab
-            text={text}
-            setText={setText}
-            loading={loading}
-            selectedModels={selectedModels}
-            setSelectedModels={setSelectedModels}
-            threshold={threshold}
-            setThreshold={setThreshold}
-            showAdvanced={showAdvanced}
-            setShowAdvanced={setShowAdvanced}
-            wordsCount={wordsCount}
-            charsCount={charsCount}
-            readTime={readTime}
-            tokensCount={tokensCount}
-            numChunks={numChunks}
-            historyCount={history.length}
-            onSetSample={handleSetSample}
-            onOpenHistory={() => setShowHistoryDrawer(true)}
-            onDetect={handleDetect}
-            onClear={handleClear}
-            addToast={addToast}
-            results={results}
-            mode={mode}
-            linguistics={linguistics}
-            activeInspectorTab={activeInspectorTab}
-            setActiveInspectorTab={setActiveInspectorTab}
-            hoveredSegment={hoveredSegment}
-            setHoveredSegment={setHoveredSegment}
-            recentHistory={recentHistory}
-            onDownloadPDF={handleDownloadPDF}
-            onShare={handleShare}
-            onSelectHistoryEntry={handleSelectHistoryEntry}
-          />
-        )}
-
-        {activeTab === "file" && (
-          <FileUploadTab
-            loadedFiles={loadedFiles}
-            selectedFileIndices={selectedFileIndices}
-            setSelectedFileIndices={setSelectedFileIndices}
-            selectedModels={selectedModels}
-            setSelectedModels={setSelectedModels}
-            batchThreshold={batchThreshold}
-            setBatchThreshold={setBatchThreshold}
-            batchLoading={batchLoading}
-            batchProgress={batchProgress}
-            batchResults={batchResults}
-            onFileUpload={handleFileUpload}
-            onRemoveFile={handleRemoveFile}
-            onBatchDetect={handleBatchDetect}
-            onClearBatch={handleClearBatch}
-            onExportTXT={exportBatchTXT}
-            onExportCSV={exportBatchCSV}
-            onDownloadPDF={handleBatchDownloadPDF}
-          />
-        )}
-
-        {activeTab === "guide" && <ModelGuideTab />}
-        {activeTab === "metrics" && <BenchmarkMetricsTab />}
-      </main>
-
-      {/* ── MODALS & DRAWERS ── */}
-      <PricingModal
-        isOpen={showPricingModal}
-        onClose={() => setShowPricingModal(false)}
-        onSelectPlan={(plan) => {
-          addToast(`Plan updated to ${plan}.`, "success");
-          setShowPricingModal(false);
-        }}
-      />
-
-      <ApiKeysModal
-        isOpen={showApiKeysModal}
-        onClose={() => setShowApiKeysModal(false)}
-      />
-
-      <ShareReportModal
-        isOpen={showShareModal}
-        onClose={() => setShowShareModal(false)}
-        result={shareTargetResult}
-      />
-
-      <AuthModal
-        isOpen={showAuthModal}
-        onClose={() => setShowAuthModal(false)}
-        onSuccess={(msg) => addToast(msg, "success")}
-      />
-
-      <HistoryDrawer
-        showHistory={showHistoryDrawer}
-        setShowHistory={setShowHistoryDrawer}
-        history={history}
-        clearHistory={clearHistory}
-        onRestore={handleSelectHistoryEntry}
-      />
-    </div>
+      {activeTab === "guide" && <ModelGuideTab />}
+      {activeTab === "metrics" && <BenchmarkMetricsTab />}
+    </AppShell>
   );
 }

@@ -18,7 +18,7 @@ export const translations: Translations = {
   "nav.guide": { en: "Model Guide", ro: "Ghid Modele" },
   "nav.metrics": { en: "Performance Metrics", ro: "Metrice Performanță" },
 
-  // Hero
+  // Hero & Header
   "hero.title": { en: "AI Generated Text Detection", ro: "Detecție Text Generat de AI" },
   "hero.subtitle": { 
     en: "Neural (RoBERTa) & Stylometric Forensics — Multi-model text verification studio with calibrated confidence scoring.", 
@@ -50,9 +50,45 @@ export const translations: Translations = {
   "auth.sign_up": { en: "Create Account", ro: "Creează Cont" },
   "auth.logout": { en: "Sign Out", ro: "Deconectare" },
   "auth.guest": { en: "Guest Mode", ro: "Mod Vizitator" },
+  "auth.email": { en: "Email Address", ro: "Adresă de Email" },
+  "auth.password": { en: "Password", ro: "Parolă" },
+  "auth.full_name": { en: "Full Name", ro: "Nume Complet" },
   "saas.pricing": { en: "Pricing & Plans", ro: "Planuri & Prețuri" },
   "saas.api_keys": { en: "API & Webhooks", ro: "Chei API & Webhooks" },
   "saas.history": { en: "Audit History", ro: "Istoric Verificări" },
+
+  // Pricing Modal
+  "pricing.title": { en: "Calibrated Detection Plans", ro: "Planuri de Detecție Calibrate" },
+  "pricing.subtitle": { en: "Select the forensic tier that matches your research or organization workload.", ro: "Selectează nivelul criminalistic potrivit pentru cercetare sau volum organizațional." },
+  "pricing.monthly": { en: "Monthly", ro: "Lunar" },
+  "pricing.annual": { en: "Annual (Save 20%)", ro: "Anual (Economisește 20%)" },
+  "pricing.starter_plan": { en: "Free Starter", ro: "Starter Gratuit" },
+  "pricing.pro_plan": { en: "Pro Researcher", ro: "Pro Cercetător" },
+  "pricing.institutional_plan": { en: "Institutional & Lab", ro: "Instituțional & Laborator" },
+  "pricing.current_plan": { en: "Current Plan", ro: "Plan Curent" },
+  "pricing.upgrade_plan": { en: "Upgrade Plan", ro: "Schimbă Planul" },
+
+  // API Keys Modal
+  "api_keys.title": { en: "Developer API Keys", ro: "Chei API Dezvoltator" },
+  "api_keys.subtitle": { en: "Integrate TextScan directly into your LMS, editorial pipeline, or research scripts.", ro: "Integrează TextScan direct în LMS, pipeline editorial sau scripturi de cercetare." },
+  "api_keys.create": { en: "Create New Key", ro: "Creează Cheie Nouă" },
+  "api_keys.name_placeholder": { en: "Key name (e.g. Production CI/CD)", ro: "Nume cheie (ex: CI/CD Producție)" },
+  "api_keys.rate_limit_info": { en: "Default quota: 120 req/min with burst buffer", ro: "Cotă implicită: 120 cereri/min cu buffer burst" },
+
+  // File Upload Tab
+  "file_tab.drop_title": { en: "Drop documents to analyze", ro: "Trage documentele pentru analiză" },
+  "file_tab.drop_desc": { en: "Supports PDF, DOCX, TXT, CSV up to 25 MB each", ro: "Suportă PDF, DOCX, TXT, CSV până la 25 MB fiecare" },
+  "file_tab.browse_files": { en: "Browse files", ro: "Selectează fișiere" },
+  "file_tab.batch_scan": { en: "Run Batch Forensic Scan", ro: "Rulează Scanare Criminalistică Batch" },
+  "file_tab.clear_files": { en: "Clear All", ro: "Șterge Tot" },
+  "file_tab.export_csv": { en: "Export CSV", ro: "Exportă CSV" },
+  "file_tab.export_txt": { en: "Export TXT", ro: "Exportă TXT" },
+
+  // History Drawer
+  "history.title": { en: "Verification Audit Trail", ro: "Jurnal de Verificare Criminalistică" },
+  "history.empty": { en: "No evaluations recorded yet.", ro: "Nicio evaluare înregistrată încă." },
+  "history.clear": { en: "Clear History", ro: "Șterge Istoric" },
+  "history.restore": { en: "Load Text", ro: "Încarcă Text" },
 };
 
 interface LanguageContextType {
