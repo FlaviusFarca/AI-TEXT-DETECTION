@@ -15,13 +15,25 @@ export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) 
     { key: "metrics", fullLabel: "Performance Metrics", shortLabel: "Metrics", logo: "/brand/tab_metrics.png" },
   ];
 
+  const handleKeyDown = (e: React.KeyboardEvent, index: number) => {
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      const nextIdx = (index + 1) % tabs.length;
+      onSelectTab(tabs[nextIdx].key);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      const prevIdx = (index - 1 + tabs.length) % tabs.length;
+      onSelectTab(tabs[prevIdx].key);
+    }
+  };
+
   return (
     <div
       role="tablist"
       aria-label="Detection sections"
-      className="grid grid-cols-4 sm:flex sm:flex-row gap-0 border-b border-slate-200 mb-8 sm:mb-10"
+      className="grid grid-cols-4 sm:flex sm:flex-row gap-1 bg-slate-100/90 border border-slate-200/60 rounded-xl p-1 mb-6 sm:mb-8 shadow-2xs"
     >
-      {tabs.map(({ key, fullLabel, shortLabel, logo }) => (
+      {tabs.map(({ key, fullLabel, shortLabel, logo }, index) => (
         <button
           key={key}
           role="tab"
@@ -29,23 +41,27 @@ export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) 
           aria-label={fullLabel}
           aria-selected={activeTab === key}
           aria-controls={`panel-${key}`}
+          tabIndex={activeTab === key ? 0 : -1}
+          onKeyDown={(e) => handleKeyDown(e, index)}
           onClick={() => onSelectTab(key)}
-          className={`group flex items-center justify-center gap-2 px-1 sm:px-4 lg:px-5 py-2.5 sm:py-3 text-xs sm:text-sm transition-colors duration-200 whitespace-nowrap cursor-pointer -mb-px border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+          className={`group flex items-center justify-center gap-1.5 sm:gap-2.5 px-2 sm:px-4 py-2 sm:py-2.2 text-xs sm:text-sm transition-all duration-150 whitespace-nowrap cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
             activeTab === key
-              ? "border-[#2563EB] text-[#0F172A] font-semibold"
-              : "border-transparent text-[#64748B] hover:text-[#0F172A]"
+              ? "bg-white text-slate-900 font-medium shadow-xs border border-black/[0.04]"
+              : "text-slate-500 hover:text-slate-900 hover:bg-white/50 border border-transparent"
           }`}
         >
-          <img
-            src={logo}
-            alt=""
-            aria-hidden="true"
-            className={`w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0 hidden sm:block transition-opacity duration-200 ${
-              activeTab === key ? "opacity-100" : "opacity-60 group-hover:opacity-100"
-            }`}
-          />
+          <div className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 flex items-center justify-center">
+            <img
+              src={logo}
+              alt=""
+              aria-hidden="true"
+              className={`w-full h-full object-contain transition-all duration-150 ${
+                activeTab === key ? "opacity-100 scale-105" : "opacity-50 group-hover:opacity-100"
+              }`}
+            />
+          </div>
           <span className="hidden sm:inline tracking-[-0.01em]">{fullLabel}</span>
-          <span className="inline sm:hidden">{shortLabel}</span>
+          <span className="inline sm:hidden text-[11px] font-medium">{shortLabel}</span>
         </button>
       ))}
     </div>

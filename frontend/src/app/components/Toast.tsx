@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -49,9 +49,9 @@ const STYLES = {
     bar: "bg-red-400",
   },
   info: {
-    container: "bg-white border border-[#2563EB]/20 shadow-lg shadow-[#2563EB]/10",
-    icon: "text-[#2563EB]",
-    bar: "bg-[#2563EB]",
+    container: "bg-white border border-[#4F46E5]/20 shadow-lg shadow-[#4F46E5]/10",
+    icon: "text-[#4F46E5]",
+    bar: "bg-[#4F46E5]",
   },
 } as const;
 
@@ -64,6 +64,14 @@ function ToastItem({
 }) {
   const Icon = ICONS[toast.type];
   const styles = STYLES[toast.type];
+  const { id } = toast;
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      onRemove(id);
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [id, onRemove]);
 
   return (
     <div
@@ -85,7 +93,7 @@ function ToastItem({
       <button
         onClick={() => onRemove(toast.id)}
         aria-label="Close notification"
-        className="shrink-0 text-[#94A3B8] hover:text-[#0F172A] transition-colors cursor-pointer mt-0.5 focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded"
+        className="shrink-0 text-[#94A3B8] hover:text-[#0F172A] transition-colors cursor-pointer mt-0.5 focus-visible:ring-2 focus-visible:ring-[#4F46E5] rounded"
       >
         <X size={14} />
       </button>
@@ -103,11 +111,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const addToast = useCallback((message: string, type: ToastType = "info") => {
     const id = nextId++;
     setToasts((prev) => [...prev, { id, message, type }]);
-
-    // Auto-remove after 4.5s
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4500);
   }, []);
 
   const removeToast = useCallback((id: number) => {

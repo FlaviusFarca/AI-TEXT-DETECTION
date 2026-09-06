@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { Clock, X, Trash2 } from "lucide-react";
 import type { HistoryEntry } from "../../types";
+import { getVerdictStyles } from "../../utils/semanticColors";
 
 interface HistoryDrawerProps {
   showHistory: boolean;
@@ -35,80 +36,73 @@ export function HistoryDrawer({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white w-full max-w-md h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto cursor-default animate-in slide-in-from-right duration-250 ease-spring"
+        className="bg-white w-full max-w-md h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto cursor-default animate-in slide-in-from-right duration-200"
       >
         <div>
           <div className="flex items-center justify-between pb-4 border-b border-slate-200/80">
             <div className="flex items-center gap-2">
-              <Clock size={18} className="text-[#2563EB]" />
-              <h3 className="font-display font-bold text-base text-[#0F172A]">Analysis History</h3>
+              <Clock size={18} className="text-slate-400" />
+              <h3 className="font-display font-bold text-base text-slate-900">Analysis History</h3>
             </div>
             <button
               onClick={() => setShowHistory(false)}
               aria-label="Close history drawer"
-              className="p-1 text-[#64748B] hover:text-[#0F172A] rounded-lg hover:bg-slate-100 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none"
+              className="p-1 text-slate-400 hover:text-slate-900 rounded-lg hover:bg-slate-100 cursor-pointer focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:outline-none"
             >
               <X size={18} />
             </button>
           </div>
 
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 space-y-2.5">
             {history.length === 0 ? (
-              <p className="text-xs text-[#64748B] text-center py-8">No analyses recorded yet.</p>
+              <p className="text-xs text-slate-400 text-center py-8">No analyses recorded yet.</p>
             ) : (
               history.map((item) => {
                 const primary = item.response.results?.[0];
                 const aiPct = primary?.prob_ai ?? 0;
-                const isAi = aiPct >= 50;
+                const { verdictLabel, badgeClass } = getVerdictStyles(
+                  primary?.label || "",
+                  aiPct,
+                  50
+                );
+
                 return (
-                  <div
+                  <button
                     key={item.id}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        onRestore(item);
-                        setShowHistory(false);
-                      }
-                    }}
+                    type="button"
                     onClick={() => {
                       onRestore(item);
                       setShowHistory(false);
                     }}
-                    className="p-3.5 border border-slate-200/80 rounded-xl hover:border-[#2563EB] hover:bg-slate-50/60 cursor-pointer transition-all space-y-2 focus:outline-none focus:ring-2 focus:ring-[#2563EB] active:scale-[0.99] shadow-2xs"
+                    className="w-full text-left p-3.5 border border-slate-200/80 rounded-xl hover:border-slate-400 hover:bg-slate-50/80 cursor-pointer transition-all space-y-2 focus:outline-none focus:ring-2 focus:ring-slate-900 active:scale-[0.99] shadow-2xs block"
                   >
                     <div className="flex justify-between items-center text-[11px]">
-                      <div className="flex items-center gap-1.5 font-mono text-[#64748B]">
+                      <div className="flex items-center gap-1.5 font-mono tabular-nums text-slate-400">
                         <span>{new Date(item.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                         {primary?.model_key && (
-                          <span className="bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] px-1.5 py-0.5 rounded font-semibold text-[9.5px]">
+                          <span className="bg-slate-100 text-slate-700 border border-slate-200 px-1.5 py-0.5 rounded font-medium text-[9.5px]">
                             {primary.model_key.toUpperCase()}
                           </span>
                         )}
                       </div>
-                      <span
-                        className={`font-semibold px-2 py-0.5 rounded-md text-[10px] ${
-                          isAi ? "bg-red-50 text-red-700 border border-red-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                        }`}
-                      >
-                        {isAi ? "AI-Generated" : "Human"} ({aiPct.toFixed(0)}%)
+                      <span className={`font-semibold px-2 py-0.5 rounded-md text-[10px] ${badgeClass}`}>
+                        {verdictLabel} ({aiPct.toFixed(0)}%)
                       </span>
                     </div>
-                    <p className="text-xs text-[#0F172A] line-clamp-2 italic leading-relaxed">
+                    <p className="text-xs text-slate-800 line-clamp-2 leading-relaxed">
                       &ldquo;{item.textSnippet}&rdquo;
                     </p>
                     {primary?.sha256_hash && (
-                      <div className="flex items-center justify-between text-[10.5px] text-[#64748B] pt-0.5 border-t border-slate-100">
+                      <div className="flex items-center justify-between text-[10.5px] text-slate-400 pt-0.5 border-t border-slate-100">
                         <span className="font-mono truncate max-w-[180px]">
                           sha256: {primary.sha256_hash.slice(0, 12)}...
                         </span>
-                        <span className="text-[#2563EB] font-semibold text-[10px] bg-[#EFF6FF] px-1.5 py-0.5 rounded border border-[#BFDBFE]">
+                        <span className="text-slate-600 font-medium text-[10px] bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
                           SQL Audit Trail
                         </span>
                       </div>
                     )}
-                  </div>
+                  </button>
                 );
               })
             )}
@@ -119,7 +113,7 @@ export function HistoryDrawer({
           <div className="pt-4 border-t border-slate-200">
             <button
               onClick={clearHistory}
-              className="w-full flex items-center justify-center gap-1.5 text-xs text-red-600 hover:text-red-700 py-2 border border-red-200 rounded-xl hover:bg-red-50 cursor-pointer transition-colors"
+              className="w-full flex items-center justify-center gap-1.5 text-xs text-rose-600 hover:text-rose-700 py-2 border border-rose-200 rounded-xl hover:bg-rose-50 cursor-pointer transition-colors"
             >
               <Trash2 size={13} />
               Clear all history

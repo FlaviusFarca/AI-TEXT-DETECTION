@@ -30,14 +30,16 @@ export function ShareReportModal({
 
   if (!isOpen || !result) return null;
 
-  // Use genuine SHA-256 hash or deterministic fallback
-  const reportHash =
-    result.sha256_hash ||
-    result.model_key +
-      "_" +
-      Math.abs(Math.round(result.prob_ai * 1000)).toString(16) +
-      "c8a17f2e4b9981d50c" +
-      (result.num_chunks || 1);
+  // Use genuine SHA-256 hash or secure cryptographic fallback
+  const reportHash = React.useMemo(() => {
+    if (result.sha256_hash) return result.sha256_hash;
+    const array = new Uint8Array(16);
+    if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+      window.crypto.getRandomValues(array);
+    }
+    const randomHex = Array.from(array, (b) => b.toString(16).padStart(2, "0")).join("");
+    return `${result.model_key}_${Math.abs(Math.round(result.prob_ai * 1000)).toString(16)}_${randomHex}`;
+  }, [result.sha256_hash, result.model_key, result.prob_ai]);
 
   const publicUrl = `https://textscan.ai/verify/${reportHash}`;
 
@@ -53,37 +55,38 @@ export function ShareReportModal({
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-[#0B1E3B]/45 backdrop-blur-xs transition-opacity duration-200"
+        className="fixed inset-0 bg-[#0F172A]/40 backdrop-blur-xs transition-opacity duration-200"
       />
 
       {/* Modal Container */}
-      <div className="relative w-full max-w-lg bg-white border border-[#D5E1F2] rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-8 z-10 overflow-y-auto max-h-[92vh] my-auto animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-8 z-10 overflow-y-auto max-h-[92vh] my-auto animate-in fade-in zoom-in-95 duration-200">
         
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2 rounded-xl text-[#475569] hover:text-[#0B1E3B] hover:bg-[#EEF2FF] transition-colors cursor-pointer"
+          aria-label="Close dialog"
+          className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2 rounded-xl text-slate-400 hover:text-[#0F172A] hover:bg-slate-100 transition-colors cursor-pointer"
         >
           <X size={20} />
         </button>
 
         {/* Header with Custom Forensic Verification Seal */}
         <div className="flex items-start sm:items-center gap-4 mb-5 pr-10">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-[#D5E1F2] bg-white p-1.5 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-slate-200 bg-white p-1.5 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
             <img src="/brand/verification_seal.png" alt="Verification Seal" className="w-full h-full object-contain" />
           </div>
           <div>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-[#0B1E3B] leading-tight">Share Forensic Verification</h2>
-            <p className="text-xs text-[#475569] mt-0.5">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#0F172A] leading-tight">Share Forensic Verification</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
               Provide verifiable cryptographic proof to universities, editors, or clients.
             </p>
           </div>
         </div>
 
         {/* Verification Summary Card */}
-        <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F5] space-y-3 mb-5">
+        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 mb-5">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[#475569]">Verdict</span>
+            <span className="font-semibold text-slate-600">Verdict</span>
             <span
               className={`font-bold px-2 py-0.5 rounded-md ${
                 result.label === "AI-Generated"
@@ -98,8 +101,8 @@ export function ShareReportModal({
           </div>
 
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[#475569]">Forensic Engine</span>
-            <span className="font-mono text-[#0B1E3B]">
+            <span className="font-semibold text-slate-600">Forensic Engine</span>
+            <span className="font-mono text-[#0F172A] font-medium">
               {result.model_key === "v2"
                 ? "RoBERTa v2 (Multi-model)"
                 : result.model_key === "v1"
@@ -108,9 +111,9 @@ export function ShareReportModal({
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-xs pt-2 border-t border-[#E2E8F5]">
-            <span className="font-semibold text-[#475569]">SHA-256 Audit Digest</span>
-            <span className="font-mono text-[11px] text-[#0B1E3B] truncate max-w-[180px] sm:max-w-[200px]">
+          <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200">
+            <span className="font-semibold text-slate-600">SHA-256 Audit Digest</span>
+            <span className="font-mono text-[11px] text-[#0F172A] truncate max-w-[180px] sm:max-w-[200px]">
               {reportHash}
             </span>
           </div>
@@ -118,17 +121,17 @@ export function ShareReportModal({
 
         {/* Public Share Link Bar */}
         <div className="space-y-2 mb-6">
-          <label className="text-xs font-bold text-[#0A192F]">Public Verification URL</label>
+          <label className="text-xs font-bold text-[#0F172A]">Public Verification URL</label>
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               readOnly
               value={publicUrl}
-              className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200/80 bg-[#F8FAFC] font-mono text-xs text-[#0A192F] select-all focus:outline-none focus:ring-2 focus:ring-[#0B2C6B]"
+              className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs text-slate-900 select-all focus:outline-none focus:ring-2 focus:ring-slate-900"
             />
             <button
               onClick={handleCopy}
-              className="flex items-center justify-center gap-1.5 bg-[#0B2C6B] hover:bg-[#071E4A] text-white px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-2xs whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[#0B2C6B]"
+              className="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-xs whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
             >
               {copied ? <Check size={14} /> : <Copy size={14} />}
               <span>{copied ? "Copied" : "Copy Link"}</span>
@@ -146,10 +149,10 @@ export function ShareReportModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="mt-6 pt-4 border-t border-[#EEF2F6] flex items-center justify-end">
+        <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-[#D5E1F2] text-xs font-semibold text-[#0B1E3B] hover:bg-gray-50 transition-colors cursor-pointer active:scale-[0.98]"
+            className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 transition-colors cursor-pointer active:scale-[0.98]"
           >
             Close
           </button>

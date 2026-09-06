@@ -68,7 +68,10 @@ export interface BatchResult {
   prob_ai: number;
   prob_human: number;
   num_chunks: number;
+  threshold_pct?: number;
   high_ai_segments: TextSegment[];
+  all_segments?: TextSegment[];
+  sha256_hash?: string;
 }
 
 export interface LoadedFile {

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Clock, ChevronDown, ChevronRight, Loader2 } from "lucide-react";
+import { ModelSelector } from "../common/ModelSelector";
+import { RECOMMENDED_MIN_WORDS } from "../../constants/config";
 
 const LOADING_STAGES = [
   "Partitioning sliding text chunks...",
@@ -63,19 +65,19 @@ export function TextEditorPanel({
     const interval = setInterval(() => {
       setLoadingStepIdx((prev) => (prev + 1) % LOADING_STAGES.length);
     }, 650);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      setLoadingStepIdx(0);
+    };
   }, [loading]);
 
   return (
     <div className="flex flex-col gap-4">
       {/* HEADER & PRESETS (COMPACT UTILITY BAR) */}
-      <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pb-1 max-w-full">
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <span className="font-mono text-[9px] sm:text-[9.5px] font-semibold text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-1.5 sm:px-2 py-0.5 rounded-md mr-0.5 sm:mr-1 select-none">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-0.5">
+        <div className="inline-flex items-center gap-1 bg-slate-100/90 border border-slate-200/60 p-1 rounded-xl shadow-2xs">
+          <span className="text-[10px] font-mono font-medium tracking-wide text-slate-500 px-2 py-0.5 select-none">
             CORPUS
-          </span>
-          <span className="hidden sm:inline font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-[#64748B] mr-1.5">
-            Benchmarks
           </span>
           {(["ai", "human", "hybrid"] as const).map((type) => (
             <button
@@ -88,7 +90,7 @@ export function TextEditorPanel({
                   ? "Photoemission paper written by human researchers"
                   : "Hybrid text with injected synthetic sentences"
               }
-              className="bg-white border border-slate-200/80 hover:border-[#2563EB] hover:-translate-y-0.5 hover:shadow-2xs text-slate-700 hover:text-[#2563EB] px-2 sm:px-2.5 py-1 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-[0.98] shadow-2xs focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-200/80 shadow-2xs px-2.5 py-1 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
             >
               {type === "ai" ? "GPT-4" : type === "human" ? "Human Paper" : "Hybrid"}
             </button>
@@ -98,20 +100,20 @@ export function TextEditorPanel({
         {historyCount > 0 && (
           <button
             onClick={onOpenHistory}
-            className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-[#0F172A] bg-white border border-slate-200/80 hover:border-[#2563EB] hover:-translate-y-0.5 hover:shadow-2xs px-2.5 py-1 rounded-lg font-medium transition-all duration-150 cursor-pointer shrink-0 active:scale-[0.98] shadow-2xs focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+            className="inline-flex items-center gap-1.5 text-xs text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200/80 shadow-2xs px-3 py-1.5 rounded-xl font-medium transition-all duration-150 cursor-pointer shrink-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
           >
-            <Clock size={12} className="text-[#2563EB]" />
+            <Clock size={12} className="text-slate-400" />
             <span>History</span>
-            <span className="font-mono text-[10.5px] text-[#64748B]">({historyCount})</span>
+            <span className="font-mono tabular-nums text-[10.5px] text-slate-500">({historyCount})</span>
           </button>
         )}
       </div>
 
-      {/* TEXTAREA (DOMINANT HERO WORKBENCH - EXPANDED DE-BOXED CANVAS) */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden focus-within:border-[#2563EB] focus-within:ring-4 focus-within:ring-[#2563EB]/10 transition-all duration-150 shadow-[0_4px_24px_-4px_rgba(15,23,42,0.06)]">
+      {/* TEXTAREA (DOMINANT HERO WORKBENCH CANVAS WITH INTEGRATED STATS FOOTER) */}
+      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-900/5 transition-all duration-150 shadow-xs">
         <textarea
-          className="w-full min-h-[280px] sm:min-h-[310px] p-6 sm:p-7 resize-none focus:outline-none text-[15px] font-normal leading-relaxed text-[#0F172A] placeholder-[#94A3B8] font-sans"
-          placeholder="Paste or write the text you want to analyze..."
+          className="w-full min-h-[300px] sm:min-h-[340px] p-6 sm:p-7 resize-none focus:outline-none text-[15px] font-normal leading-relaxed text-slate-900 placeholder:text-slate-400 font-sans"
+          placeholder="Paste or write English text for forensic analysis..."
           value={text}
           onChange={(e) => setText(e.target.value)}
           spellCheck={false}
@@ -124,190 +126,127 @@ export function TextEditorPanel({
             }
           }}
         />
-        <div className="flex items-center justify-between px-6 py-2.5 border-t border-slate-100 bg-[#F8FAFC]/70 text-xs text-[#475569]">
-          <span>
+
+        {/* INTEGRATED LIVE TELEMETRY BAR (NOTION/LINEAR CANVAS FOOTER) */}
+        <div className="flex flex-wrap items-center justify-between px-5 sm:px-6 py-2.5 border-t border-slate-100 bg-slate-50/70 text-xs">
+          {/* Left stats: words, chars, tokens, read-time */}
+          <div className="flex items-center gap-3 sm:gap-4 font-mono tabular-nums text-[11px] text-slate-500">
             {wordsCount > 0 ? (
               <>
-                <span className="font-semibold text-[#0F172A]">{wordsCount}</span> words
-                {wordsCount < 80 && (
-                  <span className="text-amber-700 font-normal ml-1.5">
-                    (80+ recommended for full forensic depth)
-                  </span>
-                )}
+                <span>
+                  <strong className="text-slate-900 font-semibold">{wordsCount.toLocaleString()}</strong> words
+                  {wordsCount < RECOMMENDED_MIN_WORDS && (
+                    <span className="text-amber-700 ml-1.5 font-sans text-[11px]">
+                      ({RECOMMENDED_MIN_WORDS}+ rec.)
+                    </span>
+                  )}
+                </span>
+                <span className="text-slate-300">·</span>
+                <span>
+                  <strong className="text-slate-900 font-semibold">{charsCount.toLocaleString()}</strong> chars
+                </span>
+                <span className="text-slate-300">·</span>
+                <span>
+                  <strong className="text-slate-900 font-semibold">{tokensCount}</strong> tokens
+                </span>
+                <span className="hidden md:inline text-slate-300">·</span>
+                <span className="hidden md:inline font-sans text-slate-500">
+                  ~{readTime} min read
+                </span>
               </>
             ) : (
-              <span className="font-normal text-[#64748B]">Ready for English text</span>
+              <span className="font-sans text-slate-400 font-normal">Ready for English text</span>
             )}
+          </div>
+
+          {/* Right: Quick shortcut */}
+          <div className="font-mono text-[11px] text-slate-500 hidden sm:flex items-center gap-1.5">
+            <span className="text-slate-400">Run:</span>
+            <kbd className="px-2 py-0.5 bg-white border border-slate-200 border-b-[2px] rounded text-[10px] text-slate-700 font-mono shadow-2xs font-medium tracking-tight">
+              ⌘/Ctrl + ↵
+            </kbd>
+          </div>
+        </div>
+      </div>
+
+      {/* ACTIVE MODELS (SHARED ACCESSIBLE COMPONENT) */}
+      <ModelSelector
+        selectedModels={selectedModels}
+        onChange={setSelectedModels}
+        onWarning={(msg) => addToast(msg, "info")}
+        label="Active Models"
+        showEnsembleShortcut={true}
+      />
+
+      {/* ADVANCED SETTINGS */}
+      <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
+        <button
+          onClick={() => setShowAdvanced(!showAdvanced)}
+          className="w-full px-4 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            {showAdvanced ? <ChevronDown size={14} className="text-slate-500" /> : <ChevronRight size={14} className="text-slate-500" />}
+            Advanced Detection Settings
           </span>
-          <span className="font-mono text-[11px] text-[#64748B]">
-            {charsCount} chars
+          <span className="text-[10.5px] font-mono tabular-nums font-medium text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
+            Threshold: {threshold}%
           </span>
-        </div>
-      </div>
-
-      {/* COUNTER METRICS BAR (DE-BOXED SOFT STRIP) */}
-      <div className="flex items-center justify-between bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] divide-x divide-slate-200/60">
-        {[
-          { label: "Tokens", value: tokensCount ? tokensCount.toLocaleString() : "0" },
-          {
-            label: "Words",
-            value: wordsCount > 0 ? (
-              <span>
-                {wordsCount.toLocaleString()}
-                {wordsCount < 80 && (
-                  <span className="text-[10px] text-amber-700 block font-normal -mt-0.5">
-                    &lt; 80 rec.
-                  </span>
-                )}
-              </span>
-            ) : (
-              "0"
-            ),
-          },
-          { label: "Chars", value: charsCount ? charsCount.toLocaleString() : "0" },
-          {
-            label: "Read Time",
-            value: text.trim() ? `~${readTime} min` : "0 min",
-          },
-        ].map(({ label, value }) => (
-          <div key={label} className="flex-1 text-center py-0.5 px-1.5">
-            <div className="font-mono text-[9.5px] sm:text-[10px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
-              {label}
+        </button>
+        {showAdvanced && (
+          <div className="p-4 border-t border-slate-100 bg-slate-50/50 space-y-3">
+            <div className="flex justify-between items-center text-xs">
+              <span className="font-medium text-slate-700">Decision Threshold</span>
+              <span className="font-mono tabular-nums font-semibold text-slate-900">{threshold}%</span>
             </div>
-            <div className="font-mono text-xs md:text-sm font-bold text-[#0F172A] mt-0.5 tabular-nums">
-              {value}
-            </div>
+            <input
+              type="range"
+              min="1"
+              max="99"
+              value={threshold}
+              onChange={(e) => setThreshold(Number(e.target.value))}
+              className="w-full accent-slate-900 cursor-pointer"
+            />
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              Any text fragment with AI probability &ge; this threshold is flagged as artificially generated.
+            </p>
           </div>
-        ))}
-      </div>
-
-      {/* ACTIVE MODELS (MULTI-SELECT CHECKLIST) */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="font-mono text-[10px] sm:text-[11px] font-medium text-[#64748B] uppercase tracking-[0.14em]">
-            Active Models ({selectedModels.length} selected)
-          </div>
-          {selectedModels.length > 1 && (
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-[#2563EB] bg-[#EFF6FF] px-2.5 py-0.5 rounded-full border border-[#2563EB]/20 shadow-2xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] animate-pulse" />
-              Comparison Mode Active
-            </span>
-          )}
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        {[
-          { key: "v2", name: "RoBERTa v2", sub: "5 AI models (Default)", logo: "/brand/model_v2.png" },
-          { key: "v1", name: "RoBERTa v1", sub: "ChatGPT only", logo: "/brand/model_v1.png" },
-          { key: "rf", name: "Stylometric RF", sub: "Statistical baseline", logo: "/brand/model_rf.png" },
-        ].map(({ key, name, sub, logo }) => {
-          const isChecked = selectedModels.includes(key);
-          return (
-            <label
-              key={key}
-              className={`group flex items-center gap-2.5 p-2.5 rounded-xl border transition-all duration-150 cursor-pointer select-none active:scale-[0.99] ${
-                isChecked
-                  ? "bg-[#EFF6FF] border-[#2563EB]/30 shadow-2xs hover:-translate-y-0.5"
-                  : "bg-white border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/60 hover:shadow-2xs hover:-translate-y-0.5"
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={isChecked}
-                onChange={(e) => {
-                  if (e.target.checked) {
-                    setSelectedModels([...selectedModels, key]);
-                  } else {
-                    if (selectedModels.length > 1) {
-                      setSelectedModels(selectedModels.filter((m) => m !== key));
-                    } else {
-                      addToast("At least one model must remain selected.", "info");
-                    }
-                  }
-                }}
-                className="rounded accent-[#2563EB] cursor-pointer"
-              />
-              <div className="w-8 h-8 rounded-lg border border-slate-200/80 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
-                <img src={logo} alt={name} className="w-full h-full object-contain opacity-85 group-hover:opacity-100 transition-opacity" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-xs font-bold text-[#0F172A] leading-tight truncate">{name}</div>
-                <div className="text-[10px] text-[#64748B] mt-0.5 leading-snug">{sub}</div>
-              </div>
-            </label>
-          );
-        })}
-      </div>
-    </div>
-
-    {/* ADVANCED SETTINGS */}
-    <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
-      <button
-        onClick={() => setShowAdvanced(!showAdvanced)}
-        className="w-full p-3 flex items-center justify-between text-xs font-semibold text-[#0F172A] hover:bg-slate-50 transition-colors cursor-pointer"
-      >
-        <span className="flex items-center gap-2">
-          {showAdvanced ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-          Advanced Detection Settings
-        </span>
-        <span className="text-[11px] font-mono font-bold text-[#2563EB] bg-[#EFF6FF] border border-[#2563EB]/20 px-2 py-0.5 rounded-md">
-          Threshold: {threshold}%
-        </span>
-      </button>
-      {showAdvanced && (
-        <div className="p-4 border-t border-slate-100 bg-[#F8FAFC] space-y-3">
-          <div className="flex justify-between items-center text-xs">
-            <span className="font-medium text-slate-700">Decision Threshold (%)</span>
-            <span className="font-mono font-bold text-[#2563EB]">{threshold}%</span>
-          </div>
-          <input
-            type="range"
-            min="1"
-            max="99"
-            value={threshold}
-            onChange={(e) => setThreshold(Number(e.target.value))}
-            className="w-full accent-[#2563EB] cursor-pointer"
-          />
-          <p className="text-[11px] text-[#64748B] leading-relaxed">
-            Any text fragment with AI probability &ge; this threshold is flagged as artificially generated.
-          </p>
-        </div>
-      )}
-    </div>
-
-    {/* ACTION BUTTONS */}
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-      <button
-        onClick={onDetect}
-        disabled={loading || !text.trim()}
-        className={`sm:col-span-2 font-display font-bold text-sm tracking-tight py-3 px-4 sm:px-6 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
-          loading
-            ? "bg-[#2563EB] text-white cursor-wait shadow-sm"
-            : !text.trim()
-            ? "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed font-medium shadow-none"
-            : "bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-[0_4px_14px_rgba(37,99,235,0.35)] hover:shadow-[0_6px_20px_rgba(37,99,235,0.45)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] cursor-pointer"
-        }`}
-      >
-        {loading ? (
-          <>
-            <Loader2 size={16} className="animate-spin shrink-0 text-white" />
-            <span className="truncate text-xs sm:text-sm font-medium text-white">{LOADING_STAGES[loadingStepIdx]}</span>
-          </>
-        ) : (
-          "Detect text"
         )}
-      </button>
-      <button
-        onClick={onClear}
-        disabled={!text.trim() || loading}
-        className={`sm:col-span-1 font-medium text-sm py-3 px-4 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
-          !text.trim() || loading
-            ? "bg-transparent text-slate-300 border border-slate-200/50 cursor-not-allowed shadow-none"
-            : "bg-white hover:bg-slate-50 hover:-translate-y-0.5 text-slate-600 hover:text-[#0F172A] border border-slate-200/80 hover:border-slate-300 shadow-2xs active:scale-[0.98] cursor-pointer"
-        }`}
-      >
-        Clear text
-      </button>
-    </div>
+      </div>
+
+      {/* ACTION BUTTONS (HIGH-CRAFT PRIMARY ACTION & DEMOTED GHOST ACTION) */}
+      <div className="flex items-center gap-2.5 pt-0.5">
+        <button
+          onClick={onDetect}
+          disabled={loading || !text.trim()}
+          className={`flex-1 max-w-md font-display font-medium text-sm tracking-tight py-2.5 px-4 sm:px-6 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
+            loading
+              ? "bg-slate-900 text-white cursor-wait shadow-xs border border-black/10"
+              : !text.trim()
+              ? "bg-slate-100 text-slate-400 border border-slate-200/80 cursor-not-allowed font-medium shadow-none"
+              : "bg-slate-900 hover:bg-slate-800 text-white shadow-xs hover:shadow active:scale-[0.98] border border-black/10 cursor-pointer"
+          }`}
+        >
+          {loading ? (
+            <>
+              <Loader2 size={15} className="animate-spin shrink-0 text-slate-300" />
+              <span className="truncate text-xs sm:text-sm font-medium text-white">{LOADING_STAGES[loadingStepIdx]}</span>
+            </>
+          ) : (
+            "Detect text"
+          )}
+        </button>
+        <button
+          onClick={onClear}
+          disabled={!text.trim() || loading}
+          className={`w-auto px-5 font-medium text-sm py-2.5 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${
+            !text.trim() || loading
+              ? "bg-transparent text-slate-300 border border-slate-200/50 cursor-not-allowed shadow-none"
+              : "bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 border border-slate-200/90 hover:border-slate-300 shadow-2xs active:scale-[0.98] cursor-pointer"
+          }`}
+        >
+          Clear text
+        </button>
+      </div>
     </div>
   );
 }

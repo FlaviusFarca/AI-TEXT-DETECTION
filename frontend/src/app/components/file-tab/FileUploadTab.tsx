@@ -1,6 +1,8 @@
 import React, { useRef, useState } from "react";
-import { UploadCloud, Cpu, Download, X, Loader2, Trash2 } from "lucide-react";
+import { UploadCloud, Download, X, Loader2, Trash2 } from "lucide-react";
 import type { LoadedFile, BatchResult, DetectionResult } from "../../types";
+import { ModelSelector } from "../common/ModelSelector";
+import { FILE_UPLOAD_PAGE_SIZE } from "../../constants/config";
 
 interface FileUploadTabProps {
   loadedFiles: LoadedFile[];
@@ -44,7 +46,7 @@ export function FileUploadTab({
   const [isDragging, setIsDragging] = useState(false);
   const [filter, setFilter] = useState<"all" | "ai" | "human">("all");
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const pageSize = FILE_UPLOAD_PAGE_SIZE;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const filteredResults = batchResults.filter((r) => {
@@ -75,8 +77,8 @@ export function FileUploadTab({
         }}
         className={`border-2 border-dashed rounded-2xl p-8 sm:p-12 text-center transition-all cursor-pointer ${
           isDragging
-            ? "border-[#2563EB] bg-[#EFF6FF] scale-[1.005]"
-            : "border-slate-200/80 bg-white hover:border-[#2563EB] hover:bg-slate-50/60 shadow-sm"
+            ? "border-[#4F46E5] bg-indigo-50/50 scale-[1.005]"
+            : "border-slate-200/80 bg-white hover:border-[#4F46E5] hover:bg-slate-50/60 shadow-sm"
         }`}
         onClick={() => fileInputRef.current?.click()}
       >
@@ -91,12 +93,12 @@ export function FileUploadTab({
             e.target.value = "";
           }}
         />
-        <UploadCloud size={44} className="mx-auto text-[#2563EB] mb-3 stroke-[1.5]" />
+        <UploadCloud size={44} className="mx-auto text-[#4F46E5] mb-3 stroke-[1.5]" />
         <h3 className="font-display text-base font-bold text-[#0F172A]">Drag &amp; Drop files here</h3>
-        <p className="text-xs text-[#475569] mt-1 font-medium">Supports .CSV, .PDF, .DOCX, .TXT, and .MD (up to 25 MB)</p>
+        <p className="text-xs text-slate-500 mt-1 font-medium">Supports .CSV, .PDF, .DOCX, .TXT, and .MD (up to 25 MB)</p>
         <button
           type="button"
-          className="mt-4 bg-white border border-slate-200/80 px-4 py-2 rounded-xl text-xs font-semibold text-[#0F172A] hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition-all cursor-pointer active:scale-[0.98] shadow-2xs"
+          className="mt-4 bg-white border border-slate-200/90 px-4 py-2 rounded-xl text-xs font-semibold text-[#0F172A] hover:border-[#4F46E5] hover:bg-indigo-50/50 hover:text-[#4F46E5] transition-all cursor-pointer active:scale-[0.98] shadow-2xs"
         >
           Browse Files
         </button>
@@ -140,7 +142,7 @@ export function FileUploadTab({
               <div className="space-y-1.5 text-xs text-[#475569]">
                 <div className="flex justify-between">
                   <span>Forensic Engine</span>
-                  <span className="font-mono text-[#2563EB] font-semibold">
+                  <span className="font-mono text-[#4F46E5] font-semibold">
                     {selectedModels.map((m) => (m === "v2" ? "RoBERTa v2" : m === "v1" ? "RoBERTa v1" : "Stylometric RF")).join(" + ")}
                   </span>
                 </div>
@@ -160,9 +162,9 @@ export function FileUploadTab({
 
       {/* LOADED FILES LIST */}
       {loadedFiles.length > 0 && (
-        <div className="bg-white border border-[#CBD5E1] rounded-2xl p-6 space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_4px_16px_rgba(0,0,0,0.04)]">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-            <div className="text-xs font-semibold text-[#475569]">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.02),0_4px_16px_rgba(0,0,0,0.03)]">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="text-xs font-semibold text-slate-600">
               {loadedFiles.length} file(s) loaded — select which to analyze:
             </div>
             <label className="flex items-center gap-2 text-xs font-medium text-[#0F172A] cursor-pointer">
@@ -182,7 +184,7 @@ export function FileUploadTab({
                     setSelectedFileIndices([]);
                   }
                 }}
-                className="rounded accent-[#2563EB]"
+                className="rounded accent-[#4F46E5]"
               />
               Select / Deselect all
             </label>
@@ -212,7 +214,7 @@ export function FileUploadTab({
                       if (e.target.checked) setSelectedFileIndices([...selectedFileIndices, idx]);
                       else setSelectedFileIndices(selectedFileIndices.filter((i) => i !== idx));
                     }}
-                    className={`rounded accent-[#2563EB] ${isEmpty ? "cursor-not-allowed opacity-40" : "cursor-pointer"}`}
+                    className={`rounded accent-[#4F46E5] ${isEmpty ? "cursor-not-allowed opacity-40" : "cursor-pointer"}`}
                   />
                   <div className="flex-1 font-medium text-[#0F172A] truncate flex items-center gap-2 flex-wrap">
                     <strong className="truncate max-w-[200px]">{f.filename}</strong>
@@ -245,82 +247,34 @@ export function FileUploadTab({
           {/* THRESHOLD + DETECT */}
           <div className="pt-2 border-t border-slate-100 space-y-4">
             {/* Active Model Selection */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase text-[#64748B]">
-                  Active Analysis Models ({selectedModels.length} selected)
-                </span>
-                {selectedModels.length > 1 && (
-                  <span className="font-mono text-[10px] font-semibold text-[#2563EB] bg-[#EFF6FF] border border-[#2563EB]/20 px-2 py-0.5 rounded-md">
-                    Multi-Model Comparison
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {[
-                  { key: "v2", name: "RoBERTa v2", sub: "5 AI models (Default)", logo: "/brand/model_v2.png" },
-                  { key: "v1", name: "RoBERTa v1", sub: "ChatGPT only", logo: "/brand/model_v1.png" },
-                  { key: "rf", name: "Stylometric RF", sub: "Statistical baseline", logo: "/brand/model_rf.png" },
-                ].map(({ key, name, sub, logo }) => {
-                  const isChecked = selectedModels.includes(key);
-                  return (
-                    <label
-                      key={key}
-                      className={`group flex items-center gap-2 p-2 rounded-xl border transition-all cursor-pointer select-none ${
-                        isChecked
-                          ? "bg-[#EFF6FF] border-[#2563EB] ring-1 ring-[#2563EB]/20"
-                          : "bg-white border-slate-200/80 hover:border-[#2563EB]/40 hover:bg-slate-50/60"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedModels([...selectedModels, key]);
-                          } else {
-                            if (selectedModels.length > 1) {
-                              setSelectedModels(selectedModels.filter((m) => m !== key));
-                            }
-                          }
-                        }}
-                        className="rounded accent-[#2563EB] cursor-pointer"
-                      />
-                      <div className="w-8 h-8 rounded-lg border border-slate-200/80 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
-                        <img src={logo} alt={name} className="w-full h-full object-contain grayscale opacity-80 group-hover:grayscale-0 group-hover:opacity-100 transition-all" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#0F172A] truncate">{name}</div>
-                        <div className="text-[10px] text-[#475569] truncate">{sub}</div>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
+            <ModelSelector
+              selectedModels={selectedModels}
+              onChange={setSelectedModels}
+              label="Active Analysis Models"
+            />
 
             <div>
               <div className="flex justify-between text-xs font-semibold text-[#0F172A] mb-1">
                 <span>Decision Threshold (%)</span>
-                <span className="text-[#2563EB] font-bold font-mono">{batchThreshold}%</span>
+                <span className="text-[#4F46E5] font-bold font-mono">{batchThreshold}%</span>
               </div>
               <input
                 type="range" min="1" max="99" value={batchThreshold}
                 onChange={(e) => setBatchThreshold(Number(e.target.value))}
-                className="w-full accent-[#2563EB] cursor-pointer"
+                className="w-full accent-[#4F46E5] cursor-pointer"
               />
             </div>
 
             {/* Progress bar (visible during analysis) */}
             {batchLoading && (
               <div>
-                <div className="flex justify-between text-xs text-[#475569] mb-1">
+                <div className="flex justify-between text-xs text-slate-600 mb-1">
                   <span className="font-medium">Analyzing files...</span>
-                  <span className="font-mono font-bold text-[#2563EB]">{batchProgress}%</span>
+                  <span className="font-mono font-bold text-[#4F46E5]">{batchProgress}%</span>
                 </div>
-                <div className="w-full bg-[#E2E8F0] h-2 rounded-full overflow-hidden">
+                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                   <div
-                    className="bg-[#2563EB] h-full rounded-full transition-all duration-500"
+                    className="bg-[#4F46E5] h-full rounded-full transition-all duration-500"
                     style={{ width: `${batchProgress}%` }}
                   />
                 </div>
@@ -330,12 +284,12 @@ export function FileUploadTab({
             <button
               onClick={onBatchDetect}
               disabled={batchLoading || selectedFileIndices.length === 0}
-              className={`w-full font-display font-bold text-sm tracking-tight py-3 rounded-xl transition-all flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+              className={`w-full font-display font-bold text-sm tracking-tight py-3 rounded-xl transition-all flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
                 batchLoading
-                  ? "bg-[#2563EB] text-white cursor-wait shadow-sm"
+                  ? "bg-[#4F46E5] text-white cursor-wait shadow-sm"
                   : selectedFileIndices.length === 0
                   ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                  : "bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-[0_4px_14px_rgba(37,99,235,0.35)] hover:shadow-[0_6px_20px_rgba(37,99,235,0.45)] hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                  : "bg-[#4F46E5] hover:bg-[#4338CA] text-white shadow-[0_1px_2px_rgba(79,70,229,0.2),0_4px_16px_rgba(79,70,229,0.3)] hover:shadow-[0_2px_4px_rgba(79,70,229,0.25),0_8px_24px_rgba(79,70,229,0.35)] hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
               }`}
             >
               {batchLoading ? (
@@ -361,13 +315,13 @@ export function FileUploadTab({
             <div className="flex gap-2">
               <button
                 onClick={onExportTXT}
-                className="bg-white border border-slate-200/80 px-3.5 py-2 rounded-xl text-xs font-semibold hover:border-[#2563EB] hover:text-[#2563EB] text-[#0F172A] transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                className="bg-white border border-slate-200/90 px-3.5 py-2 rounded-xl text-xs font-semibold hover:border-[#4F46E5] hover:text-[#4F46E5] text-[#0F172A] transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
               >
                 <Download size={13} /> Download TXT
               </button>
               <button
                 onClick={onExportCSV}
-                className="bg-white border border-slate-200/80 px-3.5 py-2 rounded-xl text-xs font-semibold hover:border-[#2563EB] hover:text-[#2563EB] text-[#0F172A] transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                className="bg-white border border-slate-200/90 px-3.5 py-2 rounded-xl text-xs font-semibold hover:border-[#4F46E5] hover:text-[#4F46E5] text-[#0F172A] transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
               >
                 <Download size={13} /> Download CSV
               </button>
@@ -386,7 +340,7 @@ export function FileUploadTab({
               <button
                 onClick={() => { setFilter("all"); setCurrentPage(1); }}
                 className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
-                  filter === "all" ? "bg-white text-[#2563EB] shadow-2xs" : "text-[#64748B] hover:text-[#0F172A]"
+                  filter === "all" ? "bg-white text-[#4F46E5] shadow-2xs" : "text-slate-500 hover:text-[#0F172A]"
                 }`}
               >
                 All ({batchResults.length})
@@ -394,7 +348,7 @@ export function FileUploadTab({
               <button
                 onClick={() => { setFilter("ai"); setCurrentPage(1); }}
                 className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
-                  filter === "ai" ? "bg-white text-red-700 shadow-2xs" : "text-[#64748B] hover:text-red-700"
+                  filter === "ai" ? "bg-white text-red-700 shadow-2xs" : "text-slate-500 hover:text-red-700"
                 }`}
               >
                 AI Flagged ({batchResults.filter((r) => (r.ai_percentage || 0) > 30 || r.label === "AI-Generated").length})
@@ -402,7 +356,7 @@ export function FileUploadTab({
               <button
                 onClick={() => { setFilter("human"); setCurrentPage(1); }}
                 className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
-                  filter === "human" ? "bg-white text-emerald-700 shadow-2xs" : "text-[#64748B] hover:text-emerald-700"
+                  filter === "human" ? "bg-white text-emerald-700 shadow-2xs" : "text-slate-500 hover:text-emerald-700"
                 }`}
               >
                 Human-Written ({batchResults.filter((r) => (r.ai_percentage || 0) <= 30 && r.label !== "AI-Generated").length})
@@ -410,7 +364,7 @@ export function FileUploadTab({
             </div>
 
             {totalPages > 1 && (
-              <div className="flex items-center gap-2 text-xs font-medium text-[#64748B]">
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
                 <span>Page {currentPage} of {totalPages}</span>
                 <div className="flex gap-1">
                   <button
@@ -436,35 +390,35 @@ export function FileUploadTab({
             {paginatedResults.map((r, i) => {
               const aiPct = r.ai_percentage || 0;
               let color = "#059669", bg = "#ECFDF5", border = "#A7F3D0", verdict = "No AI fragments detected";
-              let leftBorder = "border-l-[3px] border-l-emerald-500";
+              let leftBorder = "border-l-4 border-l-emerald-500";
               if (r.label === "Mixed Origin" || (aiPct > 0 && aiPct <= 30)) {
                 color = "#D97706"; bg = "#FFFBEB"; border = "#FDE68A"; verdict = "Mixed / Partial AI content";
-                leftBorder = "border-l-[3px] border-l-amber-500";
+                leftBorder = "border-l-4 border-l-amber-500";
               } else if (aiPct > 30 || r.label === "AI-Generated") {
                 color = "#DC2626"; bg = "#FEF2F2"; border = "#FECACA"; verdict = "Majority AI content";
-                leftBorder = "border-l-[3px] border-l-red-500";
+                leftBorder = "border-l-4 border-l-red-500";
               }
 
               return (
-                <div key={i} className={`bg-white border border-slate-200/80 ${leftBorder} rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-6 items-center shadow-[0_1px_2px_rgba(0,0,0,0.03),0_4px_16px_rgba(0,0,0,0.04)]`}>
+                <div key={i} className={`bg-white border border-slate-200/90 ${leftBorder} rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-6 items-center shadow-[0_1px_2px_rgba(0,0,0,0.02),0_4px_16px_rgba(0,0,0,0.03)]`}>
                   <div style={{ backgroundColor: bg, borderColor: border }} className="border rounded-xl p-5 text-center">
-                    <div className="text-xs font-bold text-[#64748B] mb-1">{r.model}</div>
-                    <div className="text-xs uppercase font-bold text-[#64748B] tracking-wider mb-2">{verdict}</div>
+                    <div className="text-xs font-bold text-slate-500 mb-1">{r.model}</div>
+                    <div className="text-xs uppercase font-bold text-slate-500 tracking-wider mb-2">{verdict}</div>
                     <div style={{ color }} className="font-display text-4xl font-black">{aiPct.toFixed(0)}%</div>
                     <div style={{ color }} className="text-xs font-semibold mt-1">of the text is AI-generated</div>
-                    <div className="text-[11px] text-[#64748B] mt-2">
+                    <div className="text-[11px] text-slate-500 mt-2">
                       {r.high_ai_segments?.length || 0} out of {r.num_chunks} fragments exceeded {batchThreshold}%
                     </div>
                   </div>
                   <div className="space-y-3">
                     <div className="font-bold text-sm text-[#0F172A] truncate">{r.source_filename}</div>
-                    <div className="text-xs text-[#475569]">
+                    <div className="text-xs text-slate-600">
                       Human: <strong>{r.prob_human.toFixed(1)}%</strong> · AI: <strong>{r.prob_ai.toFixed(1)}%</strong>
                     </div>
                     <div className="pt-2">
                       <button
                         onClick={() => onDownloadPDF(r, `Batch_${i + 1}`)}
-                        className="bg-[#2563EB] text-white hover:bg-[#1D4ED8] px-4 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-[0_4px_14px_rgba(37,99,235,0.3)] hover:shadow-[0_6px_20px_rgba(37,99,235,0.4)]"
+                        className="bg-[#4F46E5] text-white hover:bg-[#4338CA] px-4 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-[0_1px_2px_rgba(79,70,229,0.2),0_4px_12px_rgba(79,70,229,0.25)] hover:shadow-[0_2px_4px_rgba(79,70,229,0.25),0_6px_16px_rgba(79,70,229,0.3)]"
                       >
                         <Download size={13} /> Download Signed PDF
                       </button>

@@ -1,41 +1,39 @@
 @import "tailwindcss";
 
 :root {
-  /* ── Core Brand ── */
-  --background: #FFFFFF;
+  /* ── Core Brand (High-End Studio Palette) ── */
+  --background: #F9FAFB;
   --foreground: #0F172A;
-  --card-border: #E2E8F0;
-  --brand-primary: #0B2C6B;
-  --brand-primary-hover: #071E4A;
+  --card-border: rgba(0, 0, 0, 0.07);
 
-  /* ── Accent (CTA / Interactive) ── */
-  --accent: #2563EB;
-  --accent-hover: #1D4ED8;
-  --accent-soft: #EFF6FF;
-  --accent-border: #BFDBFE;
+  /* ── Refined Accent (Stripe / Raycast Indigo) ── */
+  --accent: #4F46E5;
+  --accent-hover: #4338CA;
+  --accent-soft: #EEF2FF;
+  --accent-border: #C7D2FE;
 
   /* ── Surface Hierarchy ── */
-  --surface-page: #F8FAFC;
+  --surface-page: #F9FAFB;
   --surface-raised: #FFFFFF;
-  --surface-sunken: #F1F5F9;
+  --surface-sunken: #F3F4F6;
 
-  /* ── Text Scale ── */
+  /* ── Text Hierarchy ── */
   --text-primary: #0F172A;
   --text-secondary: #475569;
   --text-tertiary: #94A3B8;
   --text-muted: #64748B;
 
   /* ── Borders ── */
-  --border-subtle: #E2E8F0;
-  --border-prominent: #CBD5E1;
+  --border-subtle: #E5E7EB;
+  --border-hairline: rgba(0, 0, 0, 0.06);
 
   /* ── Semantic Feedback ── */
   --success: #059669;
   --success-soft: #ECFDF5;
   --success-border: #A7F3D0;
-  --danger: #DC2626;
-  --danger-soft: #FEF2F2;
-  --danger-border: #FECACA;
+  --danger: #E11D48;
+  --danger-soft: #FFF1F2;
+  --danger-border: #FECDD3;
   --warning: #D97706;
   --warning-soft: #FFFBEB;
   --warning-border: #FDE68A;
@@ -49,62 +47,77 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ── Display Font (Serif Editorial) ── */
+/* ── Modern Display Typography (Plus Jakarta Sans) ── */
 .font-display {
-  font-family: var(--font-dm-serif-display), Georgia, "Times New Roman", serif;
-  letter-spacing: -0.02em;
+  font-family: var(--font-plus-jakarta-sans), var(--font-inter), sans-serif;
+  letter-spacing: -0.025em;
 }
 
-/* ── Monospace Telemetry ── */
+/* ── Monospace Data ── */
 .font-mono {
   font-family: var(--font-jetbrains-mono), monospace;
 }
 
-/* ── Eyebrow Labels (Uppercase Mono Micro) ── */
+/* ── Eyebrow Labels ── */
 .eyebrow-label {
   font-family: var(--font-jetbrains-mono), monospace;
   font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 
-/* ── Elevated Card Surface (Layered Premium Shadow) ── */
-.card-elevated {
+/* ── Studio Card Elevation (Multi-layer Diffuse Shadows) ── */
+.card-studio {
   background: var(--surface-raised);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-hairline);
   border-radius: 16px;
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.03),
-    0 4px 16px rgba(0, 0, 0, 0.04);
+    0 1px 2px rgba(0, 0, 0, 0.02),
+    0 4px 16px rgba(0, 0, 0, 0.03),
+    0 12px 32px rgba(0, 0, 0, 0.04);
 }
 
-.card-elevated:hover {
+.card-studio-sm {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
   box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.04),
-    0 8px 24px rgba(0, 0, 0, 0.06);
+    0 1px 2px rgba(0, 0, 0, 0.02),
+    0 2px 6px rgba(0, 0, 0, 0.02);
 }
 
-/* ── Sunken Card Surface ── */
+/* ── Sunken Surface ── */
 .card-sunken {
   background: var(--surface-sunken);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  border-radius: 14px;
 }
 
 /* ── Textarea Placeholder ── */
 textarea::placeholder {
   color: var(--text-tertiary);
-  font-style: italic;
+  font-weight: 400;
 }
 
-/* ── Hero Surface Gradient ── */
-.hero-gradient-bg {
-  background: linear-gradient(180deg, #FFFFFF 0%, var(--surface-page) 100%);
+/* ── Custom Scrollbar for Segmented Panels ── */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #E2E8F0;
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #CBD5E1;
 }
 
-/* ── Hide scrollbar for clean horizontal mobile swipes ── */
+/* ── Hide scrollbar ── */
 .scrollbar-none::-webkit-scrollbar,
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -115,18 +128,18 @@ textarea::placeholder {
   scrollbar-width: none;
 }
 
-/* ── Linear / Stripe / Apple Spring Curve ── */
+/* ── Linear / Stripe Spring Curve ── */
 .ease-spring {
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ── Global Accessible Focus Outline ── */
+/* ── Accessible Focus Outline ── */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* ── WCAG Prefers-Reduced-Motion Guard ── */
+/* ── Reduced Motion Guard ── */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
