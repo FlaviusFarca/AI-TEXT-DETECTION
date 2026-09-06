@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { X, Check, Shield, Layers, Building2, Zap } from "lucide-react";
+import { useLanguage } from "../../context/LanguageContext";
 
 interface PricingModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ export function PricingModal({
   currentPlan = "Free Starter",
   onSelectPlan,
 }: PricingModalProps) {
+  const { t } = useLanguage();
   const [annualBilling, setAnnualBilling] = useState(true);
 
   // Close on Escape key
@@ -118,10 +120,10 @@ export function PricingModal({
             Subscription Plans
           </div>
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
-            Transparent Forensic Capacity
+            {t("pricing.title")}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
-            Scale your document verification with multi-model neural inference and cryptographic audit trails.
+            {t("pricing.subtitle")}
           </p>
 
           {/* Billing Cycle Toggle */}
@@ -134,7 +136,7 @@ export function PricingModal({
                   : "text-slate-500 hover:text-[#4F46E5]"
               }`}
             >
-              Monthly Billing
+              {t("pricing.monthly")}
             </button>
             <button
               onClick={() => setAnnualBilling(true)}
@@ -144,7 +146,7 @@ export function PricingModal({
                   : "text-slate-500 hover:text-slate-900"
               }`}
             >
-              <span>Annual Billing</span>
+              <span>{t("pricing.annual")}</span>
               <span
                 className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-md ${
                   annualBilling ? "bg-white/20 text-white" : "bg-emerald-100 text-emerald-800"

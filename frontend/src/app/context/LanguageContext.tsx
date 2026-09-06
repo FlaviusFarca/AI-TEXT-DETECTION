@@ -100,7 +100,7 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType>({
   language: "en",
   setLanguage: () => {},
-  t: (key: string) => key,
+  t: (key: string) => translations[key]?.en || key,
 });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {

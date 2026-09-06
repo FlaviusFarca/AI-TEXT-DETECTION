@@ -76,3 +76,44 @@ def client(db_session):
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+@pytest.fixture
+def mock_neural_inference(monkeypatch):
+    """
+    Fast mock for RoBERTa neural models to accelerate test suites and CI runs.
+    """
+    from model_engine import engine
+    
+    def fake_predict(model_key: str, text: str, threshold: float = 0.5):
+        clean_text = text.strip()
+        tokens = clean_text.split()
+        return {
+            "prob_human": 15.0,
+            "prob_ai": 85.0,
+            "num_chunks": 1,
+            "high_ai_segments": [
+                {
+                    "text": clean_text,
+                    "num_tokens": len(tokens),
+                    "human_prob": 15.0,
+                    "ai_prob": 85.0,
+                    "is_data": False,
+                }
+            ],
+            "all_segments": [
+                {
+                    "text": clean_text,
+                    "num_tokens": len(tokens),
+                    "human_prob": 15.0,
+                    "ai_prob": 85.0,
+                    "is_data": False,
+                }
+            ],
+            "ai_percentage": 85.0,
+            "label": "AI-Generated",
+            "model_key": model_key,
+        }
+    
+    monkeypatch.setattr(engine, "predict", fake_predict)
+    return fake_predict
+

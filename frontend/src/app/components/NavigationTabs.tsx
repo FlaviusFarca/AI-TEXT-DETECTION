@@ -1,4 +1,5 @@
 import React from "react";
+import { useLanguage } from "../context/LanguageContext";
 
 export type TabKey = "text" | "file" | "guide" | "metrics";
 
@@ -8,11 +9,12 @@ interface NavigationTabsProps {
 }
 
 export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) {
+  const { t } = useLanguage();
   const tabs: { key: TabKey; fullLabel: string; shortLabel: string; logo: string }[] = [
-    { key: "text", fullLabel: "Write / Paste text", shortLabel: "Text", logo: "/brand/tab_text.png" },
-    { key: "file", fullLabel: "Upload file", shortLabel: "Upload", logo: "/brand/tab_upload.png" },
-    { key: "guide", fullLabel: "Model Guide", shortLabel: "Guide", logo: "/brand/tab_guide.png" },
-    { key: "metrics", fullLabel: "Performance Metrics", shortLabel: "Metrics", logo: "/brand/tab_metrics.png" },
+    { key: "text", fullLabel: t("nav.text"), shortLabel: "Text", logo: "/brand/tab_text.png" },
+    { key: "file", fullLabel: t("nav.file"), shortLabel: "Upload", logo: "/brand/tab_upload.png" },
+    { key: "guide", fullLabel: t("nav.guide"), shortLabel: "Guide", logo: "/brand/tab_guide.png" },
+    { key: "metrics", fullLabel: t("nav.metrics"), shortLabel: "Metrics", logo: "/brand/tab_metrics.png" },
   ];
 
   const handleKeyDown = (e: React.KeyboardEvent, index: number) => {

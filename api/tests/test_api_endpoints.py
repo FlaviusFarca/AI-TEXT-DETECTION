@@ -279,3 +279,11 @@ def test_quota_enforcement_402(client, db_session):
     assert batch_res.status_code == 402
     assert "Batch word quota exceeded" in batch_res.json()["detail"]
 
+def test_detect_with_mock_inference(client, mock_neural_inference):
+    res = client.post("/api/detect", json={"text": "Synthetic test sentence.", "models": ["v2"]})
+    assert res.status_code == 200
+    data = res.json()
+    assert len(data["results"]) == 1
+    assert data["results"][0]["prob_ai"] == 85.0
+    assert data["results"][0]["label"] == "AI-Generated"
+
