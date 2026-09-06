@@ -1,12 +1,9 @@
 import pytest
 from unittest.mock import patch, MagicMock
-from fastapi.testclient import TestClient
-from main import app, task_store, process_detection_task
+from main import task_store, process_detection_task
 import uuid
 
-client = TestClient(app)
-
-def test_create_background_task_and_poll():
+def test_create_background_task_and_poll(client):
     response = client.post("/api/tasks/detect", json={
         "text": "Artificial intelligence models are rapidly changing how students write academic essays and research papers.",
         "model": "v2",
@@ -26,13 +23,13 @@ def test_create_background_task_and_poll():
     assert poll_data["task_id"] == task_id
     assert poll_data["status"] in ["queued", "processing", "completed"]
 
-def test_poll_non_existent_task():
+def test_poll_non_existent_task(client):
     fake_id = str(uuid.uuid4())
     response = client.get(f"/api/tasks/{fake_id}")
     assert response.status_code == 404
     assert "Task not found" in response.json()["detail"]
 
-def test_create_background_task_validation_empty_text():
+def test_create_background_task_validation_empty_text(client):
     response = client.post("/api/tasks/detect", json={
         "text": "    ",
         "model": "v2",

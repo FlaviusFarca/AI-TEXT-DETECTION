@@ -12,12 +12,17 @@ export const apiClient: AxiosInstance = axios.create({
   },
 });
 
-// Request Interceptor: Automatically sends httpOnly cookies; optionally attaches developer X-API-Key
+// Request Interceptor: Automatically sends httpOnly cookies; attaches X-CSRF-Token and developer X-API-Key
 apiClient.interceptors.request.use((config) => {
   if (typeof window !== "undefined") {
     const apiKey = localStorage.getItem("textscan_active_api_key");
     if (apiKey) {
       config.headers["X-API-Key"] = apiKey;
+    }
+    // Attach CSRF token from cookie if available for state-changing requests
+    const match = document.cookie.match(new RegExp("(^| )csrf_token=([^;]+)"));
+    if (match && match[2]) {
+      config.headers["X-CSRF-Token"] = decodeURIComponent(match[2]);
     }
   }
   return config;

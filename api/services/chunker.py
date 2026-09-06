@@ -1,19 +1,27 @@
-import re
+from collections import OrderedDict
 import hashlib
+import re
 from typing import List, Tuple
 
 class SentenceChunker:
-    def __init__(self, max_cache_size: int = 100):
-        self._cache = {}
+    def __init__(self, max_cache_size: int = 25):
+        self._cache = OrderedDict()
         self._max_cache = max_cache_size
+
+    def clear_cache(self):
+        self._cache.clear()
 
     def chunk_text_by_sentences(self, text: str, tokenizer, max_chunk_tokens: int = 126) -> List[List[int]]:
         """
         Splits text into chunks respecting sentence boundaries so contextual attention is preserved.
         Leverages hashing to cache chunking results for identical inputs.
+        Skips caching for large texts (>20,000 chars) to avoid memory bloat.
         """
-        text_hash = hashlib.sha256(f"{text}_{max_chunk_tokens}".encode("utf-8")).hexdigest()
-        if text_hash in self._cache:
+        is_cacheable = len(text) <= 20000
+        text_hash = hashlib.sha256(f"{text}_{max_chunk_tokens}".encode("utf-8")).hexdigest() if is_cacheable else None
+
+        if text_hash and text_hash in self._cache:
+            self._cache.move_to_end(text_hash)
             return self._cache[text_hash]
 
         raw_sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n{2,}', text) if s.strip()]
@@ -44,9 +52,10 @@ class SentenceChunker:
         if current_chunk_tokens:
             chunks.append(current_chunk_tokens)
 
-        # LRU-like cache management
-        if len(self._cache) >= self._max_cache:
-            self._cache.pop(next(iter(self._cache)))
-        self._cache[text_hash] = chunks
+        # LRU cache management
+        if is_cacheable and text_hash:
+            if len(self._cache) >= self._max_cache:
+                self._cache.popitem(last=False)
+            self._cache[text_hash] = chunks
             
         return chunks

@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Copy, Check, KeyRound, Plus, Terminal, ExternalLink, Code2, Eye, EyeOff } from "lucide-react";
+import { X, Copy, Check, KeyRound, Plus, Terminal, ExternalLink, Code2, Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
 import axios from "axios";
+import { apiClient } from "../../services/api";
 import { RATE_LIMIT_PER_MINUTE } from "../../constants/config";
 
 interface ApiKeyItem {
@@ -21,8 +22,6 @@ interface ApiKeysModalProps {
   onToast?: (msg: string, type: "success" | "error" | "info") => void;
 }
 
-const STORAGE_KEY = "textscan_saved_api_keys";
-
 export function ApiKeysModal({
   isOpen,
   onClose,
@@ -30,25 +29,9 @@ export function ApiKeysModal({
   rateLimit = RATE_LIMIT_PER_MINUTE,
   onToast,
 }: ApiKeysModalProps) {
-  const [keys, setKeys] = useState<ApiKeyItem[]>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const cached = localStorage.getItem(STORAGE_KEY);
-        if (cached) return JSON.parse(cached);
-      } catch {
-        // Ignore local storage error
-      }
-    }
-    return [
-      {
-        id: "key_prod_1",
-        name: "Default Production Key",
-        key: "sk_live_4f8a29b19e2c401ab683b5",
-        created_at: "2026-08-20",
-        last_used: "Just now",
-      },
-    ];
-  });
+  const [keys, setKeys] = useState<ApiKeyItem[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [newKeyName, setNewKeyName] = useState("");
   const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
   const [visibleKeyIds, setVisibleKeyIds] = useState<Record<string, boolean>>({});
@@ -63,32 +46,36 @@ export function ApiKeysModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Fetch keys from backend if available with AbortController
+  // Fetch keys from backend via authenticated apiClient
   useEffect(() => {
     if (!isOpen) return;
     const controller = new AbortController();
+    setIsLoading(true);
+    setErrorMessage(null);
 
-    axios
-      .get(`${apiBaseUrl}/api/saas/keys`, { signal: controller.signal })
+    apiClient
+      .get<{ keys: ApiKeyItem[] }>("/api/saas/keys", { signal: controller.signal })
       .then((res) => {
         if (res.data?.keys && Array.isArray(res.data.keys)) {
           setKeys(res.data.keys);
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(res.data.keys));
-          } catch {
-            // Ignore storage errors
-          }
         }
       })
       .catch((err) => {
         if (axios.isCancel(err)) return;
-        // Offline mode: silently keep locally cached keys
+        if (err?.response?.status === 401) {
+          setErrorMessage("Authentication required. Please sign in to view and create secret API keys.");
+        } else {
+          setErrorMessage("Could not load API keys from the server. Check your connection or sign in.");
+        }
+      })
+      .finally(() => {
+        setIsLoading(false);
       });
 
     return () => {
       controller.abort();
     };
-  }, [isOpen, apiBaseUrl]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -99,39 +86,14 @@ export function ApiKeysModal({
   const handleCreateKey = async () => {
     const name = newKeyName.trim() || "New API Key";
     try {
-      const res = await axios.post(`${apiBaseUrl}/api/saas/keys`, { name });
-      const updated = [...keys, res.data];
-      setKeys(updated);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch {
-        // Ignore storage errors
-      }
+      const res = await apiClient.post<ApiKeyItem>("/api/saas/keys", { name });
+      setKeys((prev) => [...prev, res.data]);
       setNewKeyName("");
+      setErrorMessage(null);
       if (onToast) onToast("New secret API key generated.", "success");
-    } catch {
-      // Secure offline cryptographic fallback
-      const array = new Uint8Array(12);
-      if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
-        window.crypto.getRandomValues(array);
-      }
-      const randomHex = Array.from(array, (b) => b.toString(16).padStart(2, "0")).join("");
-      const fallbackKey: ApiKeyItem = {
-        id: `key_${Date.now()}`,
-        name,
-        key: `sk_live_${randomHex}`,
-        created_at: new Date().toISOString().slice(0, 10),
-        last_used: "Never",
-      };
-      const updated = [...keys, fallbackKey];
-      setKeys(updated);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch {
-        // Ignore storage errors
-      }
-      setNewKeyName("");
-      if (onToast) onToast("Secret API key generated (offline profile).", "info");
+    } catch (err: any) {
+      const msg = err?.response?.data?.detail || "Failed to generate API key. Please sign in or check server status.";
+      if (onToast) onToast(msg, "error");
     }
   };
 
@@ -142,6 +104,7 @@ export function ApiKeysModal({
     setTimeout(() => setCopiedKeyId(null), 2000);
   };
 
+  const primaryKey = keys.length > 0 ? keys[0].key : "YOUR_API_KEY";
   const curlSnippet = `curl -X POST "${apiBaseUrl}/api/detect" \\
   -H "Authorization: Bearer ${keys[0]?.key || "sk_live_..."}" \\
   -H "Content-Type: application/json" \\
@@ -249,54 +212,82 @@ print(response.json())`;
               </button>
             </div>
 
-            {/* Keys Table */}
-            <div className="border border-slate-200/80 rounded-2xl overflow-hidden shadow-2xs">
-              <div className="divide-y divide-slate-100">
-                {keys.map((k) => {
-                  const isRevealed = !!visibleKeyIds[k.id];
-                  const displayKey = isRevealed
-                    ? k.key
-                    : k.key.length > 8
-                    ? `${k.key.slice(0, 8)}${"•".repeat(Math.min(18, k.key.length - 8))}`
-                    : "••••••••••••••••";
+            {/* Error / Auth Notice */}
+            {errorMessage && (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 flex items-start gap-2.5 text-xs text-amber-800">
+                <AlertCircle size={15} className="text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-semibold">{errorMessage}</div>
+                  <div className="text-[11px] text-amber-700 mt-0.5">
+                    Keys generated through the API allow programmatic access with dedicated quota limits.
+                  </div>
+                </div>
+              </div>
+            )}
 
-                  return (
-                    <div key={k.id} className="p-3.5 flex items-center justify-between gap-3 hover:bg-[#F8FAFC]">
-                      <div className="min-w-0 flex-1">
-                        <div className="font-bold text-xs text-[#0F172A] truncate">{k.name}</div>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="font-mono text-[11px] text-[#475569] select-all">
-                            {displayKey}
+            {/* Keys Table / State */}
+            {isLoading ? (
+              <div className="p-8 border border-slate-200/80 rounded-2xl flex flex-col items-center justify-center gap-2 text-slate-500 text-xs">
+                <Loader2 size={18} className="animate-spin text-[#4F46E5]" />
+                <span>Loading secret API keys...</span>
+              </div>
+            ) : keys.length === 0 && !errorMessage ? (
+              <div className="p-8 border border-dashed border-slate-200 rounded-2xl flex flex-col items-center justify-center gap-2 text-center">
+                <KeyRound size={24} className="text-slate-300" />
+                <div className="text-xs font-semibold text-slate-700">No API keys generated yet</div>
+                <div className="text-[11px] text-slate-400 max-w-xs">
+                  Enter a label above and click &quot;Generate Key&quot; to provision a secret key for external scripts and pipelines.
+                </div>
+              </div>
+            ) : keys.length > 0 ? (
+              <div className="border border-slate-200/80 rounded-2xl overflow-hidden shadow-2xs">
+                <div className="divide-y divide-slate-100">
+                  {keys.map((k) => {
+                    const isRevealed = !!visibleKeyIds[k.id];
+                    const displayKey = isRevealed
+                      ? k.key
+                      : k.key.length > 8
+                      ? `${k.key.slice(0, 8)}${"•".repeat(Math.min(18, k.key.length - 8))}`
+                      : "••••••••••••••••";
+
+                    return (
+                      <div key={k.id} className="p-3.5 flex items-center justify-between gap-3 hover:bg-[#F8FAFC]">
+                        <div className="min-w-0 flex-1">
+                          <div className="font-bold text-xs text-[#0F172A] truncate">{k.name}</div>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <span className="font-mono text-[11px] text-[#475569] select-all">
+                              {displayKey}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => toggleKeyVisibility(k.id)}
+                              aria-label={isRevealed ? "Hide API key" : "Show API key"}
+                              className="text-slate-400 hover:text-[#4F46E5] transition-colors cursor-pointer p-0.5 rounded focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
+                              title={isRevealed ? "Hide Key" : "Reveal Key"}
+                            >
+                              {isRevealed ? <EyeOff size={13} /> : <Eye size={13} />}
+                            </button>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] text-[#475569] hidden sm:inline">
+                            Created: {k.created_at}
                           </span>
                           <button
-                            type="button"
-                            onClick={() => toggleKeyVisibility(k.id)}
-                            aria-label={isRevealed ? "Hide API key" : "Show API key"}
-                            className="text-slate-400 hover:text-[#4F46E5] transition-colors cursor-pointer p-0.5 rounded focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
-                            title={isRevealed ? "Hide Key" : "Reveal Key"}
+                            onClick={() => handleCopy(k.id, k.key)}
+                            aria-label="Copy API key"
+                            className="p-1.5 rounded-lg border border-slate-200/80 hover:border-[#4F46E5] hover:bg-[#EEF2FF] text-[#0F172A] hover:text-[#4F46E5] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
+                            title="Copy Key"
                           >
-                            {isRevealed ? <EyeOff size={13} /> : <Eye size={13} />}
+                            {copiedKeyId === k.id ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
                           </button>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] text-[#475569] hidden sm:inline">
-                          Created: {k.created_at}
-                        </span>
-                        <button
-                          onClick={() => handleCopy(k.id, k.key)}
-                          aria-label="Copy API key"
-                          className="p-1.5 rounded-lg border border-slate-200/80 hover:border-[#4F46E5] hover:bg-[#EEF2FF] text-[#0F172A] hover:text-[#4F46E5] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
-                          title="Copy Key"
-                        >
-                          {copiedKeyId === k.id ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
         )}
 

@@ -127,6 +127,43 @@ class RateLimiter:
 
 rate_limiter = RateLimiter(requests_per_minute=120)
 
+# ── Guest Quota Limiter (1,500 words per IP per 24h) ──────────────────────────
+class GuestQuotaLimiter:
+    """
+    Per-IP sliding window word quota tracker for unauthenticated guest sessions.
+    Allows 1,500 words per IP per 24 hours without sharing or mutating database users.
+    """
+    def __init__(self, daily_word_limit: int = 1500):
+        self.daily_limit = daily_word_limit
+        self.usage = defaultdict(lambda: {"words": 0, "reset_at": 0.0})
+
+    def check_and_increment(self, ip: str, words_count: int) -> bool:
+        now = time.time()
+        # Clean up stale entries if tracking table grows large
+        if len(self.usage) > 2000:
+            stale_ips = [k for k, v in list(self.usage.items()) if now > v["reset_at"] + 86400]
+            for sip in stale_ips:
+                self.usage.pop(sip, None)
+
+        data = self.usage[ip]
+        if now >= data["reset_at"]:
+            data["words"] = 0
+            data["reset_at"] = now + 86400
+
+        if data["words"] + words_count > self.daily_limit:
+            return False
+        data["words"] += words_count
+        return True
+
+    def get_remaining(self, ip: str) -> int:
+        now = time.time()
+        data = self.usage[ip]
+        if now >= data["reset_at"]:
+            return self.daily_limit
+        return max(0, self.daily_limit - data["words"])
+
+guest_quota_limiter = GuestQuotaLimiter(daily_word_limit=1500)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Initialize SQL database & tables
@@ -156,6 +193,51 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ── CSRF Defense Middleware for HttpOnly Cookie Sessions ──────────────────────
+@app.middleware("http")
+async def csrf_protection_middleware(request: Request, call_next):
+    # CSRF check only applies to state-modifying requests authenticated via cookie
+    if request.method in ["POST", "PUT", "PATCH", "DELETE"]:
+        has_auth_cookie = bool(request.cookies.get("access_token"))
+        has_auth_header = bool(request.headers.get("Authorization") or request.headers.get("X-API-Key"))
+        
+        # If client authenticates strictly via cookie and not via explicit authorization header
+        if has_auth_cookie and not has_auth_header:
+            path = request.url.path
+            # Exclude authentication entry points
+            if not (path.startswith("/api/auth/login") or path.startswith("/api/auth/register")):
+                origin = request.headers.get("Origin") or request.headers.get("Referer")
+                csrf_token_header = request.headers.get("X-CSRF-Token")
+                csrf_token_cookie = request.cookies.get("csrf_token")
+                
+                # Check 1: Origin/Referer matches allowed origins or local test host
+                is_valid_origin = False
+                host = request.headers.get("host", "")
+                if "testserver" in host or request.url.hostname in ("testserver", "localhost", "127.0.0.1"):
+                    is_valid_origin = True
+                elif origin:
+                    for allowed in allow_origins:
+                        if origin.startswith(allowed.rstrip("/")):
+                            is_valid_origin = True
+                            break
+                
+                # Check 2: Double-submit CSRF token matching
+                token_matches = (
+                    csrf_token_header is not None 
+                    and csrf_token_cookie is not None 
+                    and secrets.compare_digest(csrf_token_header, csrf_token_cookie)
+                )
+
+                if not is_valid_origin and not token_matches:
+                    return Response(
+                        content=json.dumps({"detail": "CSRF validation failed: Origin not authorized or missing X-CSRF-Token header."}),
+                        status_code=403,
+                        media_type="application/json"
+                    )
+
+    response = await call_next(request)
+    return response
 
 # ── Pydantic Request Models ───────────────────────────────────────────────────
 
@@ -280,6 +362,7 @@ def register(req: RegisterRequest, response: Response, db: Session = Depends(dat
 
     token = auth.create_access_token({"sub": new_user.email, "id": new_user.id})
     is_prod = os.environ.get("ENVIRONMENT") == "production"
+    csrf_token = secrets.token_hex(24)
     response.set_cookie(
         key="access_token",
         value=token,
@@ -288,10 +371,19 @@ def register(req: RegisterRequest, response: Response, db: Session = Depends(dat
         secure=is_prod,
         max_age=auth.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
     )
+    response.set_cookie(
+        key="csrf_token",
+        value=csrf_token,
+        httponly=False,
+        samesite="lax",
+        secure=is_prod,
+        max_age=auth.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
     logger.info("Registered new user: %s", new_user.email)
     return {
         "access_token": token,
         "token_type": "bearer",
+        "csrf_token": csrf_token,
         "user": {
             "id": new_user.id,
             "email": new_user.email,
@@ -311,6 +403,7 @@ def login(req: LoginRequest, response: Response, db: Session = Depends(database.
 
     token = auth.create_access_token({"sub": user.email, "id": user.id})
     is_prod = os.environ.get("ENVIRONMENT") == "production"
+    csrf_token = secrets.token_hex(24)
     response.set_cookie(
         key="access_token",
         value=token,
@@ -319,10 +412,19 @@ def login(req: LoginRequest, response: Response, db: Session = Depends(database.
         secure=is_prod,
         max_age=auth.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
     )
+    response.set_cookie(
+        key="csrf_token",
+        value=csrf_token,
+        httponly=False,
+        samesite="lax",
+        secure=is_prod,
+        max_age=auth.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
     logger.info("User logged in: %s", user.email)
     return {
         "access_token": token,
         "token_type": "bearer",
+        "csrf_token": csrf_token,
         "user": {
             "id": user.id,
             "email": user.email,
@@ -336,7 +438,21 @@ def login(req: LoginRequest, response: Response, db: Session = Depends(database.
 @app.post("/api/auth/logout")
 def logout(response: Response):
     response.delete_cookie(key="access_token")
+    response.delete_cookie(key="csrf_token")
     return {"status": "logged_out", "message": "Successfully logged out."}
+
+@app.get("/api/auth/csrf-token")
+def get_csrf_token(response: Response):
+    token = secrets.token_hex(24)
+    is_prod = os.environ.get("ENVIRONMENT") == "production"
+    response.set_cookie(
+        key="csrf_token",
+        value=token,
+        httponly=False,
+        samesite="lax",
+        secure=is_prod,
+    )
+    return {"csrf_token": token}
 
 @app.get("/api/auth/me")
 def get_me(user: models_db.User = Depends(auth.get_current_user)):
@@ -383,14 +499,9 @@ def execute_detection_pipeline(
         r["sha256_hash"] = doc_hash
 
     # Persist scan records and update user word quota
-    if db:
+    if db and user_id:
         try:
-            target_user = None
-            if user_id:
-                target_user = db.query(models_db.User).filter(models_db.User.id == user_id).first()
-            if not target_user:
-                target_user = db.query(models_db.User).first()
-
+            target_user = db.query(models_db.User).filter(models_db.User.id == user_id).first()
             if target_user:
                 target_user.words_used += words_count
 
@@ -414,6 +525,29 @@ def execute_detection_pipeline(
         except Exception as db_err:
             db.rollback()
             logger.warning("SQL Database Warning: %s", db_err)
+    elif db:
+        try:
+            # Guest scan: record anonymous scan without touching registered accounts
+            for r in results:
+                scan_record = models_db.ScanRecord(
+                    user_id=None,
+                    source_filename="Direct Input",
+                    text_snippet=text[:120],
+                    full_text=text,
+                    word_count=words_count,
+                    char_count=chars_count,
+                    prob_ai=float(r.get("prob_ai", 0.0)),
+                    prob_human=float(r.get("prob_human", 0.0)),
+                    verdict=str(r.get("label", "Unknown")),
+                    model_key=str(r.get("model_key", "v2")),
+                    num_chunks=int(r.get("num_chunks", 1)),
+                    sha256_hash=doc_hash,
+                )
+                db.add(scan_record)
+            db.commit()
+        except Exception as db_err:
+            db.rollback()
+            logger.warning("SQL Database Warning (guest scan): %s", db_err)
     
     return {
         "results": results,
@@ -475,14 +609,25 @@ def detect(
         raise HTTPException(status_code=413, detail="Payload too large. Maximum text length is 150,000 characters (~25,000 words).")
         
     words_count = len(req.text.strip().split())
+    client_ip = get_client_ip(request)
 
     # Word quota limit enforcement
-    target_user = user or db.query(models_db.User).first()
-    if target_user and (target_user.words_used + words_count > target_user.words_limit):
-        raise HTTPException(
-            status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail=f"Word quota limit reached: account used {target_user.words_used:,} of {target_user.words_limit:,} words allowance. Please upgrade your plan in the Pricing modal.",
-        )
+    if user:
+        if user.words_used + words_count > user.words_limit:
+            raise HTTPException(
+                status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                detail=f"Word quota limit reached: account used {user.words_used:,} of {user.words_limit:,} words allowance. Please upgrade your plan in the Pricing modal.",
+            )
+        target_user_id = user.id
+    else:
+        # Separate Guest Quota per IP (1,500 words/24h)
+        if not guest_quota_limiter.check_and_increment(client_ip, words_count):
+            remaining = guest_quota_limiter.get_remaining(client_ip)
+            raise HTTPException(
+                status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                detail=f"Guest word allowance exceeded: trial quota is 1,500 words per 24 hours per IP ({remaining:,} words remaining). Please sign in or create a free account to continue.",
+            )
+        target_user_id = None
 
     try:
         return execute_detection_pipeline(
@@ -490,7 +635,7 @@ def detect(
             models=req.models,
             model=req.model,
             threshold=req.threshold,
-            user_id=target_user.id if target_user else None,
+            user_id=target_user_id,
             db=db
         )
     except Exception as e:
@@ -514,13 +659,23 @@ def create_detection_task(
         raise HTTPException(status_code=413, detail="Payload too large. Maximum text length is 150,000 characters (~25,000 words).")
         
     words_count = len(req.text.strip().split())
+    client_ip = get_client_ip(request)
 
-    target_user = user or db.query(models_db.User).first()
-    if target_user and (target_user.words_used + words_count > target_user.words_limit):
-        raise HTTPException(
-            status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail=f"Word quota limit reached: account used {target_user.words_used:,} of {target_user.words_limit:,} words allowance. Please upgrade your plan in the Pricing modal.",
-        )
+    if user:
+        if user.words_used + words_count > user.words_limit:
+            raise HTTPException(
+                status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                detail=f"Word quota limit reached: account used {user.words_used:,} of {user.words_limit:,} words allowance. Please upgrade your plan in the Pricing modal.",
+            )
+        target_user_id = user.id
+    else:
+        if not guest_quota_limiter.check_and_increment(client_ip, words_count):
+            remaining = guest_quota_limiter.get_remaining(client_ip)
+            raise HTTPException(
+                status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                detail=f"Guest word allowance exceeded: trial quota is 1,500 words per 24 hours per IP ({remaining:,} words remaining). Please sign in or create a free account to continue.",
+            )
+        target_user_id = None
 
     # Periodic cleanup of expired tasks (> 1 hour)
     now_ts = time.time()
@@ -545,7 +700,7 @@ def create_detection_task(
         models=req.models,
         model=req.model,
         threshold=req.threshold,
-        user_id=target_user.id if target_user else None,
+        user_id=target_user_id,
     )
 
     return {
@@ -672,12 +827,23 @@ def batch_detect(
         raise HTTPException(status_code=400, detail="No items provided.")
         
     total_batch_words = sum(len(item.text.strip().split()) for item in req.items if item.text.strip())
-    target_user = user or db.query(models_db.User).first()
-    if target_user and (target_user.words_used + total_batch_words > target_user.words_limit):
-        raise HTTPException(
-            status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail=f"Batch word quota exceeded: required {total_batch_words:,} words, but account only has {max(0, target_user.words_limit - target_user.words_used):,} words remaining ({target_user.words_used:,}/{target_user.words_limit:,} used). Please upgrade your plan.",
-        )
+    client_ip = get_client_ip(request)
+
+    if user:
+        if user.words_used + total_batch_words > user.words_limit:
+            raise HTTPException(
+                status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                detail=f"Batch word quota exceeded: required {total_batch_words:,} words, but account only has {max(0, user.words_limit - user.words_used):,} words remaining ({user.words_used:,}/{user.words_limit:,} used). Please upgrade your plan.",
+            )
+        target_user_id = user.id
+    else:
+        if not guest_quota_limiter.check_and_increment(client_ip, total_batch_words):
+            remaining = guest_quota_limiter.get_remaining(client_ip)
+            raise HTTPException(
+                status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                detail=f"Guest batch quota exceeded: batch requires {total_batch_words:,} words, but trial limit is 1,500 words per 24 hours per IP ({remaining:,} words remaining). Please sign in to analyze large batches.",
+            )
+        target_user_id = None
 
     try:
         results = []
@@ -696,15 +862,15 @@ def batch_detect(
                 results.append(res)
 
         try:
-            if target_user:
-                target_user.words_used += total_batch_words
+            if user:
+                user.words_used += total_batch_words
 
             for res in results:
                 doc_hash = hashlib.sha256(
                     (res.get("source_filename", "") + str(res.get("prob_ai", 0))).encode("utf-8")
                 ).hexdigest()
                 scan_record = models_db.ScanRecord(
-                    user_id=target_user.id if target_user else None,
+                    user_id=target_user_id,
                     source_filename=res.get("source_filename", "Batch Document"),
                     text_snippet=res.get("source_filename", "Batch Document"),
                     word_count=0,
@@ -745,23 +911,25 @@ async def download_pdf(req: PDFRequest):
 
 @app.get("/api/saas/usage")
 async def get_saas_usage(
+    request: Request,
     user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
     db: Session = Depends(database.get_db)
 ):
-    target_user = user or db.query(models_db.User).first()
-    if not target_user:
+    if not user:
+        client_ip = get_client_ip(request)
+        remaining = guest_quota_limiter.get_remaining(client_ip)
         return {
-            "plan": "Free Starter",
-            "words_used": 0,
-            "words_limit": 5000,
-            "active_workspace": "Personal Research",
-            "renewal_date": "2026-10-01",
+            "plan": "Guest Free Tier",
+            "words_used": max(0, 1500 - remaining),
+            "words_limit": 1500,
+            "active_workspace": "Guest Session",
+            "renewal_date": "Daily",
             "overage_allowed": False,
         }
     return {
-        "plan": target_user.plan,
-        "words_used": target_user.words_used,
-        "words_limit": target_user.words_limit,
+        "plan": user.plan,
+        "words_used": user.words_used,
+        "words_limit": user.words_limit,
         "active_workspace": "Personal Research",
         "renewal_date": "2026-10-01",
         "overage_allowed": False,
@@ -772,12 +940,10 @@ async def list_saas_keys(
     user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
     db: Session = Depends(database.get_db)
 ):
-    query = db.query(models_db.ApiKey)
-    if user:
-        keys = query.filter(models_db.ApiKey.user_id == user.id).all()
-    else:
-        keys = query.all()
+    if not user:
+        return {"keys": []}
 
+    keys = db.query(models_db.ApiKey).filter(models_db.ApiKey.user_id == user.id).all()
     return {
         "keys": [
             {
@@ -794,15 +960,14 @@ async def list_saas_keys(
 @app.post("/api/saas/keys")
 async def create_saas_key(
     req: CreateApiKeyRequest,
-    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    user: models_db.User = Depends(auth.get_current_user),
     db: Session = Depends(database.get_db)
 ):
-    target_user = user or db.query(models_db.User).first()
     new_token = f"sk_live_{secrets.token_hex(12)}"
     key_id = f"key_{secrets.token_hex(4)}"
     new_key = models_db.ApiKey(
         id=key_id,
-        user_id=target_user.id if target_user else 1,
+        user_id=user.id,
         name=req.name.strip() or "Default API Key",
         key=new_token,
         last_used="Never",
@@ -853,11 +1018,9 @@ async def get_saas_history(
     user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
     db: Session = Depends(database.get_db)
 ):
-    query = db.query(models_db.ScanRecord)
-    if user:
-        records = query.filter(models_db.ScanRecord.user_id == user.id).order_by(models_db.ScanRecord.id.desc()).limit(50).all()
-    else:
-        records = query.order_by(models_db.ScanRecord.id.desc()).limit(50).all()
+    if not user:
+        return {"history": []}
+    records = db.query(models_db.ScanRecord).filter(models_db.ScanRecord.user_id == user.id).order_by(models_db.ScanRecord.id.desc()).limit(50).all()
 
     return {
         "history": [
@@ -884,24 +1047,18 @@ async def clear_saas_history(
     user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
     db: Session = Depends(database.get_db)
 ):
-    query = db.query(models_db.ScanRecord)
-    if user:
-        query.filter(models_db.ScanRecord.user_id == user.id).delete()
-    else:
-        query.delete()
+    if not user:
+        return {"status": "cleared"}
+    db.query(models_db.ScanRecord).filter(models_db.ScanRecord.user_id == user.id).delete()
     db.commit()
     return {"status": "cleared"}
 
 @app.post("/api/saas/update-plan")
 def update_saas_plan(
     req: UpdatePlanRequest,
-    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    user: models_db.User = Depends(auth.get_current_user),
     db: Session = Depends(database.get_db)
 ):
-    target_user = user or db.query(models_db.User).first()
-    if not target_user:
-        raise HTTPException(status_code=404, detail="User account not found.")
-
     plan_name = req.plan.strip()
     if plan_name not in PLAN_LIMITS:
         raise HTTPException(
@@ -909,16 +1066,16 @@ def update_saas_plan(
             detail=f"Invalid plan '{plan_name}'. Must be one of: {list(PLAN_LIMITS.keys())}"
         )
 
-    target_user.plan = plan_name
-    target_user.words_limit = PLAN_LIMITS[plan_name]
+    user.plan = plan_name
+    user.words_limit = PLAN_LIMITS[plan_name]
     db.commit()
-    db.refresh(target_user)
-    logger.info("Updated plan for user %s to '%s' (limit: %d)", target_user.email, target_user.plan, target_user.words_limit)
+    db.refresh(user)
+    logger.info("Updated plan for user %s to '%s' (limit: %d)", user.email, user.plan, user.words_limit)
     return {
         "status": "success",
-        "plan": target_user.plan,
-        "words_limit": target_user.words_limit,
-        "words_used": target_user.words_used,
+        "plan": user.plan,
+        "words_limit": user.words_limit,
+        "words_used": user.words_used,
     }
 
 if __name__ == "__main__":

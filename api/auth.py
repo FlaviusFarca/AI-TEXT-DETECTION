@@ -22,9 +22,15 @@ if ENVIRONMENT == "production":
         raise RuntimeError(
             "FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable must be explicitly defined with a strong secret in production."
         )
+    if len(JWT_SECRET) < 32:
+        raise RuntimeError(
+            "FATAL SECURITY CONFIGURATION: JWT_SECRET must be at least 32 characters long in production to resist brute-force cryptographic attacks."
+        )
 else:
     if JWT_SECRET == DEFAULT_DEV_SECRET:
         logger.warning("Using default dev JWT_SECRET. Set JWT_SECRET in environment for production deployments.")
+    elif len(JWT_SECRET) < 32:
+        logger.warning("Security Notice: JWT_SECRET should be at least 32 characters long.")
 
 def hash_password(password: str) -> str:
     """Hash a plaintext password using bcrypt with a salt."""

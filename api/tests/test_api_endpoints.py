@@ -190,21 +190,22 @@ def test_saas_usage_endpoint(client):
     assert data["words_limit"] >= data["words_used"]
 
 def test_saas_keys_lifecycle(client):
+    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
     # List keys
-    list_res = client.get("/api/saas/keys")
+    list_res = client.get("/api/saas/keys", headers=auth_headers)
     assert list_res.status_code == 200
     assert "keys" in list_res.json()
     init_count = len(list_res.json()["keys"])
 
     # Create new key
-    create_res = client.post("/api/saas/keys", json={"name": "Test Integration Key"})
+    create_res = client.post("/api/saas/keys", json={"name": "Test Integration Key"}, headers=auth_headers)
     assert create_res.status_code == 200
     new_key = create_res.json()
     assert new_key["name"] == "Test Integration Key"
     assert new_key["key"].startswith("sk_live_")
 
     # Confirm key exists in list
-    after_res = client.get("/api/saas/keys")
+    after_res = client.get("/api/saas/keys", headers=auth_headers)
     assert len(after_res.json()["keys"]) == init_count + 1
 
 def test_saas_verify_hash(client):
@@ -217,14 +218,15 @@ def test_saas_verify_hash(client):
     assert data["zero_retention_guarantee"] is True
 
 def test_saas_history_and_real_hash_lookup(client):
+    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
     # 1. Trigger detection to create a persistent ScanRecord in SQL database
     unique_text = f"Empirical astrophysical evaluation of stellar kinematics {datetime.datetime.now().isoformat()}."
-    detect_res = client.post("/api/detect", json={"text": unique_text, "models": ["v2"]})
+    detect_res = client.post("/api/detect", json={"text": unique_text, "models": ["v2"]}, headers=auth_headers)
     assert detect_res.status_code == 200
     doc_hash = detect_res.json()["sha256_hash"]
 
     # 2. Query history to verify record was written to SQL
-    hist_res = client.get("/api/saas/history")
+    hist_res = client.get("/api/saas/history", headers=auth_headers)
     assert hist_res.status_code == 200
     history = hist_res.json()["history"]
     assert len(history) > 0
@@ -240,25 +242,27 @@ def test_saas_history_and_real_hash_lookup(client):
     assert "verdict" in v_data
 
 def test_saas_update_plan(client):
+    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
     # Update to Pro Researcher
-    res = client.post("/api/saas/update-plan", json={"plan": "Pro Researcher"})
+    res = client.post("/api/saas/update-plan", json={"plan": "Pro Researcher"}, headers=auth_headers)
     assert res.status_code == 200
     data = res.json()
     assert data["plan"] == "Pro Researcher"
     assert data["words_limit"] == 50000
 
     # Verify usage endpoint reflects new plan and limit
-    usage_res = client.get("/api/saas/usage")
+    usage_res = client.get("/api/saas/usage", headers=auth_headers)
     assert usage_res.status_code == 200
     assert usage_res.json()["plan"] == "Pro Researcher"
     assert usage_res.json()["words_limit"] == 50000
 
     # Invalid plan returns 400
-    bad_res = client.post("/api/saas/update-plan", json={"plan": "SuperUltraEnterprise"})
+    bad_res = client.post("/api/saas/update-plan", json={"plan": "SuperUltraEnterprise"}, headers=auth_headers)
     assert bad_res.status_code == 400
 
 def test_quota_enforcement_402(client, db_session):
     import models_db
+    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
     # Set user words_used to equal words_limit
     user = db_session.query(models_db.User).first()
     assert user is not None
@@ -266,8 +270,8 @@ def test_quota_enforcement_402(client, db_session):
     user.words_used = 100
     db_session.commit()
 
-    # Attempt detect: should return 402 Payment Required
-    res = client.post("/api/detect", json={"text": "This request should exceed the quota limit.", "models": ["v2"]})
+    # Attempt detect: should return 402 Payment Required for exceeding quota
+    res = client.post("/api/detect", json={"text": "This request should exceed the quota limit.", "models": ["v2"]}, headers=auth_headers)
     assert res.status_code == 402
     assert "Word quota limit reached" in res.json()["detail"]
 
@@ -275,9 +279,16 @@ def test_quota_enforcement_402(client, db_session):
     batch_res = client.post("/api/batch-detect", json={
         "items": [{"filename": "doc.txt", "text": "Some text to detect."}],
         "models": ["v2"]
-    })
+    }, headers=auth_headers)
     assert batch_res.status_code == 402
     assert "Batch word quota exceeded" in batch_res.json()["detail"]
+
+def test_guest_quota_enforcement_402(client):
+    # Guest quota is 1500 words per IP
+    heavy_guest_text = "word " * 1501
+    res = client.post("/api/detect", json={"text": heavy_guest_text, "models": ["v2"]})
+    assert res.status_code == 402
+    assert "Guest word allowance exceeded" in res.json()["detail"]
 
 def test_detect_with_mock_inference(client, mock_neural_inference):
     res = client.post("/api/detect", json={"text": "Synthetic test sentence.", "models": ["v2"]})

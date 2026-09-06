@@ -1,12 +1,11 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import axios from "axios";
+import apiClient from "../services/api";
 import type { HistoryEntry, DetectionResponse } from "../types";
 
 const STORAGE_KEY = "textscan_history";
 const MAX_ENTRIES = 10;
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
 export function useAnalysisHistory() {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
@@ -14,8 +13,8 @@ export function useAnalysisHistory() {
   // Load from server SQL database on mount, fallback to sessionStorage
   useEffect(() => {
     let isMounted = true;
-    axios
-      .get(`${API_BASE}/api/saas/history`)
+    apiClient
+      .get("/api/saas/history")
       .then((res) => {
         if (!isMounted) return;
         const dbRecords = res.data?.history || [];
@@ -93,7 +92,7 @@ export function useAnalysisHistory() {
       sessionStorage.removeItem(STORAGE_KEY);
     } catch {}
     // Clear persistent SQL history on backend
-    axios.delete(`${API_BASE}/api/saas/history`).catch(() => {});
+    apiClient.delete("/api/saas/history").catch(() => {});
   }, []);
 
   return { history, addEntry, clearHistory };

@@ -81,6 +81,18 @@ class StylometricEngine:
             "punct_density": float(punct_density)
         }
 
+    def _calibrate_probability(self, raw_p: float, temperature: float = 1.2) -> float:
+        """
+        Calibrates raw Random Forest probability via temperature scaling to avoid
+        overconfident extremes, smoothly bounded between 2% and 98%.
+        """
+        eps = 1e-5
+        clipped = max(eps, min(1.0 - eps, raw_p))
+        logit = math.log(clipped / (1.0 - clipped))
+        scaled = logit / temperature
+        calibrated = 1.0 / (1.0 + math.exp(-scaled))
+        return max(0.02, min(0.98, calibrated))
+
     def predict(self, text: str, threshold: float = 0.5) -> Dict[str, Any]:
         if not text or not text.strip() or self.model is None:
             return self._empty_result()
@@ -94,8 +106,9 @@ class StylometricEngine:
         doc_feat = self.extract_features(text)
         df_doc = pd.DataFrame([doc_feat])[self.features]
         doc_probs = self.model.predict_proba(df_doc)[0]  # [prob_human, prob_ai]
-        global_prob_human = float(doc_probs[0])
-        global_prob_ai = float(doc_probs[1])
+        raw_prob_ai = float(doc_probs[1])
+        global_prob_ai = self._calibrate_probability(raw_prob_ai)
+        global_prob_human = 1.0 - global_prob_ai
 
         # Per-sentence / segment breakdown
         chunk_details: List[Dict[str, Any]] = []

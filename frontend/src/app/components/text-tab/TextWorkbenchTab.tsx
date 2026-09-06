@@ -168,7 +168,7 @@ export function TextWorkbenchTab({
                       onShare={() => onShare(topResult)}
                     />
                   ) : (
-                    <div className="grid grid-cols-1 gap-3.5">
+                    <div className={`grid grid-cols-1 ${results.length === 2 ? "md:grid-cols-2" : results.length >= 3 ? "md:grid-cols-2 lg:grid-cols-3" : ""} gap-4`}>
                       {results.map((r) => (
                         <CompareCard
                           key={r.model_key}
