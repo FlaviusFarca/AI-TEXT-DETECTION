@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { ToastProvider } from "./components/Toast";
 import { LanguageProvider } from "./context/LanguageContext";
+import { ServiceWorkerRegister } from "./components/pwa/ServiceWorkerRegister";
 import "./globals.css";
 
 const inter = Inter({
@@ -20,9 +21,16 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#0F172A",
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
   title: "TextScan Studio — AI Text Detection & Forensic Telemetry",
   description: "Enterprise neural and stylometric text verification studio",
+  manifest: "/manifest.json",
   icons: {
     icon: "/brand/icon.png",
     shortcut: "/brand/icon.png",
@@ -43,6 +51,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-[#F9FAFB] text-[#0F172A] font-sans antialiased selection:bg-[#4F46E5] selection:text-white">
         <ToastProvider>
           <LanguageProvider>
+            <ServiceWorkerRegister />
             {children}
           </LanguageProvider>
         </ToastProvider>

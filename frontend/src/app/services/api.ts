@@ -6,18 +6,15 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 export const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: DEFAULT_API_TIMEOUT,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Request Interceptor to dynamically attach Authorization Bearer or API Key
+// Request Interceptor: Automatically sends httpOnly cookies; optionally attaches developer X-API-Key
 apiClient.interceptors.request.use((config) => {
   if (typeof window !== "undefined") {
-    const token = localStorage.getItem("textscan_jwt_token");
-    if (token) {
-      config.headers["Authorization"] = `Bearer ${token}`;
-    }
     const apiKey = localStorage.getItem("textscan_active_api_key");
     if (apiKey) {
       config.headers["X-API-Key"] = apiKey;

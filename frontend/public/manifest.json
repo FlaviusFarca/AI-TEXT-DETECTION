@@ -1,0 +1,28 @@
+{
+  "name": "TextScan Studio — AI & Forensics Detection",
+  "short_name": "TextScan",
+  "description": "Multi-model AI text detection and stylometric forensics verification platform.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0F172A",
+  "icons": [
+    {
+      "src": "/brand/icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    }
+  ]
+}

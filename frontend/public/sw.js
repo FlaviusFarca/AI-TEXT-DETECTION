@@ -1,0 +1,96 @@
+// TextScan Studio - Production Service Worker
+const CACHE_NAME = 'textscan-cache-v1';
+const STATIC_ASSETS = [
+  '/',
+  '/manifest.json',
+  '/brand/icon.png',
+  '/brand/favicon.png',
+  '/brand/tab_text.png',
+  '/brand/tab_upload.png',
+  '/brand/tab_guide.png',
+  '/brand/tab_metrics.png',
+  '/brand/model_v1.png',
+  '/brand/model_v2.png',
+  '/brand/model_rf.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(STATIC_ASSETS);
+    }).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => {
+      return Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      );
+    }).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+
+  // Skip non-GET requests and browser extensions
+  if (request.method !== 'GET' || !url.protocol.startsWith('http')) {
+    return;
+  }
+
+  // API endpoints: network-first with JSON offline error fallback
+  if (url.pathname.startsWith('/api/')) {
+    event.respondWith(
+      fetch(request).catch(() => {
+        return new Response(
+          JSON.stringify({
+            offline: true,
+            error: 'You are currently offline. Please reconnect to perform AI text analysis.',
+          }),
+          {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' },
+          }
+        );
+      })
+    );
+    return;
+  }
+
+  // Static brand assets: cache-first with network background revalidation
+  if (url.pathname.startsWith('/brand/') || url.pathname.endsWith('.png') || url.pathname.endsWith('.ico')) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((networkRes) => {
+          if (networkRes && networkRes.status === 200) {
+            const resClone = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, resClone));
+          }
+          return networkRes;
+        });
+      })
+    );
+    return;
+  }
+
+  // HTML documents & navigation: network-first with cache fallback
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(() => {
+        return caches.match('/') || caches.match(request);
+      })
+    );
+    return;
+  }
+
+  // Default: cache first with network fallback
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      return cached || fetch(request);
+    })
+  );
+});

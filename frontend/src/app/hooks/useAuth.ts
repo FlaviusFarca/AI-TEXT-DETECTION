@@ -15,45 +15,30 @@ export interface UserProfile {
 
 export function useAuth() {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  // Initialize auth state from storage
-  useEffect(() => {
-    const savedToken = localStorage.getItem("textscan_jwt_token");
-    if (savedToken) {
-      setToken(savedToken);
-      fetchMe(savedToken);
-    } else {
-      setIsLoading(false);
-    }
-  }, []);
-
-  const fetchMe = async (jwtToken: string) => {
+  const fetchMe = async () => {
     try {
-      const res = await apiClient.get<UserProfile>("/api/auth/me", {
-        headers: { Authorization: `Bearer ${jwtToken}` },
-      });
+      const res = await apiClient.get<UserProfile>("/api/auth/me");
       setUser(res.data);
     } catch {
-      // Invalid or expired token
-      localStorage.removeItem("textscan_jwt_token");
-      setToken(null);
       setUser(null);
     } finally {
       setIsLoading(false);
     }
   };
 
+  // Initialize auth state via httpOnly cookie check on mount
+  useEffect(() => {
+    fetchMe();
+  }, []);
+
   const login = async (email: string, password: string): Promise<boolean> => {
     setAuthError(null);
     try {
       const res = await apiClient.post("/api/auth/login", { email, password });
-      const { access_token, user: userData } = res.data;
-      localStorage.setItem("textscan_jwt_token", access_token);
-      setToken(access_token);
-      setUser(userData);
+      setUser(res.data.user);
       return true;
     } catch (err) {
       setAuthError(extractErrorMessage(err));
@@ -65,10 +50,7 @@ export function useAuth() {
     setAuthError(null);
     try {
       const res = await apiClient.post("/api/auth/register", { email, password, full_name });
-      const { access_token, user: userData } = res.data;
-      localStorage.setItem("textscan_jwt_token", access_token);
-      setToken(access_token);
-      setUser(userData);
+      setUser(res.data.user);
       return true;
     } catch (err) {
       setAuthError(extractErrorMessage(err));
@@ -76,25 +58,27 @@ export function useAuth() {
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem("textscan_jwt_token");
-    setToken(null);
+  const logout = async () => {
+    try {
+      await apiClient.post("/api/auth/logout");
+    } catch {
+      // Ignore network errors during logout
+    }
     setUser(null);
   };
 
   const refreshUsage = useCallback(async () => {
-    if (!token) return;
+    if (!user) return;
     try {
       const res = await apiClient.get<UserProfile>("/api/auth/me");
       setUser(res.data);
     } catch {
       // Ignore background refresh errors
     }
-  }, [token]);
+  }, [user]);
 
   return {
     user,
-    token,
     isAuthenticated: !!user,
     isLoading,
     authError,

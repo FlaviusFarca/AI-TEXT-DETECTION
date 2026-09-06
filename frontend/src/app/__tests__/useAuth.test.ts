@@ -11,20 +11,26 @@ vi.mock('../services/api', () => ({
   extractErrorMessage: vi.fn((err: any) => err?.response?.data?.detail || 'Authentication error'),
 }));
 
-describe('useAuth Hook', () => {
+describe('useAuth Hook (httpOnly Cookie Flow)', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
   });
 
-  it('starts with unauthenticated state when no token in localStorage', () => {
+  it('starts unauthenticated when /api/auth/me fails or returns null', async () => {
+    (apiClient.get as any).mockRejectedValueOnce(new Error('Unauthorized'));
     const { result } = renderHook(() => useAuth());
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
     expect(result.current.user).toBeNull();
-    expect(result.current.token).toBeNull();
     expect(result.current.isAuthenticated).toBe(false);
+    expect(result.current.isLoading).toBe(false);
   });
 
-  it('logs in successfully and persists token', async () => {
+  it('loads authenticated user on mount via httpOnly cookie', async () => {
     const mockUser = {
       id: 1,
       email: 'researcher@textscan.ai',
@@ -33,9 +39,33 @@ describe('useAuth Hook', () => {
       words_used: 100,
       words_limit: 50000,
     };
+    (apiClient.get as any).mockResolvedValueOnce({ data: mockUser });
+
+    const { result } = renderHook(() => useAuth());
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(apiClient.get).toHaveBeenCalledWith('/api/auth/me');
+    expect(result.current.user).toEqual(mockUser);
+    expect(result.current.isAuthenticated).toBe(true);
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it('logs in successfully and does not store token in localStorage', async () => {
+    (apiClient.get as any).mockRejectedValueOnce(new Error('No session'));
+    const mockUser = {
+      id: 2,
+      email: 'alex@domain.com',
+      full_name: 'Alex Doe',
+      plan: 'Free Tier',
+      words_used: 200,
+      words_limit: 5000,
+    };
     (apiClient.post as any).mockResolvedValueOnce({
       data: {
-        access_token: 'fake-jwt-token-123',
+        message: 'Login successful',
         user: mockUser,
       },
     });
@@ -44,17 +74,22 @@ describe('useAuth Hook', () => {
 
     let success = false;
     await act(async () => {
-      success = await result.current.login('researcher@textscan.ai', 'SecretPass123!');
+      success = await result.current.login('alex@domain.com', 'SecurePass123!');
     });
 
     expect(success).toBe(true);
+    expect(apiClient.post).toHaveBeenCalledWith('/api/auth/login', {
+      email: 'alex@domain.com',
+      password: 'SecurePass123!',
+    });
     expect(result.current.isAuthenticated).toBe(true);
-    expect(result.current.user?.email).toBe('researcher@textscan.ai');
-    expect(result.current.token).toBe('fake-jwt-token-123');
-    expect(localStorage.getItem('textscan_jwt_token')).toBe('fake-jwt-token-123');
+    expect(result.current.user?.email).toBe('alex@domain.com');
+    // Ensure localStorage is never written to (token is stored securely in httpOnly cookie)
+    expect(localStorage.getItem('textscan_jwt_token')).toBeNull();
   });
 
   it('handles login failure and exposes authError', async () => {
+    (apiClient.get as any).mockRejectedValueOnce(new Error('No session'));
     (apiClient.post as any).mockRejectedValueOnce({
       response: { data: { detail: 'Invalid credentials' } },
     });
@@ -71,21 +106,30 @@ describe('useAuth Hook', () => {
     expect(result.current.authError).toBe('Invalid credentials');
   });
 
-  it('clears state on logout', async () => {
-    (apiClient.get as any).mockResolvedValueOnce({ data: { email: 'user@test.com' } });
-    localStorage.setItem('textscan_jwt_token', 'test-token');
+  it('clears state on logout and calls /api/auth/logout', async () => {
+    const mockUser = {
+      id: 1,
+      email: 'user@test.com',
+      full_name: 'User',
+      plan: 'Free Tier',
+      words_used: 0,
+      words_limit: 5000,
+    };
+    (apiClient.get as any).mockResolvedValueOnce({ data: mockUser });
+    (apiClient.post as any).mockResolvedValueOnce({ data: { message: 'Logged out' } });
+
     const { result } = renderHook(() => useAuth());
 
     await act(async () => {
       await Promise.resolve();
     });
 
-    act(() => {
-      result.current.logout();
+    await act(async () => {
+      await result.current.logout();
     });
 
+    expect(apiClient.post).toHaveBeenCalledWith('/api/auth/logout');
     expect(result.current.user).toBeNull();
-    expect(result.current.token).toBeNull();
     expect(result.current.isAuthenticated).toBe(false);
     expect(localStorage.getItem('textscan_jwt_token')).toBeNull();
   });

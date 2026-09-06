@@ -1,0 +1,93 @@
+import pytest
+import time
+from unittest.mock import MagicMock, patch
+from main import InMemoryRateLimiter, RateLimiter
+
+class TestInMemoryRateLimiter:
+    def test_allows_under_limit(self):
+        limiter = InMemoryRateLimiter(requests_per_minute=5)
+        for _ in range(5):
+            assert limiter.check("user-1") is True
+
+    def test_blocks_exceeding_limit(self):
+        limiter = InMemoryRateLimiter(requests_per_minute=3)
+        assert limiter.check("user-2") is True
+        assert limiter.check("user-2") is True
+        assert limiter.check("user-2") is True
+        assert limiter.check("user-2") is False
+
+    def test_sliding_window_expiration(self):
+        limiter = InMemoryRateLimiter(requests_per_minute=2)
+        old_time = time.time() - 65
+        limiter.requests["user-old"] = [old_time, old_time]
+        # Since timestamps are older than 60s window, new checks should succeed
+        assert limiter.check("user-old") is True
+
+    def test_cleanup_trigger_on_high_key_count(self):
+        limiter = InMemoryRateLimiter(requests_per_minute=10)
+        old_time = time.time() - 70
+        # Populate > 1000 dead keys
+        for i in range(1005):
+            limiter.requests[f"dead-{i}"] = [old_time]
+        
+        # Checking any key triggers cleanup of dead keys
+        limiter.check("active-user")
+        assert len(limiter.requests) < 1000
+
+class TestRedisRateLimiter:
+    def test_redis_first_request_sets_expiration(self):
+        limiter = RateLimiter(requests_per_minute=60)
+        mock_redis = MagicMock()
+        mock_redis.incr.return_value = 1
+        limiter.redis_client = mock_redis
+
+        result = limiter.check("client-ip-127")
+        assert result is True
+        mock_redis.incr.assert_called_once_with("ratelimit:client-ip-127")
+        mock_redis.expire.assert_called_once_with("ratelimit:client-ip-127", 60)
+
+    def test_redis_subsequent_request_under_limit(self):
+        limiter = RateLimiter(requests_per_minute=60)
+        mock_redis = MagicMock()
+        mock_redis.incr.return_value = 15
+        limiter.redis_client = mock_redis
+
+        result = limiter.check("client-ip-127")
+        assert result is True
+        mock_redis.incr.assert_called_once_with("ratelimit:client-ip-127")
+        mock_redis.expire.assert_not_called()
+
+    def test_redis_request_exceeding_limit(self):
+        limiter = RateLimiter(requests_per_minute=60)
+        mock_redis = MagicMock()
+        mock_redis.incr.return_value = 61
+        limiter.redis_client = mock_redis
+
+        result = limiter.check("heavy-requester")
+        assert result is False
+
+    def test_redis_exception_falls_back_to_in_memory(self):
+        limiter = RateLimiter(requests_per_minute=5)
+        mock_redis = MagicMock()
+        mock_redis.incr.side_effect = ConnectionError("Redis connection refused")
+        limiter.redis_client = mock_redis
+
+        # The check must not throw, must fall back to in-memory limiter
+        result = limiter.check("fallback-key")
+        assert result is True
+
+    @patch("redis.from_url")
+    def test_init_redis_connection_success(self, mock_from_url):
+        mock_client = MagicMock()
+        mock_from_url.return_value = mock_client
+        with patch.dict("os.environ", {"REDIS_URL": "redis://localhost:6379/0"}):
+            limiter = RateLimiter(requests_per_minute=100)
+            assert limiter.redis_client is not None
+            mock_client.ping.assert_called_once()
+
+    @patch("redis.from_url")
+    def test_init_redis_connection_failure_falls_back(self, mock_from_url):
+        mock_from_url.side_effect = Exception("Cannot resolve hostname")
+        with patch.dict("os.environ", {"REDIS_URL": "redis://bad-host:6379/0"}):
+            limiter = RateLimiter(requests_per_minute=100)
+            assert limiter.redis_client is None

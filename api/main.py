@@ -6,21 +6,59 @@ import datetime
 import hashlib
 import secrets
 import os
+import json
+import uuid
 import logging
 from collections import defaultdict
 from contextlib import asynccontextmanager
-from typing import List, Optional
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Request, Depends, status, Response
+from typing import List, Optional, Dict, Any
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Request, Depends, status, Response, BackgroundTasks
 from pydantic import BaseModel, Field, EmailStr
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 import uvicorn
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] [%(name)s]: %(message)s",
-)
+# ── Logging Configuration (Text & Structured JSON for Datadog / ELK) ────────
+class JSONLogFormatter(logging.Formatter):
+    """Structured JSON log formatter for ELK / Datadog / CloudWatch."""
+    def format(self, record: logging.LogRecord) -> str:
+        log_entry = {
+            "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        if record.exc_info:
+            log_entry["exception"] = self.formatException(record.exc_info)
+        return json.dumps(log_entry)
+
+log_format = os.environ.get("LOG_FORMAT", "text").lower()
+log_handler = logging.StreamHandler()
+if log_format == "json":
+    log_handler.setFormatter(JSONLogFormatter())
+else:
+    log_handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] [%(name)s]: %(message)s"))
+
+root_logger = logging.getLogger()
+root_logger.setLevel(logging.INFO)
+root_logger.handlers = [log_handler]
 logger = logging.getLogger("textscan")
+
+# ── Optional Sentry Error Tracking Integration ──────────────────────────────
+sentry_dsn = os.environ.get("SENTRY_DSN")
+if sentry_dsn:
+    try:
+        import sentry_sdk
+        from sentry_sdk.integrations.fastapi import FastApiIntegration
+        sentry_sdk.init(
+            dsn=sentry_dsn,
+            traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.2")),
+            environment=os.environ.get("ENVIRONMENT", "production"),
+            integrations=[FastApiIntegration()],
+        )
+        logger.info("Sentry monitoring integration initialized")
+    except Exception as sentry_err:
+        logger.warning("Failed to initialize Sentry: %s", sentry_err)
 
 import database
 import models_db
@@ -313,6 +351,111 @@ def get_me(user: models_db.User = Depends(auth.get_current_user)):
         "created_at": user.created_at.isoformat() if user.created_at else None,
     }
 
+# ── Detection Helpers & Execution ─────────────────────────────────────────────
+
+def execute_detection_pipeline(
+    text: str,
+    models: Optional[List[str]],
+    model: Optional[str],
+    threshold: float,
+    user_id: Optional[int],
+    db: Optional[Session] = None
+) -> dict:
+    ling_stats = compute_text_linguistics(text)
+    
+    if models and len(models) > 0:
+        target_models = models
+    elif model == "compare":
+        target_models = ["v1", "v2"]
+    elif model:
+        target_models = [model]
+    else:
+        target_models = ["v2"]
+        
+    results = [run_model_inference(m, text, threshold) for m in target_models]
+    mode = "single" if len(results) == 1 else "compare"
+
+    doc_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    words_count = len(text.strip().split())
+    chars_count = len(text)
+
+    for r in results:
+        r["sha256_hash"] = doc_hash
+
+    # Persist scan records and update user word quota
+    if db:
+        try:
+            target_user = None
+            if user_id:
+                target_user = db.query(models_db.User).filter(models_db.User.id == user_id).first()
+            if not target_user:
+                target_user = db.query(models_db.User).first()
+
+            if target_user:
+                target_user.words_used += words_count
+
+            for r in results:
+                scan_record = models_db.ScanRecord(
+                    user_id=target_user.id if target_user else None,
+                    source_filename="Direct Input",
+                    text_snippet=text[:120],
+                    full_text=text,
+                    word_count=words_count,
+                    char_count=chars_count,
+                    prob_ai=float(r.get("prob_ai", 0.0)),
+                    prob_human=float(r.get("prob_human", 0.0)),
+                    verdict=str(r.get("label", "Unknown")),
+                    model_key=str(r.get("model_key", "v2")),
+                    num_chunks=int(r.get("num_chunks", 1)),
+                    sha256_hash=doc_hash,
+                )
+                db.add(scan_record)
+            db.commit()
+        except Exception as db_err:
+            db.rollback()
+            logger.warning("SQL Database Warning: %s", db_err)
+    
+    return {
+        "results": results,
+        "mode": mode,
+        "linguistics": ling_stats,
+        "sha256_hash": doc_hash,
+    }
+
+# ── Background Tasks Store & Worker ───────────────────────────────────────────
+task_store: Dict[str, Dict[str, Any]] = {}
+
+def process_detection_task(
+    task_id: str,
+    text: str,
+    models: Optional[List[str]],
+    model: Optional[str],
+    threshold: float,
+    user_id: Optional[int],
+):
+    try:
+        task_store[task_id]["status"] = "processing"
+        db = database.SessionLocal()
+        try:
+            res = execute_detection_pipeline(
+                text=text,
+                models=models,
+                model=model,
+                threshold=threshold,
+                user_id=user_id,
+                db=db,
+            )
+            task_store[task_id]["status"] = "completed"
+            task_store[task_id]["result"] = res
+            task_store[task_id]["completed_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        finally:
+            db.close()
+    except Exception as exc:
+        logger.error("Background task %s failed: %s", task_id, exc, exc_info=True)
+        task_store[task_id]["status"] = "failed"
+        task_store[task_id]["error"] = str(exc)
+        task_store[task_id]["completed_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
 # ── Detection Endpoints ───────────────────────────────────────────────────────
 
 @app.post("/api/detect")
@@ -332,7 +475,6 @@ def detect(
         raise HTTPException(status_code=413, detail="Payload too large. Maximum text length is 150,000 characters (~25,000 words).")
         
     words_count = len(req.text.strip().split())
-    chars_count = len(req.text)
 
     # Word quota limit enforcement
     target_user = user or db.query(models_db.User).first()
@@ -343,61 +485,93 @@ def detect(
         )
 
     try:
-        ling_stats = compute_text_linguistics(req.text)
-        
-        if req.models and len(req.models) > 0:
-            target_models = req.models
-        elif req.model == "compare":
-            target_models = ["v1", "v2"]
-        elif req.model:
-            target_models = [req.model]
-        else:
-            target_models = ["v2"]
-            
-        results = [run_model_inference(m, req.text, req.threshold) for m in target_models]
-        mode = "single" if len(results) == 1 else "compare"
-
-        doc_hash = hashlib.sha256(req.text.encode("utf-8")).hexdigest()
-        words_count = len(req.text.strip().split())
-        chars_count = len(req.text)
-
-        for r in results:
-            r["sha256_hash"] = doc_hash
-
-        # Persist scan records and update user word quota
-        try:
-            if target_user:
-                target_user.words_used += words_count
-
-            for r in results:
-                scan_record = models_db.ScanRecord(
-                    user_id=target_user.id if target_user else None,
-                    source_filename="Direct Input",
-                    text_snippet=req.text[:120],
-                    full_text=req.text,
-                    word_count=words_count,
-                    char_count=chars_count,
-                    prob_ai=float(r.get("prob_ai", 0.0)),
-                    prob_human=float(r.get("prob_human", 0.0)),
-                    verdict=str(r.get("label", "Unknown")),
-                    model_key=str(r.get("model_key", "v2")),
-                    num_chunks=int(r.get("num_chunks", 1)),
-                    sha256_hash=doc_hash,
-                )
-                db.add(scan_record)
-            db.commit()
-        except Exception as db_err:
-            db.rollback()
-            logger.warning("SQL Database Warning: %s", db_err)
-        
-        return {
-            "results": results,
-            "mode": mode,
-            "linguistics": ling_stats,
-            "sha256_hash": doc_hash,
-        }
+        return execute_detection_pipeline(
+            text=req.text,
+            models=req.models,
+            model=req.model,
+            threshold=req.threshold,
+            user_id=target_user.id if target_user else None,
+            db=db
+        )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/tasks/detect")
+def create_detection_task(
+    req: DetectRequest,
+    background_tasks: BackgroundTasks,
+    request: Request,
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    rate_key = get_rate_limit_key(request, user)
+    if not rate_limiter.check(rate_key):
+        raise HTTPException(status_code=429, detail="Rate limit exceeded. Maximum 120 requests per minute.")
+
+    if not req.text.strip():
+        raise HTTPException(status_code=400, detail="Text cannot be empty.")
+    if len(req.text) > 150_000:
+        raise HTTPException(status_code=413, detail="Payload too large. Maximum text length is 150,000 characters (~25,000 words).")
+        
+    words_count = len(req.text.strip().split())
+
+    target_user = user or db.query(models_db.User).first()
+    if target_user and (target_user.words_used + words_count > target_user.words_limit):
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=f"Word quota limit reached: account used {target_user.words_used:,} of {target_user.words_limit:,} words allowance. Please upgrade your plan in the Pricing modal.",
+        )
+
+    # Periodic cleanup of expired tasks (> 1 hour)
+    now_ts = time.time()
+    for tid in list(task_store.keys()):
+        if now_ts - task_store[tid].get("timestamp", 0) > 3600:
+            task_store.pop(tid, None)
+
+    task_id = str(uuid.uuid4())
+    task_store[task_id] = {
+        "task_id": task_id,
+        "status": "queued",
+        "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "timestamp": now_ts,
+        "result": None,
+        "error": None,
+    }
+
+    background_tasks.add_task(
+        process_detection_task,
+        task_id=task_id,
+        text=req.text,
+        models=req.models,
+        model=req.model,
+        threshold=req.threshold,
+        user_id=target_user.id if target_user else None,
+    )
+
+    return {
+        "task_id": task_id,
+        "status": "queued",
+        "poll_url": f"/api/tasks/{task_id}",
+    }
+
+@app.get("/api/tasks/{task_id}")
+def get_task_status(task_id: str):
+    task = task_store.get(task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found or expired.")
+    
+    resp = {
+        "task_id": task_id,
+        "status": task["status"],
+        "created_at": task["created_at"],
+    }
+    if task["status"] == "completed":
+        resp["result"] = task["result"]
+        resp["completed_at"] = task.get("completed_at")
+    elif task["status"] == "failed":
+        resp["error"] = task.get("error")
+        resp["completed_at"] = task.get("completed_at")
+    return resp
 
 MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024  # 25 MB
 
