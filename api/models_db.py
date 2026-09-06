@@ -1,5 +1,5 @@
 import datetime
-from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, Text, DateTime, Boolean, ForeignKey
 from sqlalchemy.orm import relationship
 from database import Base
 
@@ -9,6 +9,9 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String(255), unique=True, index=True, nullable=False)
     full_name = Column(String(255), nullable=False)
+    password_hash = Column(String(255), nullable=True)
+    role = Column(String(50), default="user")
+    is_active = Column(Boolean, default=True)
     plan = Column(String(50), default="Free Starter")
     words_used = Column(Integer, default=0)
     words_limit = Column(Integer, default=5000)

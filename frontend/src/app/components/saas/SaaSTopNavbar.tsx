@@ -7,30 +7,30 @@ import {
   ArrowUpRight,
   ChevronDown,
   LogOut,
-  Settings,
   Code2,
   Zap,
+  Globe,
+  User as UserIcon,
 } from "lucide-react";
+import { useLanguage } from "../../context/LanguageContext";
+import { useAuth } from "../../hooks/useAuth";
 
 interface SaaSTopNavbarProps {
-  wordsUsed?: number;
-  wordsLimit?: number;
-  currentPlan?: string;
   onOpenPricing: () => void;
   onOpenApiKeys: () => void;
+  onOpenAuth: () => void;
 }
 
 export function SaaSTopNavbar({
-  wordsUsed = 2160,
-  wordsLimit = 5000,
-  currentPlan = "Free Starter",
   onOpenPricing,
   onOpenApiKeys,
+  onOpenAuth,
 }: SaaSTopNavbarProps) {
+  const { language, setLanguage, t } = useLanguage();
+  const { user, isAuthenticated, logout } = useAuth();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
-  // Close menu on outside click
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
@@ -41,10 +41,17 @@ export function SaaSTopNavbar({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const wordsUsed = user?.words_used ?? 2160;
+  const wordsLimit = user?.words_limit ?? 5000;
+  const currentPlan = user?.plan ?? "Free Starter";
+
+  const initials = user?.full_name
+    ? user.full_name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()
+    : "G";
+
   return (
     <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
       <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
-        
         {/* LEFT: BRAND */}
         <div className="flex items-center gap-2.5 select-none">
           <div className="w-8 h-8 rounded-lg bg-[#0F172A] text-white p-1.5 flex items-center justify-center shrink-0 shadow-sm">
@@ -60,114 +67,129 @@ export function SaaSTopNavbar({
           </div>
         </div>
 
-        {/* RIGHT: ACTIONS AND PROFILE */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        {/* RIGHT: ACTIONS, LANGUAGE & PROFILE */}
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Language Switcher Button (i18n) */}
+          <button
+            onClick={() => setLanguage(language === "en" ? "ro" : "en")}
+            title={`Switch to ${language === "en" ? "Română" : "English"}`}
+            aria-label="Toggle language"
+            className="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-semibold font-mono transition-colors cursor-pointer shadow-2xs"
+          >
+            <Globe size={13} className="text-slate-500" />
+            <span>{language.toUpperCase()}</span>
+          </button>
 
-          {/* Upgrade Plan Button (Linear/Raycast high-craft monochrome CTA) */}
+          {/* Upgrade Plan CTA */}
           <button
             onClick={onOpenPricing}
-            className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-xs border border-black/10 focus-visible:ring-2 focus-visible:ring-slate-900"
+            className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-xs border border-black/10"
           >
             <ArrowUpRight size={13} className="text-slate-400" />
-            <span>Upgrade</span>
+            <span className="hidden sm:inline">{t("saas.pricing")}</span>
+            <span className="sm:hidden">Plans</span>
           </button>
 
           {/* Developer API Trigger */}
           <button
             onClick={onOpenApiKeys}
             title="Developer API & Keys"
-            className="hidden sm:flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-200/90 hover:border-slate-300 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-slate-400"
+            className="hidden sm:flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-200/90 hover:border-slate-300 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer shadow-2xs"
           >
             <Code2 size={13} className="text-slate-500" />
             <span>API</span>
           </button>
 
-          {/* SUBTLE VERTICAL SEPARATOR */}
           <div className="h-4 w-px bg-slate-200 mx-0.5" aria-hidden="true" />
 
-          {/* User Profile Dropdown */}
-          <div ref={profileRef} className="relative">
+          {/* User Profile or Sign In Trigger */}
+          {isAuthenticated ? (
+            <div ref={profileRef} className="relative">
+              <button
+                onClick={() => setShowProfileMenu(!showProfileMenu)}
+                aria-label="User profile menu"
+                aria-expanded={showProfileMenu}
+                className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-lg border border-slate-200/90 hover:border-slate-300 bg-white transition-colors cursor-pointer shadow-2xs"
+              >
+                <div className="w-6 h-6 rounded-md bg-[#0F172A] text-white flex items-center justify-center font-bold text-[10px]">
+                  {initials}
+                </div>
+                <ChevronDown size={12} className="text-[#64748B]" />
+              </button>
+
+              {showProfileMenu && (
+                <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200/90 rounded-xl shadow-xl p-1.5 text-xs z-50 animate-in fade-in duration-150">
+                  <div className="px-3 py-2 border-b border-slate-100">
+                    <div className="font-bold text-[#0F172A]">{user?.full_name}</div>
+                    <div className="text-[11px] text-[#64748B] truncate">{user?.email}</div>
+                    <div className="mt-1.5 inline-flex items-center gap-1 bg-slate-100 text-slate-700 font-medium text-[10px] px-2 py-0.5 rounded-md border border-slate-200/80">
+                      <Zap size={10} className="text-amber-500" />
+                      {currentPlan}
+                    </div>
+
+                    <div className="mt-2.5 pt-2 border-t border-slate-100 space-y-1.5">
+                      <div className="flex items-center justify-between text-[10.5px]">
+                        <span className="text-slate-500 font-medium">Monthly Word Meter</span>
+                        <span className="font-mono tabular-nums font-semibold text-[#0F172A]">
+                          {wordsUsed.toLocaleString()} / {wordsLimit.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                        <div
+                          className="bg-slate-900 h-full rounded-full transition-all duration-300"
+                          style={{ width: `${Math.min(100, Math.round((wordsUsed / wordsLimit) * 100))}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="py-1 space-y-0.5">
+                    <button
+                      onClick={() => {
+                        setShowProfileMenu(false);
+                        onOpenPricing();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-slate-50 text-[#0F172A] font-medium transition-colors cursor-pointer"
+                    >
+                      <CreditCard size={14} className="text-slate-500" />
+                      <span>Subscription Quotas</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowProfileMenu(false);
+                        onOpenApiKeys();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-slate-50 text-[#0F172A] font-medium transition-colors cursor-pointer"
+                    >
+                      <KeyRound size={14} className="text-slate-500" />
+                      <span>API Keys &amp; Webhooks</span>
+                    </button>
+                  </div>
+
+                  <div className="pt-1 border-t border-slate-100">
+                    <button
+                      onClick={() => {
+                        setShowProfileMenu(false);
+                        logout();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-rose-50 text-rose-600 font-medium transition-colors cursor-pointer"
+                    >
+                      <LogOut size={14} />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
             <button
-              onClick={() => setShowProfileMenu(!showProfileMenu)}
-              aria-label="User menu"
-              aria-expanded={showProfileMenu}
-              className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-lg border border-slate-200/90 hover:border-slate-300 bg-white transition-colors cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
+              onClick={onOpenAuth}
+              className="flex items-center gap-1.5 bg-[#4F46E5] hover:bg-[#4338CA] text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-xs"
             >
-              <div className="w-6 h-6 rounded-md bg-[#0F172A] text-white flex items-center justify-center font-bold text-[10px]">
-                FF
-              </div>
-              <ChevronDown size={12} className="text-[#64748B]" />
+              <UserIcon size={13} />
+              <span>{t("auth.sign_in")}</span>
             </button>
-
-            {showProfileMenu && (
-              <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200/90 rounded-xl shadow-xl p-1.5 text-xs z-50 animate-in fade-in duration-150">
-                <div className="px-3 py-2 border-b border-slate-100">
-                  <div className="font-bold text-[#0F172A]">Flavius Farca</div>
-                  <div className="text-[11px] text-[#64748B] truncate">developer@textscan.ai</div>
-                  <div className="mt-1.5 inline-flex items-center gap-1 bg-slate-100 text-slate-700 font-medium text-[10px] px-2 py-0.5 rounded-md border border-slate-200/80">
-                    <Zap size={10} className="text-amber-500" />
-                    {currentPlan}
-                  </div>
-
-                  {/* Word Usage Meter */}
-                  <div className="mt-2.5 pt-2 border-t border-slate-100 space-y-1.5">
-                    <div className="flex items-center justify-between text-[10.5px]">
-                      <span className="text-slate-500 font-medium">Monthly Word Meter</span>
-                      <span className="font-mono tabular-nums font-semibold text-[#0F172A]">
-                        {wordsUsed.toLocaleString()} / {wordsLimit.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                      <div
-                        className="bg-slate-900 h-full rounded-full transition-all duration-300"
-                        style={{ width: `${Math.min(100, Math.round((wordsUsed / wordsLimit) * 100))}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="py-1 space-y-0.5">
-                  <button
-                    onClick={() => {
-                      setShowProfileMenu(false);
-                      onOpenPricing();
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-slate-50 text-[#0F172A] font-medium transition-colors cursor-pointer"
-                  >
-                    <CreditCard size={14} className="text-slate-500" />
-                    <span>Manage Subscription</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowProfileMenu(false);
-                      onOpenApiKeys();
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-slate-50 text-[#0F172A] font-medium transition-colors cursor-pointer"
-                  >
-                    <KeyRound size={14} className="text-slate-500" />
-                    <span>API Keys &amp; Webhooks</span>
-                  </button>
-                  <button
-                    onClick={() => setShowProfileMenu(false)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-slate-50 text-[#0F172A] font-medium transition-colors cursor-pointer"
-                  >
-                    <Settings size={14} />
-                    <span>Account Settings</span>
-                  </button>
-                </div>
-
-                <div className="pt-1 border-t border-slate-100">
-                  <button
-                    onClick={() => setShowProfileMenu(false)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-rose-50 text-rose-600 font-medium transition-colors cursor-pointer"
-                  >
-                    <LogOut size={14} />
-                    <span>Sign Out</span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+          )}
         </div>
       </div>
     </header>

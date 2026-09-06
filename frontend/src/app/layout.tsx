@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { ToastProvider } from "./components/Toast";
+import { LanguageProvider } from "./context/LanguageContext";
 import "./globals.css";
 
 const inter = Inter({
@@ -41,7 +42,9 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-[#F9FAFB] text-[#0F172A] font-sans antialiased selection:bg-[#4F46E5] selection:text-white">
         <ToastProvider>
-          {children}
+          <LanguageProvider>
+            {children}
+          </LanguageProvider>
         </ToastProvider>
       </body>
     </html>

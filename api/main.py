@@ -8,38 +8,42 @@ import secrets
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from typing import List, Optional
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Request, Depends
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Request, Depends, status
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, EmailStr
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 import uvicorn
 
 import database
 import models_db
+import auth
 from model_engine import engine
 from stylometric_engine import stylometric_engine
 from linguistics import compute_text_linguistics
 from pdf_gen import generate_pdf_report
 
 class InMemoryRateLimiter:
+    """
+    In-memory sliding window rate limiter supporting per-user, per-API-key, and per-IP keys.
+    """
     def __init__(self, requests_per_minute: int = 120):
         self.rpm = requests_per_minute
         self.requests = defaultdict(list)
         
-    def check(self, ip: str) -> bool:
+    def check(self, key: str) -> bool:
         now = time.time()
         window = now - 60
-        # Periodic cleanup of expired IP keys when tracking table grows
-        if len(self.requests) > 500:
-            dead_ips = [k for k, v in list(self.requests.items()) if not v or v[-1] <= window]
-            for k in dead_ips:
+        # Periodic cleanup of expired tracking entries
+        if len(self.requests) > 1000:
+            dead_keys = [k for k, v in list(self.requests.items()) if not v or v[-1] <= window]
+            for k in dead_keys:
                 self.requests.pop(k, None)
 
-        self.requests[ip] = [t for t in self.requests[ip] if t > window]
-        if len(self.requests[ip]) >= self.rpm:
+        self.requests[key] = [t for t in self.requests[key] if t > window]
+        if len(self.requests[key]) >= self.rpm:
             return False
-        self.requests[ip].append(now)
+        self.requests[key].append(now)
         return True
 
 rate_limiter = InMemoryRateLimiter(requests_per_minute=120)
@@ -48,7 +52,7 @@ rate_limiter = InMemoryRateLimiter(requests_per_minute=120)
 async def lifespan(app: FastAPI):
     # Initialize SQL database & tables
     database.init_db()
-    # Pre-warm RoBERTa neural engine and tokenizer on boot
+    # Pre-warm tokenizer (models are lazy-loaded on demand to preserve RAM/GPU)
     engine.load()
     yield
 
@@ -68,10 +72,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# ── Pydantic Request Models ───────────────────────────────────────────────────
+
+class RegisterRequest(BaseModel):
+    email: str
+    password: str
+    full_name: str
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
 class DetectRequest(BaseModel):
     text: str = Field(..., max_length=150_000)
-    model: Optional[str] = "v2"  # backward compatibility
-    models: Optional[List[str]] = None  # e.g. ["v2", "v1", "rf"]
+    model: Optional[str] = "v2"
+    models: Optional[List[str]] = None
     threshold: float = 0.5
 
 class BatchItem(BaseModel):
@@ -84,9 +99,31 @@ class BatchDetectRequest(BaseModel):
     models: Optional[List[str]] = None
     threshold: float = 0.5
 
-@app.get("/")
-def read_root():
-    return {"status": "online", "engine": "TextScan Multi-LLM RoBERTa & Stylometric Engine"}
+class PDFRequest(BaseModel):
+    result: dict
+    filename: Optional[str] = "Manual_Text_Input"
+
+class CreateApiKeyRequest(BaseModel):
+    name: str
+
+# ── Helpers ───────────────────────────────────────────────────────────────────
+
+def get_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("X-Forwarded-For")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    real_ip = request.headers.get("X-Real-IP")
+    if real_ip:
+        return real_ip.strip()
+    return request.client.host if request.client else "127.0.0.1"
+
+def get_rate_limit_key(request: Request, user: Optional[models_db.User]) -> str:
+    if user:
+        return f"user_{user.id}"
+    x_api_key = request.headers.get("X-API-Key")
+    if x_api_key:
+        return f"key_{x_api_key.strip()}"
+    return f"ip_{get_client_ip(request)}"
 
 def run_model_inference(m_key: str, text: str, threshold: float) -> dict:
     if m_key == "v1":
@@ -114,19 +151,98 @@ def run_model_inference(m_key: str, text: str, threshold: float) -> dict:
         res["threshold_pct"] = threshold * 100
         return res
 
-def get_client_ip(request: Request) -> str:
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    real_ip = request.headers.get("X-Real-IP")
-    if real_ip:
-        return real_ip.strip()
-    return request.client.host if request.client else "127.0.0.1"
+# ── Root & Health ─────────────────────────────────────────────────────────────
+
+@app.get("/")
+def read_root():
+    return {"status": "online", "engine": "TextScan Multi-LLM RoBERTa & Stylometric Engine"}
+
+# ── Authentication Endpoints ──────────────────────────────────────────────────
+
+@app.post("/api/auth/register")
+def register(req: RegisterRequest, db: Session = Depends(database.get_db)):
+    email_clean = req.email.strip().lower()
+    if not email_clean or "@" not in email_clean:
+        raise HTTPException(status_code=400, detail="Invalid email address.")
+    if len(req.password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters.")
+    
+    existing = db.query(models_db.User).filter(models_db.User.email == email_clean).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="An account with this email already exists.")
+        
+    hashed_pw = auth.hash_password(req.password)
+    new_user = models_db.User(
+        email=email_clean,
+        full_name=req.full_name.strip() or "User",
+        password_hash=hashed_pw,
+        plan="Free Starter",
+        words_used=0,
+        words_limit=5000,
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    token = auth.create_access_token({"sub": new_user.email, "id": new_user.id})
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": {
+            "id": new_user.id,
+            "email": new_user.email,
+            "full_name": new_user.full_name,
+            "plan": new_user.plan,
+            "words_used": new_user.words_used,
+            "words_limit": new_user.words_limit,
+        }
+    }
+
+@app.post("/api/auth/login")
+def login(req: LoginRequest, db: Session = Depends(database.get_db)):
+    email_clean = req.email.strip().lower()
+    user = db.query(models_db.User).filter(models_db.User.email == email_clean).first()
+    if not user or not auth.verify_password(req.password, user.password_hash or ""):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+    token = auth.create_access_token({"sub": user.email, "id": user.id})
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "full_name": user.full_name,
+            "plan": user.plan,
+            "words_used": user.words_used,
+            "words_limit": user.words_limit,
+        }
+    }
+
+@app.get("/api/auth/me")
+def get_me(user: models_db.User = Depends(auth.get_current_user)):
+    return {
+        "id": user.id,
+        "email": user.email,
+        "full_name": user.full_name,
+        "plan": user.plan,
+        "words_used": user.words_used,
+        "words_limit": user.words_limit,
+        "role": user.role,
+        "created_at": user.created_at.isoformat() if user.created_at else None,
+    }
+
+# ── Detection Endpoints ───────────────────────────────────────────────────────
 
 @app.post("/api/detect")
-def detect(req: DetectRequest, request: Request, db: Session = Depends(database.get_db)):
-    client_ip = get_client_ip(request)
-    if not rate_limiter.check(client_ip):
+def detect(
+    req: DetectRequest,
+    request: Request,
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    rate_key = get_rate_limit_key(request, user)
+    if not rate_limiter.check(rate_key):
         raise HTTPException(status_code=429, detail="Rate limit exceeded. Maximum 120 requests per minute.")
 
     if not req.text.strip():
@@ -137,7 +253,6 @@ def detect(req: DetectRequest, request: Request, db: Session = Depends(database.
     try:
         ling_stats = compute_text_linguistics(req.text)
         
-        # Determine target models list
         if req.models and len(req.models) > 0:
             target_models = req.models
         elif req.model == "compare":
@@ -150,7 +265,6 @@ def detect(req: DetectRequest, request: Request, db: Session = Depends(database.
         results = [run_model_inference(m, req.text, req.threshold) for m in target_models]
         mode = "single" if len(results) == 1 else "compare"
 
-        # Compute cryptographic SHA-256 fingerprint
         doc_hash = hashlib.sha256(req.text.encode("utf-8")).hexdigest()
         words_count = len(req.text.strip().split())
         chars_count = len(req.text)
@@ -158,15 +272,15 @@ def detect(req: DetectRequest, request: Request, db: Session = Depends(database.
         for r in results:
             r["sha256_hash"] = doc_hash
 
-        # Persist scan records and update user word quota in SQL database
+        # Persist scan records and update user word quota
         try:
-            user = db.query(models_db.User).first()
-            if user:
-                user.words_used += words_count
+            target_user = user or db.query(models_db.User).first()
+            if target_user:
+                target_user.words_used += words_count
 
             for r in results:
                 scan_record = models_db.ScanRecord(
-                    user_id=user.id if user else None,
+                    user_id=target_user.id if target_user else None,
                     source_filename="Direct Input",
                     text_snippet=req.text[:120],
                     full_text=req.text,
@@ -251,7 +365,6 @@ async def parse_files(files: List[UploadFile] = File(...)):
                 if rows:
                     csv_cols = rows[0]
                     csv_rows = rows[1:]
-                    # default extract first text col
                     default_col_idx = 0
                     for ci, c in enumerate(csv_cols):
                         if "text" in c.lower() or "content" in c.lower() or "body" in c.lower():
@@ -280,9 +393,14 @@ async def parse_files(files: List[UploadFile] = File(...)):
     return {"files": parsed_files}
 
 @app.post("/api/batch-detect")
-def batch_detect(req: BatchDetectRequest, request: Request, db: Session = Depends(database.get_db)):
-    client_ip = get_client_ip(request)
-    if not rate_limiter.check(client_ip):
+def batch_detect(
+    req: BatchDetectRequest,
+    request: Request,
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    rate_key = get_rate_limit_key(request, user)
+    if not rate_limiter.check(rate_key):
         raise HTTPException(status_code=429, detail="Rate limit exceeded. Maximum 120 requests per minute.")
 
     if not req.items:
@@ -305,17 +423,17 @@ def batch_detect(req: BatchDetectRequest, request: Request, db: Session = Depend
                 results.append(res)
 
         try:
-            user = db.query(models_db.User).first()
+            target_user = user or db.query(models_db.User).first()
             total_words = sum(len(item.text.strip().split()) for item in req.items if item.text.strip())
-            if user:
-                user.words_used += total_words
+            if target_user:
+                target_user.words_used += total_words
 
             for res in results:
                 doc_hash = hashlib.sha256(
                     (res.get("source_filename", "") + str(res.get("prob_ai", 0))).encode("utf-8")
                 ).hexdigest()
                 scan_record = models_db.ScanRecord(
-                    user_id=user.id if user else None,
+                    user_id=target_user.id if target_user else None,
                     source_filename=res.get("source_filename", "Batch Document"),
                     text_snippet=res.get("source_filename", "Batch Document"),
                     word_count=0,
@@ -337,10 +455,6 @@ def batch_detect(req: BatchDetectRequest, request: Request, db: Session = Depend
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-class PDFRequest(BaseModel):
-    result: dict
-    filename: Optional[str] = "Manual_Text_Input"
-
 @app.post("/api/generate-pdf")
 async def download_pdf(req: PDFRequest):
     try:
@@ -356,14 +470,15 @@ async def download_pdf(req: PDFRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# ── SaaS API Endpoints (Backed by SQLite & SQLAlchemy) ──────────────────────
-class CreateApiKeyRequest(BaseModel):
-    name: str
+# ── SaaS API Endpoints ────────────────────────────────────────────────────────
 
 @app.get("/api/saas/usage")
-async def get_saas_usage(db: Session = Depends(database.get_db)):
-    user = db.query(models_db.User).first()
-    if not user:
+async def get_saas_usage(
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    target_user = user or db.query(models_db.User).first()
+    if not target_user:
         return {
             "plan": "Free Starter",
             "words_used": 0,
@@ -373,17 +488,25 @@ async def get_saas_usage(db: Session = Depends(database.get_db)):
             "overage_allowed": False,
         }
     return {
-        "plan": user.plan,
-        "words_used": user.words_used,
-        "words_limit": user.words_limit,
+        "plan": target_user.plan,
+        "words_used": target_user.words_used,
+        "words_limit": target_user.words_limit,
         "active_workspace": "Personal Research",
         "renewal_date": "2026-10-01",
         "overage_allowed": False,
     }
 
 @app.get("/api/saas/keys")
-async def list_saas_keys(db: Session = Depends(database.get_db)):
-    keys = db.query(models_db.ApiKey).all()
+async def list_saas_keys(
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    query = db.query(models_db.ApiKey)
+    if user:
+        keys = query.filter(models_db.ApiKey.user_id == user.id).all()
+    else:
+        keys = query.all()
+
     return {
         "keys": [
             {
@@ -398,13 +521,17 @@ async def list_saas_keys(db: Session = Depends(database.get_db)):
     }
 
 @app.post("/api/saas/keys")
-async def create_saas_key(req: CreateApiKeyRequest, db: Session = Depends(database.get_db)):
-    user = db.query(models_db.User).first()
+async def create_saas_key(
+    req: CreateApiKeyRequest,
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    target_user = user or db.query(models_db.User).first()
     new_token = f"sk_live_{secrets.token_hex(12)}"
     key_id = f"key_{secrets.token_hex(4)}"
     new_key = models_db.ApiKey(
         id=key_id,
-        user_id=user.id if user else 1,
+        user_id=target_user.id if target_user else 1,
         name=req.name.strip() or "Default API Key",
         key=new_token,
         last_used="Never",
@@ -451,13 +578,16 @@ async def verify_report_hash(doc_hash: str, db: Session = Depends(database.get_d
     }
 
 @app.get("/api/saas/history")
-async def get_saas_history(db: Session = Depends(database.get_db)):
-    records = (
-        db.query(models_db.ScanRecord)
-        .order_by(models_db.ScanRecord.id.desc())
-        .limit(50)
-        .all()
-    )
+async def get_saas_history(
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    query = db.query(models_db.ScanRecord)
+    if user:
+        records = query.filter(models_db.ScanRecord.user_id == user.id).order_by(models_db.ScanRecord.id.desc()).limit(50).all()
+    else:
+        records = query.order_by(models_db.ScanRecord.id.desc()).limit(50).all()
+
     return {
         "history": [
             {
@@ -479,8 +609,15 @@ async def get_saas_history(db: Session = Depends(database.get_db)):
     }
 
 @app.delete("/api/saas/history")
-async def clear_saas_history(db: Session = Depends(database.get_db)):
-    db.query(models_db.ScanRecord).delete()
+async def clear_saas_history(
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    query = db.query(models_db.ScanRecord)
+    if user:
+        query.filter(models_db.ScanRecord.user_id == user.id).delete()
+    else:
+        query.delete()
     db.commit()
     return {"status": "cleared"}
 

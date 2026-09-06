@@ -3,13 +3,6 @@ import hashlib
 from database import SessionLocal, init_db
 import models_db
 
-@pytest.fixture(scope="module")
-def db_session():
-    init_db()
-    db = SessionLocal()
-    yield db
-    db.close()
-
 def test_database_user_seeding(db_session):
     user = db_session.query(models_db.User).filter(models_db.User.email == "developer@textscan.ai").first()
     assert user is not None

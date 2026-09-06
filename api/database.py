@@ -1,14 +1,27 @@
 import os
-from sqlalchemy import create_engine
+import sqlite3
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "textscan.db")
-SQLALCHEMY_DATABASE_URL = f"sqlite:///{DB_PATH}"
+# Configurable DATABASE_URL supporting both PostgreSQL (production) and SQLite (development/testing)
+DEFAULT_SQLITE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "textscan.db")
+DATABASE_URL = os.environ.get("DATABASE_URL", f"sqlite:///{DEFAULT_SQLITE_PATH}")
 
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL,
-    connect_args={"check_same_thread": False},
-)
+is_sqlite = DATABASE_URL.startswith("sqlite")
+
+if is_sqlite:
+    engine = create_engine(
+        DATABASE_URL,
+        connect_args={"check_same_thread": False},
+    )
+else:
+    # Production PostgreSQL pool configuration
+    engine = create_engine(
+        DATABASE_URL,
+        pool_size=10,
+        max_overflow=20,
+        pool_pre_ping=True,
+    )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -21,25 +34,50 @@ def get_db():
     finally:
         db.close()
 
+def _migrate_columns():
+    """Ensure any newly added columns exist in older SQLite databases without data loss."""
+    with engine.connect() as conn:
+        if is_sqlite:
+            # Check users table columns
+            try:
+                res = conn.execute(text("PRAGMA table_info(users)"))
+                existing_cols = {row[1] for row in res.fetchall()}
+                if "password_hash" not in existing_cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN password_hash VARCHAR(255)"))
+                if "role" not in existing_cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(50) DEFAULT 'user'"))
+                if "is_active" not in existing_cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT 1"))
+                conn.commit()
+            except Exception as e:
+                print(f"[DB Migration Note]: {e}")
+
 def init_db():
     import models_db  # Ensure models are loaded into Base metadata
     Base.metadata.create_all(bind=engine)
+    _migrate_columns()
     
     # Seed default user and demo API key if not present
     db = SessionLocal()
     try:
         user = db.query(models_db.User).filter(models_db.User.email == "developer@textscan.ai").first()
         if not user:
+            from auth import hash_password
             user = models_db.User(
                 email="developer@textscan.ai",
                 full_name="Flavius Farca",
+                password_hash=hash_password("TextScanDev2026!"),
                 plan="Free Starter",
-                words_used=2160,
+                words_used=0,
                 words_limit=5000,
             )
             db.add(user)
             db.commit()
             db.refresh(user)
+        elif not user.password_hash:
+            from auth import hash_password
+            user.password_hash = hash_password("TextScanDev2026!")
+            db.commit()
 
         key = db.query(models_db.ApiKey).filter(models_db.ApiKey.id == "key_prod_1").first()
         if not key:

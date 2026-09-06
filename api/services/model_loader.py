@@ -1,0 +1,68 @@
+import os
+import threading
+from typing import Optional, Tuple
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+HF_MODEL_V1 = "FlaviusA/roberta-v1-ai-detector"
+HF_MODEL_V2 = "FlaviusA/roberta-v2-ai-detector"
+
+def resolve_model_dir(folder_name: str, hf_fallback: str) -> str:
+    same_dir = os.path.join(BASE_DIR, folder_name)
+    parent_dir = os.path.join(BASE_DIR, "..", folder_name)
+    if os.path.exists(os.path.join(same_dir, "config.json")):
+        return same_dir
+    elif os.path.exists(os.path.join(parent_dir, "config.json")):
+        return parent_dir
+    return hf_fallback
+
+MODEL_V1_DIR = resolve_model_dir("roberta2", HF_MODEL_V1)
+MODEL_V2_DIR = resolve_model_dir("roberta3", HF_MODEL_V2)
+
+class LazyModelLoader:
+    """
+    Thread-safe lazy model loader.
+    Only loads neural transformer models and tokenizers into GPU/RAM when explicitly requested,
+    avoiding heavy startup overhead and saving memory when only one model is used.
+    """
+    def __init__(self):
+        self._lock = threading.Lock()
+        self.device = None
+        self.tokenizer = None
+        self.models = {}
+
+    def _init_device(self):
+        if self.device is None:
+            import torch
+            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+    def get_tokenizer(self):
+        with self._lock:
+            if self.tokenizer is None:
+                from transformers import RobertaTokenizer
+                self._init_device()
+                # Default to V1/V2 shared RoBERTa BPE vocabulary
+                self.tokenizer = RobertaTokenizer.from_pretrained(os.path.normpath(MODEL_V1_DIR))
+            return self.tokenizer
+
+    def get_model(self, model_key: str):
+        key = "v1" if model_key == "v1" else "v2"
+        with self._lock:
+            if key not in self.models:
+                import torch
+                from transformers import RobertaForSequenceClassification
+                self._init_device()
+                model_dir = MODEL_V1_DIR if key == "v1" else MODEL_V2_DIR
+                print(f"[ModelLoader] Lazy loading RoBERTa {key.upper()} onto {self.device} from {model_dir}...")
+                model = RobertaForSequenceClassification.from_pretrained(os.path.normpath(model_dir))
+                model.to(self.device)
+                model.eval()
+                self.models[key] = model
+                print(f"[ModelLoader] RoBERTa {key.upper()} loaded successfully.")
+            return self.models[key]
+
+    def clear_gpu_cache(self):
+        with self._lock:
+            import torch
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()

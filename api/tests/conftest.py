@@ -1,0 +1,78 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+import database
+import models_db
+import auth
+from main import app
+
+# In-memory test SQLite database isolated from production/dev database
+TEST_SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
+
+test_engine = create_engine(
+    TEST_SQLALCHEMY_DATABASE_URL,
+    connect_args={"check_same_thread": False},
+    poolclass=StaticPool,
+)
+TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+
+@pytest.fixture(scope="session", autouse=True)
+def setup_test_database():
+    """Create fresh schema once per test session."""
+    models_db.Base.metadata.create_all(bind=test_engine)
+    yield
+    models_db.Base.metadata.drop_all(bind=test_engine)
+
+@pytest.fixture
+def db_session():
+    """Provides an isolated database session per test function with automatic rollback/reset."""
+    # Ensure fresh tables
+    models_db.Base.metadata.drop_all(bind=test_engine)
+    models_db.Base.metadata.create_all(bind=test_engine)
+    
+    session = TestingSessionLocal()
+    
+    # Seed standard test user
+    test_user = models_db.User(
+        email="developer@textscan.ai",
+        full_name="Flavius Farca",
+        password_hash=auth.hash_password("TextScanDev2026!"),
+        plan="Free Starter",
+        words_used=100,
+        words_limit=5000,
+    )
+    session.add(test_user)
+    session.commit()
+    session.refresh(test_user)
+
+    test_key = models_db.ApiKey(
+        id="key_prod_1",
+        user_id=test_user.id,
+        name="Production Next.js Integration",
+        key="sk_live_4f8a29b19e2c401ab683b5",
+        last_used="Never",
+    )
+    session.add(test_key)
+    session.commit()
+
+    try:
+        yield session
+    finally:
+        session.close()
+
+@pytest.fixture
+def client(db_session):
+    """TestClient wired to isolated in-memory test database."""
+    def override_get_db():
+        try:
+            yield db_session
+        finally:
+            pass
+
+    app.dependency_overrides[database.get_db] = override_get_db
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
