@@ -1,7 +1,12 @@
 import pytest
 import time
 from unittest.mock import MagicMock, patch
-from main import InMemoryRateLimiter, RateLimiter
+from main import (
+    InMemoryRateLimiter,
+    RateLimiter,
+    InMemoryGuestQuotaLimiter,
+    GuestQuotaLimiter,
+)
 
 class TestInMemoryRateLimiter:
     def test_allows_under_limit(self):
@@ -91,3 +96,52 @@ class TestRedisRateLimiter:
         with patch.dict("os.environ", {"REDIS_URL": "redis://bad-host:6379/0"}):
             limiter = RateLimiter(requests_per_minute=100)
             assert limiter.redis_client is None
+
+class TestGuestQuotaLimiter:
+    def test_in_memory_allows_and_tracks_usage(self):
+        limiter = InMemoryGuestQuotaLimiter(daily_word_limit=1500)
+        assert limiter.check_and_increment("10.0.0.1", 300) is True
+        assert limiter.get_remaining("10.0.0.1") == 1200
+        assert limiter.check_and_increment("10.0.0.1", 1000) is True
+        assert limiter.get_remaining("10.0.0.1") == 200
+        # Exceeding 1500 limit
+        assert limiter.check_and_increment("10.0.0.1", 250) is False
+        assert limiter.get_remaining("10.0.0.1") == 200
+
+    def test_redis_first_increment_sets_24h_expiration(self):
+        limiter = GuestQuotaLimiter(daily_word_limit=1500)
+        mock_redis = MagicMock()
+        mock_redis.incrby.return_value = 250
+        limiter.redis_client = mock_redis
+
+        assert limiter.check_and_increment("192.168.1.50", 250) is True
+        mock_redis.incrby.assert_called_once_with("guest_quota:192.168.1.50", 250)
+        mock_redis.expire.assert_called_once_with("guest_quota:192.168.1.50", 86400)
+
+    def test_redis_exceeding_quota_rolls_back(self):
+        limiter = GuestQuotaLimiter(daily_word_limit=1500)
+        mock_redis = MagicMock()
+        mock_redis.incrby.return_value = 1600
+        limiter.redis_client = mock_redis
+
+        assert limiter.check_and_increment("192.168.1.50", 200) is False
+        # Verifies atomic rollback to prevent infinite limit drift
+        mock_redis.decrby.assert_called_once_with("guest_quota:192.168.1.50", 200)
+
+    def test_redis_get_remaining(self):
+        limiter = GuestQuotaLimiter(daily_word_limit=1500)
+        mock_redis = MagicMock()
+        mock_redis.get.return_value = "600"
+        limiter.redis_client = mock_redis
+
+        assert limiter.get_remaining("192.168.1.50") == 900
+
+    def test_redis_failure_falls_back_to_in_memory(self):
+        limiter = GuestQuotaLimiter(daily_word_limit=1500)
+        mock_redis = MagicMock()
+        mock_redis.incrby.side_effect = ConnectionError("Redis timed out")
+        limiter.redis_client = mock_redis
+
+        # Must cleanly use in_memory fallback without throwing exception
+        result = limiter.check_and_increment("10.10.10.10", 100)
+        assert result is True

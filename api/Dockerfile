@@ -1,11 +1,12 @@
-﻿FROM python:3.11-slim
+FROM python:3.11-slim
 
 WORKDIR /app
 
-# Install system dependencies
+# Install system dependencies (including DejaVu fonts for Unicode PDF report generation)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     curl \
+    fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements and install
@@ -14,6 +15,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application files
 COPY . .
+
+# Ensure calibrated stylometric Random Forest model is pre-baked into image
+RUN python -c "import os; from train_stylometric import train_and_save_stylometric_model; os.path.exists('stylometric_rf.joblib') or train_and_save_stylometric_model()"
 
 # Expose port
 EXPOSE 8000

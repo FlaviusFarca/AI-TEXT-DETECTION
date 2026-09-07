@@ -128,9 +128,9 @@ class RateLimiter:
 rate_limiter = RateLimiter(requests_per_minute=120)
 
 # ── Guest Quota Limiter (1,500 words per IP per 24h) ──────────────────────────
-class GuestQuotaLimiter:
+class InMemoryGuestQuotaLimiter:
     """
-    Per-IP sliding window word quota tracker for unauthenticated guest sessions.
+    In-memory per-IP 24h rolling word quota tracker for unauthenticated guest sessions.
     Allows 1,500 words per IP per 24 hours without sharing or mutating database users.
     """
     def __init__(self, daily_word_limit: int = 1500):
@@ -161,6 +161,57 @@ class GuestQuotaLimiter:
         if now >= data["reset_at"]:
             return self.daily_limit
         return max(0, self.daily_limit - data["words"])
+
+class GuestQuotaLimiter:
+    """
+    Distributed Redis guest quota limiter with transparent in-memory fallback.
+    Synchronizes per-IP word allowances across multi-instance load-balanced deployments.
+    """
+    def __init__(self, daily_word_limit: int = 1500, redis_client=None):
+        self.daily_limit = daily_word_limit
+        self.in_memory = InMemoryGuestQuotaLimiter(daily_word_limit=daily_word_limit)
+        self.redis_client = redis_client
+
+        if self.redis_client is None:
+            redis_url = os.environ.get("REDIS_URL")
+            if redis_url:
+                try:
+                    import redis
+                    client = redis.from_url(redis_url, decode_responses=True)
+                    client.ping()
+                    self.redis_client = client
+                    logger.info("Distributed Redis guest quota tracker initialized (%s)", redis_url)
+                except Exception as e:
+                    logger.warning("Redis guest quota unavailable (%s), falling back to in-memory: %s", redis_url, e)
+                    self.redis_client = None
+
+    def check_and_increment(self, ip: str, words_count: int) -> bool:
+        if self.redis_client:
+            try:
+                r_key = f"guest_quota:{ip}"
+                current = self.redis_client.incrby(r_key, words_count)
+                if current == words_count:
+                    self.redis_client.expire(r_key, 86400)
+                if current > self.daily_limit:
+                    self.redis_client.decrby(r_key, words_count)
+                    return False
+                return True
+            except Exception as e:
+                logger.warning("Redis guest quota check error (%s), using in-memory fallback", e)
+                return self.in_memory.check_and_increment(ip, words_count)
+        return self.in_memory.check_and_increment(ip, words_count)
+
+    def get_remaining(self, ip: str) -> int:
+        if self.redis_client:
+            try:
+                r_key = f"guest_quota:{ip}"
+                val = self.redis_client.get(r_key)
+                used = int(val) if val else 0
+                return max(0, self.daily_limit - used)
+            except Exception as e:
+                logger.warning("Redis guest quota get_remaining error (%s), using in-memory fallback", e)
+                return self.in_memory.get_remaining(ip)
+        return self.in_memory.get_remaining(ip)
 
 guest_quota_limiter = GuestQuotaLimiter(daily_word_limit=1500)
 
@@ -211,16 +262,18 @@ async def csrf_protection_middleware(request: Request, call_next):
                 csrf_token_header = request.headers.get("X-CSRF-Token")
                 csrf_token_cookie = request.cookies.get("csrf_token")
                 
-                # Check 1: Origin/Referer matches allowed origins or local test host
+                # Check 1: Origin/Referer matches allowed origins
                 is_valid_origin = False
-                host = request.headers.get("host", "")
-                if "testserver" in host or request.url.hostname in ("testserver", "localhost", "127.0.0.1"):
-                    is_valid_origin = True
-                elif origin:
+                if origin:
                     for allowed in allow_origins:
                         if origin.startswith(allowed.rstrip("/")):
                             is_valid_origin = True
                             break
+                else:
+                    # Non-browser or local client without Origin header
+                    host = request.headers.get("host", "")
+                    if "testserver" in host or request.url.hostname in ("testserver", "localhost", "127.0.0.1"):
+                        is_valid_origin = True
                 
                 # Check 2: Double-submit CSRF token matching
                 token_matches = (

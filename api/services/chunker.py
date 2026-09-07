@@ -1,15 +1,28 @@
 from collections import OrderedDict
 import hashlib
+import os
 import re
-from typing import List, Tuple
+from typing import List, Tuple, Dict, Any
 
 class SentenceChunker:
-    def __init__(self, max_cache_size: int = 25):
+    def __init__(self, max_cache_size: int = None):
         self._cache = OrderedDict()
+        if max_cache_size is None:
+            try:
+                max_cache_size = int(os.environ.get("CHUNKER_CACHE_SIZE", 100))
+            except ValueError:
+                max_cache_size = 100
         self._max_cache = max_cache_size
 
     def clear_cache(self):
         self._cache.clear()
+
+    @property
+    def cache_size(self) -> int:
+        return len(self._cache)
+
+    def cache_info(self) -> Dict[str, Any]:
+        return {"size": len(self._cache), "max_size": self._max_cache}
 
     def chunk_text_by_sentences(self, text: str, tokenizer, max_chunk_tokens: int = 126) -> List[List[int]]:
         """

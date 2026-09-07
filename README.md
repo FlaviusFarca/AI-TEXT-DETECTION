@@ -65,13 +65,17 @@ TypeScript + Tailwind CSS]
 
 ## 🔒 Enterprise Security Hardening
 
-- **JWT_SECRET Production Validation**: In production environments (`ENVIRONMENT=production`), the application strictly halts startup if `JWT_SECRET` is unset or remains the default development secret.
-- **Dual-Mode HttpOnly Authentication**:
-  - Web browsers receive JWTs via **secure `httpOnly`, `SameSite=Lax` cookies**, completely eliminating token extraction risks from Cross-Site Scripting (XSS).
-  - External API clients and automation scripts authenticate via standard `Authorization: Bearer <token>` or `X-API-Key: <key>` headers.
-- **Distributed Redis Rate Limiter**:
-  - Implements atomic sliding-window rate limiting (120 requests/minute per IP, user, or API key).
-  - Automatically falls back to an in-memory sliding window if Redis is not configured.
+- **JWT_SECRET Production Validation**: In production environments (`ENVIRONMENT=production`), the application strictly halts startup if `JWT_SECRET` is unset or shorter than 32 characters.
+- **Dual-Mode HttpOnly Authentication & CSRF Protection**:
+  - Web browsers receive JWTs via **secure `httpOnly`, `SameSite=Lax` cookies**, eliminating token extraction risks from XSS.
+  - State-changing mutating requests (`POST`, `PUT`, `DELETE`) with cookie credentials are protected against Cross-Site Request Forgery (CSRF) via strict `Origin`/`Referer` verification and double-submit `X-CSRF-Token` headers.
+  - External API clients authenticate via standard `Authorization: Bearer <token>` or `X-API-Key: <key>` headers (CSRF checks are automatically bypassed for non-browser ambient credential flows).
+- **Distributed Redis Guest Quota & Rate Limiter**:
+  - Unauthenticated guest visitors are tracked with an isolated per-IP trial quota (1,500 words per 24 hours). State is managed atomically in Redis via `incrby` with a 24-hour TTL, ensuring multi-instance backend workers enforce a unified quota without database user collision.
+  - Atomic sliding-window rate limiting (120 req/min per IP, user, or API key).
+  - Automatically falls back to high-performance in-memory sliding windows if Redis is not configured.
+- **Unicode TrueType PDF Reports**:
+  - Incorporates system TrueType fonts (`fonts-dejavu-core` in Docker, Arial on Windows) to preserve Romanian diacritics (`ș`, `ț`, `ă`, `î`, `â`) and international accents without destructive ASCII conversion.
 - **Dynamic CORS**:
   - Configurable via `CORS_ORIGINS` environment variable to restrict cross-origin access to authorized frontends.
 - **Hardened Nginx Reverse Proxy**:
@@ -158,7 +162,14 @@ This deploys:
 
 ## 🧪 Comprehensive Test Suites
 
-### Backend Unit & Integration Tests (Pytest — 44 Tests)
+### Stylometric Model Training & Calibration
+```bash
+cd api
+python train_stylometric.py
+```
+*Extracts 12 multi-domain linguistic forensic markers from academic, journalistic, technical, creative, and AI corpora. Employs 5-fold cross-validation (0.97+ ROC-AUC) and saves calibrated weights to `stylometric_rf.joblib`. Automatically pre-baked in Docker builds.*
+
+### Backend Unit & Integration Tests (Pytest — 72 Tests)
 ```bash
 cd api
 pytest tests -v
@@ -168,10 +179,11 @@ Covers:
 - Stylometric feature extraction and language guardrails
 - Database seeding, user models, and API key lifecycles
 - User authentication, JWT issuance, and httpOnly cookie delivery
+- CSRF double-submit protection, origin enforcement, and safe method exemption
+- Distributed Redis guest quota and rate limiter sliding window
 - Quota gate enforcement (HTTP 402) and SaaS plan updates (`/api/saas/update-plan`)
-- Distributed Redis rate limiter sliding window
 
-### Frontend Component & Hook Tests (Vitest — 27 Tests)
+### Frontend Component & Hook Tests (Vitest — 28 Tests)
 ```bash
 cd frontend
 npm test -- --run
