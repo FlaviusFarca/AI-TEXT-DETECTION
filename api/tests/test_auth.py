@@ -79,3 +79,21 @@ def test_auth_cookie_login_and_logout(client: TestClient):
     logout_res = client.post("/api/auth/logout")
     assert logout_res.status_code == 200
     assert logout_res.json()["status"] == "logged_out"
+
+def test_optional_user_invalid_or_expired_token_rejected_401(client: TestClient):
+    # Invalid bearer token on optional auth endpoint (/api/detect)
+    res = client.post("/api/detect", json={"text": "Hello world text sample."}, headers={"Authorization": "Bearer invalid.expired.token"})
+    assert res.status_code == 401
+    assert "expired or invalid" in res.json()["detail"].lower()
+
+    # Invalid API key rejected 401
+    res_key = client.post("/api/detect", json={"text": "Hello world text sample."}, headers={"X-API-Key": "sk_invalid_bogus_key"})
+    assert res_key.status_code == 401
+    assert "invalid api key" in res_key.json()["detail"].lower()
+
+    # Invalid session cookie rejected 401
+    client.cookies.set("access_token", "invalid.cookie.jwt")
+    res_cookie = client.post("/api/detect", json={"text": "Hello world text sample."})
+    assert res_cookie.status_code == 401
+    assert "expired" in res_cookie.json()["detail"].lower()
+    client.cookies.clear()

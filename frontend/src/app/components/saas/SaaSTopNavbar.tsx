@@ -33,6 +33,8 @@ export function SaaSTopNavbar({
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
+  const [guestUsage, setGuestUsage] = useState<{ words_used: number; words_limit: number } | null>(null);
+
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
@@ -43,8 +45,24 @@ export function SaaSTopNavbar({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const wordsUsed = user?.words_used ?? 0;
-  const wordsLimit = user?.words_limit ?? 1500;
+  useEffect(() => {
+    if (!isAuthenticated) {
+      fetch("/api/saas/usage")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && typeof data.words_used === "number") {
+            setGuestUsage({
+              words_used: data.words_used,
+              words_limit: data.words_limit || 1500,
+            });
+          }
+        })
+        .catch(() => {});
+    }
+  }, [isAuthenticated]);
+
+  const wordsUsed = user?.words_used ?? (guestUsage?.words_used ?? 0);
+  const wordsLimit = user?.words_limit ?? (guestUsage?.words_limit ?? 1500);
   const currentPlan = user?.plan ?? (isAuthenticated ? "Free Starter" : "Guest Free Tier");
 
   const initials = user?.full_name
@@ -184,13 +202,23 @@ export function SaaSTopNavbar({
               )}
             </div>
           ) : (
-            <button
-              onClick={onOpenAuth}
-              className="flex items-center gap-1.5 bg-[#4F46E5] hover:bg-[#4338CA] text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-xs"
-            >
-              <UserIcon size={13} />
-              <span>{t("auth.sign_in")}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <div
+                title="Daily Guest Word Quota"
+                className="hidden md:flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 border border-slate-200/80 rounded-lg text-[11px] font-mono text-slate-600"
+              >
+                <span className="font-semibold text-slate-800">{wordsUsed.toLocaleString()}</span>
+                <span className="text-slate-400">/</span>
+                <span className="text-slate-500">{wordsLimit.toLocaleString()} words</span>
+              </div>
+              <button
+                onClick={onOpenAuth}
+                className="flex items-center gap-1.5 bg-[#4F46E5] hover:bg-[#4338CA] text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-xs"
+              >
+                <UserIcon size={13} />
+                <span>{t("auth.sign_in")}</span>
+              </button>
+            </div>
           )}
         </div>
       </div>

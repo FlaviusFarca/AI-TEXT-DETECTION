@@ -108,9 +108,27 @@ class TestGuestQuotaLimiter:
         assert limiter.check_and_increment("10.0.0.1", 250) is False
         assert limiter.get_remaining("10.0.0.1") == 200
 
-    def test_redis_first_increment_sets_24h_expiration(self):
+    def test_redis_first_increment_atomic_lua(self):
         limiter = GuestQuotaLimiter(daily_word_limit=1500)
         mock_redis = MagicMock()
+        mock_redis.eval.return_value = 1
+        limiter.redis_client = mock_redis
+
+        assert limiter.check_and_increment("192.168.1.50", 250) is True
+        mock_redis.eval.assert_called_once()
+
+    def test_redis_exceeding_quota_atomic_lua(self):
+        limiter = GuestQuotaLimiter(daily_word_limit=1500)
+        mock_redis = MagicMock()
+        mock_redis.eval.return_value = 0
+        limiter.redis_client = mock_redis
+
+        assert limiter.check_and_increment("192.168.1.50", 200) is False
+        mock_redis.eval.assert_called_once()
+
+    def test_redis_fallback_first_increment_sets_24h_expiration(self):
+        limiter = GuestQuotaLimiter(daily_word_limit=1500)
+        mock_redis = MagicMock(spec=["incrby", "decrby", "expire", "get"])
         mock_redis.incrby.return_value = 250
         limiter.redis_client = mock_redis
 
@@ -118,9 +136,9 @@ class TestGuestQuotaLimiter:
         mock_redis.incrby.assert_called_once_with("guest_quota:192.168.1.50", 250)
         mock_redis.expire.assert_called_once_with("guest_quota:192.168.1.50", 86400)
 
-    def test_redis_exceeding_quota_rolls_back(self):
+    def test_redis_fallback_exceeding_quota_rolls_back(self):
         limiter = GuestQuotaLimiter(daily_word_limit=1500)
-        mock_redis = MagicMock()
+        mock_redis = MagicMock(spec=["incrby", "decrby", "expire", "get"])
         mock_redis.incrby.return_value = 1600
         limiter.redis_client = mock_redis
 

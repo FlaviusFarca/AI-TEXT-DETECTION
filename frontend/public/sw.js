@@ -11,7 +11,8 @@ const STATIC_ASSETS = [
   '/brand/tab_metrics.png',
   '/brand/model_v1.png',
   '/brand/model_v2.png',
-  '/brand/model_rf.png'
+  '/brand/model_rf.png',
+  '/brand/verification_seal.png'
 ];
 
 self.addEventListener('install', (event) => {

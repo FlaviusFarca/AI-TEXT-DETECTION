@@ -287,6 +287,30 @@ print(response.json())`;
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSessionEphemeralApiKey(k.key);
+                              setActiveEphemeralKey(k.key);
+                              if (onToast) onToast(`Applied "${k.name}" as active session key.`, "success");
+                            }}
+                            title="Use as in-memory session key"
+                            aria-label={`Use ${k.name} as active session key`}
+                            className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-slate-900 ${
+                              activeEphemeralKey === k.key
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+                                : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                            }`}
+                          >
+                            {activeEphemeralKey === k.key ? (
+                              <>
+                                <Check size={12} className="text-emerald-600" />
+                                <span>Active</span>
+                              </>
+                            ) : (
+                              <span>Use as session key</span>
+                            )}
+                          </button>
                           <span className="text-[10px] text-[#475569] hidden sm:inline">
                             Created: {k.created_at}
                           </span>

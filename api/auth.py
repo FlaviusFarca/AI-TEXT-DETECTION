@@ -71,41 +71,69 @@ def get_optional_current_user(
     db: Session = Depends(database.get_db),
 ) -> Optional[models_db.User]:
     """
-    Extract user from Bearer JWT, X-API-Key, or httpOnly cookie ('access_token') if provided,
-    otherwise return None (guest mode).
+    Extract user from Bearer JWT, X-API-Key, or httpOnly cookie ('access_token') if provided.
+    If no credentials are provided at all, returns None (guest mode).
+    If credentials ARE provided but expired, invalid, or corrupted, raises 401 Unauthorized
+    so expired credentials are NOT silently treated as guest.
     """
     # 1. Check Bearer Token in Authorization header
     if authorization and authorization.startswith("Bearer "):
         token = authorization.split(" ")[1]
         payload = decode_access_token(token)
-        if payload and "sub" in payload:
-            email = payload["sub"]
-            user = db.query(models_db.User).filter(models_db.User.email == email).first()
-            if user:
-                return user
+        if not payload or "sub" not in payload:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication token is expired or invalid. Please sign in again.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        email = payload["sub"]
+        user = db.query(models_db.User).filter(models_db.User.email == email).first()
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User account associated with this token no longer exists.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return user
 
     # 2. Check X-API-Key
     if x_api_key:
         api_key_record = db.query(models_db.ApiKey).filter(models_db.ApiKey.key == x_api_key.strip()).first()
-        if api_key_record:
-            api_key_record.last_used = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-            try:
-                db.commit()
-            except Exception:
-                db.rollback()
-            return api_key_record.user
+        if not api_key_record or not api_key_record.user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid API key provided.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        api_key_record.last_used = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        try:
+            db.commit()
+        except Exception:
+            db.rollback()
+        return api_key_record.user
 
     # 3. Check httpOnly cookie ('access_token')
     if request:
         cookie_token = request.cookies.get("access_token")
         if cookie_token:
             payload = decode_access_token(cookie_token)
-            if payload and "sub" in payload:
-                email = payload["sub"]
-                user = db.query(models_db.User).filter(models_db.User.email == email).first()
-                if user:
-                    return user
+            if not payload or "sub" not in payload:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Authentication session expired. Please sign in again.",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+            email = payload["sub"]
+            user = db.query(models_db.User).filter(models_db.User.email == email).first()
+            if not user:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="User account associated with this session no longer exists.",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+            return user
 
+    # No credentials supplied -> Guest Mode
     return None
 
 def get_current_user(

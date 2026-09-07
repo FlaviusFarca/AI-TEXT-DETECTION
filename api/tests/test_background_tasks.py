@@ -93,3 +93,42 @@ def test_background_worker_handles_exception():
 
     assert task_store[task_id]["status"] == "failed"
     assert "CUDA OOM" in task_store[task_id]["error"]
+
+
+def test_distributed_task_store_with_mock_redis():
+    from main import DistributedTaskStore
+    import json
+
+    storage = {}
+    mock_redis = MagicMock()
+    mock_redis.get.side_effect = lambda k: storage.get(k)
+    def fake_setex(k, ttl, v):
+        storage[k] = v
+    mock_redis.setex.side_effect = fake_setex
+    mock_redis.delete.side_effect = lambda k: storage.pop(k, None)
+    mock_redis.exists.side_effect = lambda k: k in storage
+
+    store = DistributedTaskStore(redis_client=mock_redis)
+    test_id = "test-task-123"
+    payload = {"status": "queued", "progress": 10}
+    store[test_id] = payload
+
+    assert mock_redis.setex.called
+    assert f"task:{test_id}" in storage
+
+    retrieved = store[test_id]
+    assert retrieved["status"] == "queued"
+    assert retrieved["progress"] == 10
+
+    # Mutate retrieved TaskDict to verify sync
+    retrieved["status"] = "processing"
+    assert json.loads(storage[f"task:{test_id}"])["status"] == "processing"
+
+    # Test update
+    store.update(test_id, {"progress": 100, "status": "completed"})
+    assert json.loads(storage[f"task:{test_id}"])["progress"] == 100
+
+    # Test pop
+    store.pop(test_id)
+    assert f"task:{test_id}" not in storage
+

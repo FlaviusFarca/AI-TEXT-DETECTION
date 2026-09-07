@@ -140,4 +140,34 @@ describe("ApiKeysModal Component", () => {
     expect(setSessionEphemeralApiKey).toHaveBeenCalledWith(null);
     expect(onToast).toHaveBeenCalledWith("Ephemeral session API key removed.", "info");
   });
+
+  it("applies listed API key directly as session key when 'Use as session key' is clicked", async () => {
+    (apiClient.get as any).mockResolvedValueOnce({
+      data: {
+        keys: [
+          {
+            id: "key-direct-1",
+            name: "Direct Pipeline Key",
+            key: "sk_live_direct_key_8888",
+            created_at: "2026-03-07T12:00:00Z",
+            last_used: "Never",
+          },
+        ],
+      },
+    });
+
+    const onToast = vi.fn();
+    render(<ApiKeysModal isOpen={true} onClose={vi.fn()} onToast={onToast} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Direct Pipeline Key")).toBeDefined();
+    });
+
+    const useSessionKeyBtn = screen.getByText("Use as session key");
+    fireEvent.click(useSessionKeyBtn);
+
+    expect(setSessionEphemeralApiKey).toHaveBeenCalledWith("sk_live_direct_key_8888");
+    expect(onToast).toHaveBeenCalledWith('Applied "Direct Pipeline Key" as active session key.', "success");
+    expect(screen.getByText("Active")).toBeDefined();
+  });
 });

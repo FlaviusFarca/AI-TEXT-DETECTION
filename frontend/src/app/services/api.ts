@@ -1,7 +1,10 @@
 import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from "axios";
 import { DEFAULT_API_TIMEOUT } from "../constants/config";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL !== undefined ? process.env.NEXT_PUBLIC_API_URL : "http://127.0.0.1:8000";
+const isServer = typeof window === "undefined";
+const API_BASE_URL = isServer && process.env.INTERNAL_BACKEND_URL
+  ? process.env.INTERNAL_BACKEND_URL
+  : (process.env.NEXT_PUBLIC_API_URL !== undefined ? process.env.NEXT_PUBLIC_API_URL : "http://127.0.0.1:8000");
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,

@@ -162,10 +162,28 @@ class InMemoryGuestQuotaLimiter:
             return self.daily_limit
         return max(0, self.daily_limit - data["words"])
 
+LUA_ATOMIC_GUEST_QUOTA = """
+local current = redis.call('GET', KEYS[1])
+local inc = tonumber(ARGV[1])
+local limit = tonumber(ARGV[2])
+local ttl = tonumber(ARGV[3])
+
+if current and (tonumber(current) + inc > limit) then
+    return 0
+else
+    local val = redis.call('INCRBY', KEYS[1], inc)
+    if val == inc then
+        redis.call('EXPIRE', KEYS[1], ttl)
+    end
+    return 1
+end
+"""
+
 class GuestQuotaLimiter:
     """
     Distributed Redis guest quota limiter with transparent in-memory fallback.
     Synchronizes per-IP word allowances across multi-instance load-balanced deployments.
+    Uses atomic Redis Lua scripts to eliminate race conditions under high concurrent traffic.
     """
     def __init__(self, daily_word_limit: int = 1500, redis_client=None):
         self.daily_limit = daily_word_limit
@@ -189,6 +207,10 @@ class GuestQuotaLimiter:
         if self.redis_client:
             try:
                 r_key = f"guest_quota:{ip}"
+                if hasattr(self.redis_client, "eval"):
+                    res = self.redis_client.eval(LUA_ATOMIC_GUEST_QUOTA, 1, r_key, words_count, self.daily_limit, 86400)
+                    return bool(res)
+                # Fallback for environments where eval is not provided
                 current = self.redis_client.incrby(r_key, words_count)
                 if current == words_count:
                     self.redis_client.expire(r_key, 86400)
@@ -610,7 +632,121 @@ def execute_detection_pipeline(
     }
 
 # ── Background Tasks Store & Worker ───────────────────────────────────────────
-task_store: Dict[str, Dict[str, Any]] = {}
+class TaskDict(dict):
+    """
+    Dict wrapper that notifies DistributedTaskStore whenever a key is updated,
+    ensuring nested mutations (e.g. task_store[task_id]["status"] = "processing")
+    are immediately synchronized to Redis.
+    """
+    def __init__(self, store, task_id: str, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._store = store
+        self._task_id = task_id
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        if self._store is not None:
+            self._store._sync_task(self._task_id, dict(self))
+
+    def update(self, *args, **kwargs):
+        super().update(*args, **kwargs)
+        if self._store is not None:
+            self._store._sync_task(self._task_id, dict(self))
+
+
+class DistributedTaskStore:
+    """
+    Distributed background task store with Redis persistence and in-memory fallback.
+    Maintains task lifecycle (queued -> processing -> completed/failed) across
+    multi-worker FastAPI deployments with automatic 1-hour Redis TTL.
+    """
+    def __init__(self, redis_client=None, default_ttl: int = 3600):
+        self.default_ttl = default_ttl
+        self.in_memory: Dict[str, Dict[str, Any]] = {}
+        self.redis_client = redis_client
+
+        if self.redis_client is None:
+            redis_url = os.environ.get("REDIS_URL")
+            if redis_url:
+                try:
+                    import redis
+                    client = redis.from_url(redis_url, decode_responses=True)
+                    client.ping()
+                    self.redis_client = client
+                    logger.info("Distributed Redis TaskStore initialized (%s)", redis_url)
+                except Exception as e:
+                    logger.warning("Redis TaskStore unavailable (%s), falling back to in-memory: %s", redis_url, e)
+                    self.redis_client = None
+
+    def _redis_key(self, task_id: str) -> str:
+        return f"task:{task_id}"
+
+    def _sync_task(self, task_id: str, data: Dict[str, Any]) -> None:
+        self.in_memory[task_id] = data
+        if self.redis_client:
+            try:
+                self.redis_client.setex(self._redis_key(task_id), self.default_ttl, json.dumps(data))
+            except Exception as e:
+                logger.warning("Redis TaskStore sync error (%s)", e)
+
+    def get(self, task_id: str) -> Optional[TaskDict]:
+        if self.redis_client:
+            try:
+                raw = self.redis_client.get(self._redis_key(task_id))
+                if raw:
+                    data = json.loads(raw)
+                    return TaskDict(self, task_id, data)
+            except Exception as e:
+                logger.warning("Redis TaskStore get error (%s), using in-memory fallback", e)
+        val = self.in_memory.get(task_id)
+        if val is not None:
+            return TaskDict(self, task_id, val)
+        return None
+
+    def set(self, task_id: str, data: Dict[str, Any], ttl: Optional[int] = None) -> None:
+        expiry = ttl or self.default_ttl
+        self.in_memory[task_id] = data
+        if self.redis_client:
+            try:
+                self.redis_client.setex(self._redis_key(task_id), expiry, json.dumps(data))
+            except Exception as e:
+                logger.warning("Redis TaskStore set error (%s)", e)
+
+    def update(self, task_id: str, updates: Dict[str, Any]) -> None:
+        curr = self.get(task_id) or {}
+        curr.update(updates)
+        self.set(task_id, dict(curr))
+
+    def __getitem__(self, task_id: str) -> TaskDict:
+        val = self.get(task_id)
+        if val is None:
+            raise KeyError(task_id)
+        return val
+
+    def __setitem__(self, task_id: str, data: Dict[str, Any]) -> None:
+        self.set(task_id, data)
+
+    def __contains__(self, task_id: str) -> bool:
+        if self.redis_client:
+            try:
+                if self.redis_client.exists(self._redis_key(task_id)):
+                    return True
+            except Exception:
+                pass
+        return task_id in self.in_memory
+
+    def keys(self):
+        return list(self.in_memory.keys())
+
+    def pop(self, task_id: str, default=None):
+        if self.redis_client:
+            try:
+                self.redis_client.delete(self._redis_key(task_id))
+            except Exception:
+                pass
+        return self.in_memory.pop(task_id, default)
+
+task_store = DistributedTaskStore()
 
 def process_detection_task(
     task_id: str,
@@ -621,11 +757,10 @@ def process_detection_task(
     user_id: Optional[int],
 ):
     try:
-        task_store[task_id]["status"] = "processing"
-        task_store[task_id]["progress"] = 35
+        task_store.update(task_id, {"status": "processing", "progress": 35})
         db = database.SessionLocal()
         try:
-            task_store[task_id]["progress"] = 65
+            task_store.update(task_id, {"progress": 65})
             res = execute_detection_pipeline(
                 text=text,
                 models=models,
@@ -634,18 +769,22 @@ def process_detection_task(
                 user_id=user_id,
                 db=db,
             )
-            task_store[task_id]["status"] = "completed"
-            task_store[task_id]["progress"] = 100
-            task_store[task_id]["result"] = res
-            task_store[task_id]["completed_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+            task_store.update(task_id, {
+                "status": "completed",
+                "progress": 100,
+                "result": res,
+                "completed_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            })
         finally:
             db.close()
     except Exception as exc:
         logger.error("Background task %s failed: %s", task_id, exc, exc_info=True)
-        task_store[task_id]["status"] = "failed"
-        task_store[task_id]["progress"] = 0
-        task_store[task_id]["error"] = str(exc)
-        task_store[task_id]["completed_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        task_store.update(task_id, {
+            "status": "failed",
+            "progress": 0,
+            "error": str(exc),
+            "completed_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        })
 
 # ── Detection Endpoints ───────────────────────────────────────────────────────
 
