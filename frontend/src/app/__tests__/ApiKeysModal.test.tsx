@@ -2,15 +2,22 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import React from "react";
 import { ApiKeysModal } from "../components/saas/ApiKeysModal";
-import { apiClient } from "../services/api";
+import { apiClient, getSessionEphemeralApiKey, setSessionEphemeralApiKey } from "../services/api";
 
-vi.mock("../services/api", () => ({
-  apiClient: {
-    get: vi.fn(),
-    post: vi.fn(),
-    delete: vi.fn(),
-  },
-}));
+vi.mock("../services/api", () => {
+  let mockEphemeralKey: string | null = null;
+  return {
+    apiClient: {
+      get: vi.fn(),
+      post: vi.fn(),
+      delete: vi.fn(),
+    },
+    getSessionEphemeralApiKey: vi.fn(() => mockEphemeralKey),
+    setSessionEphemeralApiKey: vi.fn((key: string | null) => {
+      mockEphemeralKey = key;
+    }),
+  };
+});
 
 describe("ApiKeysModal Component", () => {
   beforeEach(() => {
@@ -100,5 +107,37 @@ describe("ApiKeysModal Component", () => {
 
     expect(screen.getByText("cURL Request")).toBeDefined();
     expect(screen.getByText("Python (requests)")).toBeDefined();
+  });
+
+  it("applies and clears custom ephemeral session API key in memory", async () => {
+    (apiClient.get as any).mockResolvedValueOnce({
+      data: { keys: [] },
+    });
+
+    const onToast = vi.fn();
+    render(<ApiKeysModal isOpen={true} onClose={vi.fn()} onToast={onToast} />);
+
+    await waitFor(() => {
+      expect(screen.queryByText("Loading secret API keys...")).toBeNull();
+    });
+
+    const ephemeralInput = screen.getByPlaceholderText("Paste custom API key (e.g. sk_live_...)");
+    fireEvent.change(ephemeralInput, { target: { value: "sk_live_custom_session_token_123" } });
+
+    const applyBtn = screen.getByText("Apply Key");
+    fireEvent.click(applyBtn);
+
+    expect(setSessionEphemeralApiKey).toHaveBeenCalledWith("sk_live_custom_session_token_123");
+    expect(onToast).toHaveBeenCalledWith("Ephemeral custom API key applied in-memory (no storage).", "success");
+
+    // Check active badge
+    expect(screen.getByText("Active in Memory")).toBeDefined();
+
+    // Clear key
+    const clearBtn = screen.getByText("Clear Key");
+    fireEvent.click(clearBtn);
+
+    expect(setSessionEphemeralApiKey).toHaveBeenCalledWith(null);
+    expect(onToast).toHaveBeenCalledWith("Ephemeral session API key removed.", "info");
   });
 });

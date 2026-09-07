@@ -64,7 +64,7 @@ describe("useDetection Hook", () => {
     });
 
     const { result } = renderHook(() =>
-      useDetection({ onScanComplete, onShowToast })
+      useDetection({ onScanComplete, onShowToast, preferBackgroundPolling: false })
     );
 
     act(() => {

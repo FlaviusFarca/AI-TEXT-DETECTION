@@ -10,7 +10,7 @@ interface UseDetectionProps {
   preferBackgroundPolling?: boolean;
 }
 
-export function useDetection({ onScanComplete, onShowToast, preferBackgroundPolling = false }: UseDetectionProps = {}) {
+export function useDetection({ onScanComplete, onShowToast, preferBackgroundPolling = true }: UseDetectionProps = {}) {
   const [text, setText] = useState<string>("");
   const [selectedModels, setSelectedModels] = useState<string[]>(["v2"]);
   const [threshold, setThreshold] = useState<number>(50);

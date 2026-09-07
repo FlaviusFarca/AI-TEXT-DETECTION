@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { X, Copy, Check, KeyRound, Plus, Terminal, ExternalLink, Code2, Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
 import axios from "axios";
-import { apiClient } from "../../services/api";
+import { apiClient, getSessionEphemeralApiKey, setSessionEphemeralApiKey } from "../../services/api";
 import { RATE_LIMIT_PER_MINUTE } from "../../constants/config";
 
 interface ApiKeyItem {
@@ -36,6 +36,8 @@ export function ApiKeysModal({
   const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
   const [visibleKeyIds, setVisibleKeyIds] = useState<Record<string, boolean>>({});
   const [activeTab, setActiveTab] = useState<"keys" | "docs">("keys");
+  const [ephemeralKeyInput, setEphemeralKeyInput] = useState("");
+  const [activeEphemeralKey, setActiveEphemeralKey] = useState<string | null>(() => getSessionEphemeralApiKey());
 
   // Close on Escape key
   useEffect(() => {
@@ -102,6 +104,21 @@ export function ApiKeysModal({
     setCopiedKeyId(id);
     if (onToast) onToast("API Key copied to clipboard.", "info");
     setTimeout(() => setCopiedKeyId(null), 2000);
+  };
+
+  const handleApplyEphemeralKey = () => {
+    const trimmed = ephemeralKeyInput.trim();
+    if (!trimmed) return;
+    setSessionEphemeralApiKey(trimmed);
+    setActiveEphemeralKey(trimmed);
+    setEphemeralKeyInput("");
+    if (onToast) onToast("Ephemeral custom API key applied in-memory (no storage).", "success");
+  };
+
+  const handleClearEphemeralKey = () => {
+    setSessionEphemeralApiKey(null);
+    setActiveEphemeralKey(null);
+    if (onToast) onToast("Ephemeral session API key removed.", "info");
   };
 
   const primaryKey = keys.length > 0 ? keys[0].key : "YOUR_API_KEY";
@@ -288,6 +305,58 @@ print(response.json())`;
                 </div>
               </div>
             ) : null}
+
+            {/* Ephemeral Custom Key (In-Memory Only, Zero Storage) */}
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2.5 mt-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <KeyRound size={15} className="text-slate-600" />
+                  <span className="text-xs font-bold text-[#0F172A]">
+                    Manual Ephemeral Key (In-Memory Session Only)
+                  </span>
+                </div>
+                {activeEphemeralKey ? (
+                  <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                    <Check size={11} /> Active in Memory
+                  </span>
+                ) : (
+                  <span className="text-[10.5px] text-slate-400 font-medium">
+                    No session key attached
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                Manually attach a custom developer key for this session. Held strictly in JavaScript runtime memory and never saved to localStorage or cookies.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="password"
+                  placeholder="Paste custom API key (e.g. sk_live_...)"
+                  value={ephemeralKeyInput}
+                  onChange={(e) => setEphemeralKeyInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleApplyEphemeralKey();
+                  }}
+                  className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-slate-900"
+                />
+                <button
+                  type="button"
+                  onClick={handleApplyEphemeralKey}
+                  className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition-colors cursor-pointer shadow-xs whitespace-nowrap active:scale-[0.98]"
+                >
+                  Apply Key
+                </button>
+                {activeEphemeralKey && (
+                  <button
+                    type="button"
+                    onClick={handleClearEphemeralKey}
+                    className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-rose-600 hover:bg-rose-50 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                  >
+                    Clear Key
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         )}
 

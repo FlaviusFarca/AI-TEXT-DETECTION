@@ -1,7 +1,7 @@
 import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from "axios";
 import { DEFAULT_API_TIMEOUT } from "../constants/config";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL !== undefined ? process.env.NEXT_PUBLIC_API_URL : "http://127.0.0.1:8000";
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -12,6 +12,17 @@ export const apiClient: AxiosInstance = axios.create({
   },
 });
 
+// In-Memory Ephemeral API Key (Zero Storage, Immune to LocalStorage XSS Persistence)
+let sessionEphemeralApiKey: string | null = null;
+
+export function setSessionEphemeralApiKey(key: string | null): void {
+  sessionEphemeralApiKey = key ? key.trim() : null;
+}
+
+export function getSessionEphemeralApiKey(): string | null {
+  return sessionEphemeralApiKey;
+}
+
 export function getCsrfTokenFromCookie(): string | null {
   if (typeof document === "undefined") return null;
   const match = document.cookie.match(new RegExp("(^| )csrf_token=([^;]+)"));
@@ -20,7 +31,8 @@ export function getCsrfTokenFromCookie(): string | null {
 
 export async function refreshCsrfToken(): Promise<string | null> {
   try {
-    await axios.get(`${API_BASE_URL}/api/auth/csrf-token`, { withCredentials: true });
+    const url = API_BASE_URL ? `${API_BASE_URL}/api/auth/csrf-token` : "/api/auth/csrf-token";
+    await axios.get(url, { withCredentials: true });
     return getCsrfTokenFromCookie();
   } catch {
     return null;
@@ -32,8 +44,13 @@ if (typeof window !== "undefined" && !getCsrfTokenFromCookie()) {
   refreshCsrfToken().catch(() => {});
 }
 
-// Request Interceptor: Automatically sends httpOnly cookies & attaches double-submit X-CSRF-Token
+// Request Interceptor: Automatically sends httpOnly cookies, attaches double-submit X-CSRF-Token, and injects ephemeral API key if active
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  if (sessionEphemeralApiKey) {
+    config.headers["X-API-Key"] = sessionEphemeralApiKey;
+    config.headers["Authorization"] = `Bearer ${sessionEphemeralApiKey}`;
+  }
+
   const method = config.method?.toUpperCase();
   if (["POST", "PUT", "PATCH", "DELETE"].includes(method || "")) {
     const csrfToken = getCsrfTokenFromCookie();
