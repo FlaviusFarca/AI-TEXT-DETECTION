@@ -6,15 +6,55 @@ import models_db
 
 logger = logging.getLogger("textscan.dependencies")
 
+import os
+import ipaddress
+
+TRUSTED_PROXIES_ENV = os.environ.get("TRUSTED_PROXIES", "")
+EXTRA_TRUSTED = {p.strip().lower() for p in TRUSTED_PROXIES_ENV.split(",") if p.strip()}
+
+PRIVATE_NETWORKS = [
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("fc00::/7"),
+]
+
+def is_trusted_proxy(client_host: str) -> bool:
+    """Check if the direct socket peer is a trusted reverse proxy (loopback, private network, or configured)."""
+    if not client_host:
+        return False
+    host_clean = client_host.strip().lower()
+    if host_clean in ("127.0.0.1", "::1", "localhost", "testserver", "testclient", "nginx") or host_clean in EXTRA_TRUSTED:
+        return True
+    try:
+        ip = ipaddress.ip_address(host_clean)
+        return any(ip in net for net in PRIVATE_NETWORKS)
+    except ValueError:
+        return False
+
 def get_client_ip(request: Request) -> str:
-    """Extract genuine client IP from proxy headers or socket connection."""
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    real_ip = request.headers.get("X-Real-IP")
-    if real_ip:
-        return real_ip.strip()
-    return request.client.host if request.client else "127.0.0.1"
+    """
+    Extract genuine client IP safely.
+    Forwarded proxy headers (X-Forwarded-For, X-Real-IP) are ONLY trusted if the
+    direct connecting socket peer (request.client.host) is a verified trusted proxy
+    (loopback, private Docker network, or TRUSTED_PROXIES).
+    If an untrusted direct client connects, spoofed proxy headers are rejected.
+    """
+    direct_host = request.client.host if request.client else "127.0.0.1"
+
+    if is_trusted_proxy(direct_host):
+        forwarded = request.headers.get("X-Forwarded-For")
+        if forwarded:
+            parts = [p.strip() for p in forwarded.split(",") if p.strip()]
+            if parts:
+                return parts[0]
+        real_ip = request.headers.get("X-Real-IP")
+        if real_ip and real_ip.strip():
+            return real_ip.strip()
+
+    return direct_host
 
 def get_rate_limit_key(request: Request, user: Optional[models_db.User]) -> str:
     """Construct unique identifier key for sliding window rate limiting."""

@@ -60,7 +60,12 @@ def init_db():
     Base.metadata.create_all(bind=engine)
     _migrate_columns()
     
-    # Seed default user and demo API key if not present
+    environment = os.environ.get("ENVIRONMENT", "development").lower()
+    if environment == "production":
+        logger.info("Production environment active: skipping automatic developer account and API key seeding.")
+        return
+
+    # In development/testing environments only, seed default user and demo API key if not present
     db = SessionLocal()
     try:
         user = db.query(models_db.User).filter(models_db.User.email == "developer@textscan.ai").first()
@@ -82,22 +87,19 @@ def init_db():
             user.password_hash = hash_password("TextScanDev2026!")
             db.commit()
 
-        # In production, do not seed any default API key. In dev/test, generate a cryptographically random key
-        environment = os.environ.get("ENVIRONMENT", "development").lower()
-        if environment != "production":
-            key = db.query(models_db.ApiKey).filter(models_db.ApiKey.user_id == user.id).first()
-            if not key:
-                import secrets
-                random_dev_key = f"sk_live_{secrets.token_hex(20)}"
-                dev_key = models_db.ApiKey(
-                    id="key_dev_default",
-                    user_id=user.id,
-                    name="Development Integration Key",
-                    key=random_dev_key,
-                    created_at=user.created_at,
-                    last_used="Never",
-                )
-                db.add(dev_key)
-                db.commit()
+        key = db.query(models_db.ApiKey).filter(models_db.ApiKey.user_id == user.id).first()
+        if not key:
+            import secrets
+            random_dev_key = f"sk_live_{secrets.token_hex(20)}"
+            dev_key = models_db.ApiKey(
+                id="key_dev_default",
+                user_id=user.id,
+                name="Development Integration Key",
+                key=random_dev_key,
+                created_at=user.created_at,
+                last_used="Never",
+            )
+            db.add(dev_key)
+            db.commit()
     finally:
         db.close()

@@ -385,12 +385,16 @@ def execute_detection_pipeline(
             if target_user:
                 target_user.words_used += words_count
 
+            # Zero Retention & GDPR compliance:
+            # Full text is never retained in the database; only a short snippet for history preview
+            # and cryptographic SHA-256 hash for document audit verification.
+            store_full_text = os.environ.get("STORE_FULL_TEXT_ENABLED", "false").lower() == "true"
             for r in results:
                 scan_record = models_db.ScanRecord(
                     user_id=target_user.id if target_user else None,
                     source_filename="Direct Input",
                     text_snippet=text[:120],
-                    full_text=text,
+                    full_text=text if store_full_text else None,
                     word_count=words_count,
                     char_count=chars_count,
                     prob_ai=float(r.get("prob_ai", 0.0)),
@@ -406,13 +410,14 @@ def execute_detection_pipeline(
             db.rollback()
             logger.warning("SQL Database Warning: %s", db_err)
     elif db:
+        # Anonymous guest scans: strictly zero retention of text under GDPR
         try:
             for r in results:
                 scan_record = models_db.ScanRecord(
                     user_id=None,
                     source_filename="Direct Input",
-                    text_snippet=text[:120],
-                    full_text=text,
+                    text_snippet=f"[Anonymous Evaluation - {words_count} words]",
+                    full_text=None,
                     word_count=words_count,
                     char_count=chars_count,
                     prob_ai=float(r.get("prob_ai", 0.0)),

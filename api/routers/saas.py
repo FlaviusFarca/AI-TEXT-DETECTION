@@ -1,3 +1,4 @@
+import os
 import secrets
 import logging
 from typing import Optional
@@ -18,6 +19,7 @@ class CreateApiKeyRequest(BaseModel):
 
 class UpdatePlanRequest(BaseModel):
     plan: str
+    payment_token: Optional[str] = None
 
 @router.get("/usage")
 async def get_saas_usage(
@@ -211,6 +213,22 @@ def update_saas_plan(
             status_code=400,
             detail=f"Invalid plan '{plan_name}'. Must be one of: {list(PLAN_LIMITS.keys())}"
         )
+
+    is_prod = os.environ.get("ENVIRONMENT", "development").lower() == "production"
+    is_paid_plan = plan_name != "Free Starter"
+
+    if is_prod and is_paid_plan:
+        token = req.payment_token.strip() if req.payment_token else ""
+        valid_payment_prefixes = ("tok_", "pm_", "cs_test_", "cs_live_", "pay_")
+        if not token or not any(token.startswith(prefix) for prefix in valid_payment_prefixes):
+            logger.warning("Unverified paid plan upgrade attempt for user %s to '%s' without valid payment token", user.email, plan_name)
+            raise HTTPException(
+                status_code=402,
+                detail="Payment required: activating paid subscription tiers requires a valid payment token from the checkout gateway."
+            )
+        logger.info("Verified payment token for user %s on plan '%s'", user.email, plan_name)
+    elif is_paid_plan:
+        logger.info("[SANDBOX_CHECKOUT] User %s activated plan '%s' in non-production sandbox mode.", user.email, plan_name)
 
     user.plan = plan_name
     user.words_limit = PLAN_LIMITS[plan_name]

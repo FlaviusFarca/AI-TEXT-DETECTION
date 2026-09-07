@@ -132,3 +132,47 @@ def test_distributed_task_store_with_mock_redis():
     store.pop(test_id)
     assert f"task:{test_id}" not in storage
 
+def test_task_ownership_verification_forbidden_for_other_user(client):
+    # 1. Create a task owned by user ID 999
+    user_task_id = str(uuid.uuid4())
+    task_store[user_task_id] = {
+        "task_id": user_task_id,
+        "user_id": 999,
+        "client_ip": "127.0.0.1",
+        "status": "queued",
+        "progress": 10,
+        "created_at": "2026-09-07T12:00:00Z",
+        "timestamp": 1700000000,
+        "result": None,
+        "error": None,
+    }
+
+    # Unauthenticated / different user polling should receive 403
+    unauth_res = client.get(f"/api/tasks/{user_task_id}")
+    assert unauth_res.status_code == 403
+    assert "Access denied" in unauth_res.json()["detail"]
+
+    # 2. Create a guest task owned by IP 10.0.0.1
+    guest_task_id = str(uuid.uuid4())
+    task_store[guest_task_id] = {
+        "task_id": guest_task_id,
+        "user_id": None,
+        "client_ip": "10.0.0.1",
+        "status": "queued",
+        "progress": 10,
+        "created_at": "2026-09-07T12:00:00Z",
+        "timestamp": 1700000000,
+        "result": None,
+        "error": None,
+    }
+
+    # Caller from a different IP (e.g. 10.0.0.2) should receive 403
+    diff_ip_res = client.get(f"/api/tasks/{guest_task_id}", headers={"X-Forwarded-For": "10.0.0.2"})
+    assert diff_ip_res.status_code == 403
+    assert "Access denied" in diff_ip_res.json()["detail"]
+
+    # Caller from the same IP (10.0.0.1) should be granted access (200)
+    same_ip_res = client.get(f"/api/tasks/{guest_task_id}", headers={"X-Forwarded-For": "10.0.0.1"})
+    assert same_ip_res.status_code == 200
+    assert same_ip_res.json()["task_id"] == guest_task_id
+

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 import database
 import models_db
 import auth
-from dependencies import get_rate_limit_key, check_and_consume_quota
+from dependencies import get_client_ip, get_rate_limit_key, check_and_consume_quota
 
 logger = logging.getLogger("textscan.routers.detect")
 router = APIRouter(tags=["Detection"])
@@ -93,8 +93,11 @@ def create_detection_task(
             task_store.pop(tid, None)
 
     task_id = str(uuid.uuid4())
+    client_ip = get_client_ip(request)
     task_store[task_id] = {
         "task_id": task_id,
+        "user_id": target_user_id,
+        "client_ip": client_ip,
         "status": "queued",
         "progress": 10,
         "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -139,11 +142,35 @@ def create_detection_task(
     }
 
 @router.get("/api/tasks/{task_id}")
-def get_task_status(task_id: str):
+def get_task_status(
+    task_id: str,
+    request: Request,
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user)
+):
     from main import task_store
     task = task_store.get(task_id)
     if not task:
         raise HTTPException(status_code=404, detail="Task not found or expired.")
+
+    # Ownership verification
+    task_user_id = task.get("user_id")
+    task_client_ip = task.get("client_ip")
+
+    if task_user_id is not None:
+        if not user or user.id != task_user_id:
+            logger.warning("Ownership verification failed for task %s (task_user=%s, caller=%s)", task_id, task_user_id, user.id if user else "anonymous")
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied: You do not have permission to inspect this evaluation task."
+            )
+    elif task_client_ip:
+        caller_ip = get_client_ip(request)
+        if caller_ip != task_client_ip and not user:
+            logger.warning("Ownership verification failed for guest task %s (task_ip=%s, caller_ip=%s)", task_id, task_client_ip, caller_ip)
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied: You do not have permission to inspect this evaluation task."
+            )
     
     resp = {
         "task_id": task_id,

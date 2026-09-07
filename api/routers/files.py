@@ -1,20 +1,61 @@
 import io
 import csv
 import logging
-from typing import List
-from fastapi import APIRouter, UploadFile, File
+from typing import List, Optional
+from fastapi import APIRouter, UploadFile, File, Request, HTTPException, Depends
+
+import auth
+import models_db
+from dependencies import get_rate_limit_key
 
 logger = logging.getLogger("textscan.routers.files")
 router = APIRouter(prefix="/api", tags=["Files"])
 
-MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024  # 25 MB
+MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024  # 25 MB per single file
+MAX_FILES_PER_REQUEST = 20               # Maximum 20 files per upload batch
+MAX_CUMULATIVE_BATCH_BYTES = 50 * 1024 * 1024  # 50 MB cumulative payload ceiling
 
 @router.post("/parse-files")
-async def parse_files(files: List[UploadFile] = File(...)):
+async def parse_files(
+    request: Request,
+    files: List[UploadFile] = File(...),
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user)
+):
+    from main import rate_limiter
+    rate_key = f"parse_{get_rate_limit_key(request, user)}"
+    if not rate_limiter.check(rate_key):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many document parsing requests. Please wait before submitting more files."
+        )
+
+    if not files:
+        raise HTTPException(status_code=400, detail="No files provided in upload payload.")
+
+    if len(files) > MAX_FILES_PER_REQUEST:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Too many files in upload batch: received {len(files)}, maximum allowed limit is {MAX_FILES_PER_REQUEST} files per request."
+        )
+
     parsed_files = []
+    total_batch_bytes = 0
+
     for file in files:
         fname = file.filename or "uploaded_file"
         content = await file.read()
+        total_batch_bytes += len(content)
+
+        if total_batch_bytes > MAX_CUMULATIVE_BATCH_BYTES:
+            parsed_files.append({
+                "filename": fname,
+                "error": f"Cumulative upload batch size exceeds maximum allowed limit of 50 MB.",
+                "text": "",
+                "char_count": 0,
+                "is_csv": False,
+                "csv_cols": []
+            })
+            continue
         
         if len(content) > MAX_FILE_SIZE_BYTES:
             parsed_files.append({

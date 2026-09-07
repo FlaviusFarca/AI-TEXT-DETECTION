@@ -66,3 +66,58 @@ def test_database_scan_record_insertion_and_sha256(db_session):
     # Clean up
     db_session.delete(found)
     db_session.commit()
+
+def test_init_db_in_production_does_not_seed_developer_user(monkeypatch, tmp_path):
+    import database
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    
+    test_db_file = tmp_path / "prod_test.db"
+    prod_db_url = f"sqlite:///{test_db_file}"
+    prod_engine = create_engine(prod_db_url, connect_args={"check_same_thread": False})
+    ProdSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=prod_engine)
+    
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setattr(database, "engine", prod_engine)
+    monkeypatch.setattr(database, "SessionLocal", ProdSessionLocal)
+    monkeypatch.setattr(database, "DATABASE_URL", prod_db_url)
+    monkeypatch.setattr(database, "is_sqlite", True)
+    
+    database.init_db()
+    
+    session = ProdSessionLocal()
+    try:
+        user = session.query(models_db.User).filter(models_db.User.email == "developer@textscan.ai").first()
+        assert user is None
+        keys = session.query(models_db.ApiKey).all()
+        assert len(keys) == 0
+    finally:
+        session.close()
+
+def test_init_db_in_development_seeds_developer_user(monkeypatch, tmp_path):
+    import database
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    
+    test_db_file = tmp_path / "dev_test.db"
+    dev_db_url = f"sqlite:///{test_db_file}"
+    dev_engine = create_engine(dev_db_url, connect_args={"check_same_thread": False})
+    DevSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=dev_engine)
+    
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.setattr(database, "engine", dev_engine)
+    monkeypatch.setattr(database, "SessionLocal", DevSessionLocal)
+    monkeypatch.setattr(database, "DATABASE_URL", dev_db_url)
+    monkeypatch.setattr(database, "is_sqlite", True)
+    
+    database.init_db()
+    
+    session = DevSessionLocal()
+    try:
+        user = session.query(models_db.User).filter(models_db.User.email == "developer@textscan.ai").first()
+        assert user is not None
+        assert user.email == "developer@textscan.ai"
+        keys = session.query(models_db.ApiKey).filter(models_db.ApiKey.user_id == user.id).all()
+        assert len(keys) == 1
+    finally:
+        session.close()

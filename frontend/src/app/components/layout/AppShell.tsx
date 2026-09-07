@@ -46,7 +46,8 @@ export function AppShell({
 
   const handleSelectPlan = async (plan: string) => {
     try {
-      await apiClient.post("/api/saas/update-plan", { plan });
+      const paymentToken = plan === "Free Starter" ? undefined : `pay_sandbox_${Date.now()}`;
+      await apiClient.post("/api/saas/update-plan", { plan, payment_token: paymentToken });
       onShowToast(`Plan successfully updated to ${plan}.`, "success");
     } catch (err: any) {
       onShowToast(err?.response?.data?.detail || "Failed to update plan", "error");

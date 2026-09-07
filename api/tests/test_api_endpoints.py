@@ -298,3 +298,85 @@ def test_detect_with_mock_inference(client, mock_neural_inference):
     assert data["results"][0]["prob_ai"] == 85.0
     assert data["results"][0]["label"] == "AI-Generated"
 
+def test_parse_files_file_count_limit_400(client):
+    # Maximum is 20 files. Uploading 22 files should be rejected with 400
+    files = [
+        ("files", (f"file_{i}.txt", b"Test content sample", "text/plain"))
+        for i in range(22)
+    ]
+    response = client.post("/api/parse-files", files=files)
+    assert response.status_code == 400
+    assert "Too many files in upload batch" in response.json()["detail"]
+
+def test_production_update_plan_requires_payment_token_402(client, monkeypatch):
+    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    monkeypatch.setenv("ENVIRONMENT", "production")
+
+    # 1. Unverified paid plan upgrade without token is rejected with 402
+    res_no_token = client.post("/api/saas/update-plan", json={"plan": "Pro Researcher"}, headers=auth_headers)
+    assert res_no_token.status_code == 402
+    assert "Payment required" in res_no_token.json()["detail"]
+
+    # 2. Downgrading to Free Starter never requires payment
+    res_free = client.post("/api/saas/update-plan", json={"plan": "Free Starter"}, headers=auth_headers)
+    assert res_free.status_code == 200
+
+    # 3. Verified paid plan upgrade with valid payment token succeeds
+    res_with_token = client.post(
+        "/api/saas/update-plan",
+        json={"plan": "Pro Researcher", "payment_token": "tok_visa_valid_test_token"},
+        headers=auth_headers
+    )
+    assert res_with_token.status_code == 200
+    assert res_with_token.json()["plan"] == "Pro Researcher"
+
+def test_gdpr_zero_retention_full_text_not_stored(client, db_session):
+    import models_db
+    # 1. Anonymous guest scan
+    guest_text = "Highly confidential medical record and personal clinical history."
+    res_guest = client.post("/api/detect", json={"text": guest_text, "models": ["v2"]})
+    assert res_guest.status_code == 200
+    guest_hash = res_guest.json()["sha256_hash"]
+
+    guest_record = db_session.query(models_db.ScanRecord).filter(models_db.ScanRecord.sha256_hash == guest_hash).first()
+    assert guest_record is not None
+    assert guest_record.user_id is None
+    assert guest_record.full_text is None
+    assert "[Anonymous Evaluation" in guest_record.text_snippet
+
+    # 2. Authenticated user scan
+    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    user_text = "Proprietary internal financial disclosures and strategic balance sheet projections."
+    res_user = client.post("/api/detect", json={"text": user_text, "models": ["v2"]}, headers=auth_headers)
+    assert res_user.status_code == 200
+    user_hash = res_user.json()["sha256_hash"]
+
+    user_record = db_session.query(models_db.ScanRecord).filter(models_db.ScanRecord.sha256_hash == user_hash).first()
+    assert user_record is not None
+    assert user_record.full_text is None
+
+def test_untrusted_direct_client_spoofed_forwarded_for_rejected():
+    from dependencies import is_trusted_proxy, get_client_ip
+    from unittest.mock import MagicMock
+
+    # Verify proxy classifier
+    assert is_trusted_proxy("127.0.0.1") is True
+    assert is_trusted_proxy("::1") is True
+    assert is_trusted_proxy("testserver") is True
+    assert is_trusted_proxy("172.18.0.4") is True
+    assert is_trusted_proxy("10.1.2.3") is True
+    assert is_trusted_proxy("192.168.1.50") is True
+    assert is_trusted_proxy("198.51.100.77") is False
+
+    # Untrusted external client sending fake X-Forwarded-For should have it ignored
+    req = MagicMock()
+    req.client.host = "198.51.100.77"
+    req.headers = {"X-Forwarded-For": "1.2.3.4, 5.6.7.8"}
+    assert get_client_ip(req) == "198.51.100.77"
+
+    # Trusted proxy sending X-Forwarded-For should have the original client IP extracted
+    trusted_req = MagicMock()
+    trusted_req.client.host = "172.18.0.2"
+    trusted_req.headers = {"X-Forwarded-For": "203.0.113.88, 172.18.0.2"}
+    assert get_client_ip(trusted_req) == "203.0.113.88"
+

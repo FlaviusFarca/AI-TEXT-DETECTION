@@ -88,7 +88,7 @@ export function PricingModal({
         "Dedicated account manager & 99.9% uptime SLA",
       ],
       cta: "Activate Institutional",
-      isCurrent: currentPlan === "Institutional",
+      isCurrent: currentPlan === "Institutional & Lab" || currentPlan === "Institutional",
       highlight: false,
     },
   ];
