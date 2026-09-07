@@ -57,9 +57,22 @@ def _migrate_columns():
 
 def init_db():
     import models_db  # Ensure models are loaded into Base metadata
-    Base.metadata.create_all(bind=engine)
-    _migrate_columns()
-    
+    global engine, SessionLocal, is_sqlite
+    try:
+        Base.metadata.create_all(bind=engine)
+        _migrate_columns()
+    except Exception as e:
+        if not is_sqlite:
+            logger.warning("PostgreSQL unreachable (%s). Falling back to local SQLite database: %s", e, DEFAULT_SQLITE_PATH)
+            sqlite_url = f"sqlite:///{DEFAULT_SQLITE_PATH}"
+            engine = create_engine(sqlite_url, connect_args={"check_same_thread": False})
+            SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+            is_sqlite = True
+            Base.metadata.create_all(bind=engine)
+            _migrate_columns()
+        else:
+            raise
+
     environment = os.environ.get("ENVIRONMENT", "development").lower()
     if environment == "production":
         logger.info("Production environment active: skipping automatic developer account and API key seeding.")
