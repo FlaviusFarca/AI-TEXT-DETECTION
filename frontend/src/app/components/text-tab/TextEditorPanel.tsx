@@ -111,7 +111,12 @@ export function TextEditorPanel({
 
       {/* TEXTAREA (DOMINANT HERO WORKBENCH CANVAS WITH INTEGRATED STATS FOOTER) */}
       <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-900/5 transition-all duration-150 shadow-xs">
+        <label htmlFor="text-analysis-input" className="sr-only">
+          Text for AI detection analysis
+        </label>
         <textarea
+          id="text-analysis-input"
+          aria-label="Text for AI detection analysis"
           className="w-full min-h-[300px] sm:min-h-[340px] p-6 sm:p-7 resize-none focus:outline-none text-[15px] font-normal leading-relaxed text-slate-900 placeholder:text-slate-400 font-sans"
           placeholder="Paste or write English text for forensic analysis..."
           value={text}

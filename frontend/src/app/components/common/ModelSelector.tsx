@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import { Check } from "lucide-react";
+import { ASSET_PATHS } from "../../utils/assets";
 
 export interface ModelOption {
   key: string;
@@ -12,9 +13,9 @@ export interface ModelOption {
 }
 
 export const AVAILABLE_MODELS: ModelOption[] = [
-  { key: "v2", name: "RoBERTa v2", sub: "5 AI models (Default)", logo: "/brand/model_v2.png" },
-  { key: "v1", name: "RoBERTa v1", sub: "ChatGPT focus", logo: "/brand/model_v1.png" },
-  { key: "rf", name: "Stylometric RF", sub: "Linguistic baseline", logo: "/brand/model_rf.png" },
+  { key: "v2", name: "RoBERTa v2", sub: "5 AI models (Default)", logo: ASSET_PATHS.models.v2 },
+  { key: "v1", name: "RoBERTa v1", sub: "ChatGPT focus", logo: ASSET_PATHS.models.v1 },
+  { key: "rf", name: "Stylometric RF", sub: "Linguistic baseline", logo: ASSET_PATHS.models.rf },
 ];
 
 interface ModelSelectorProps {

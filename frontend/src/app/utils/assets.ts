@@ -1,0 +1,26 @@
+/**
+ * TextScan — Static Asset Path Utility
+ * Ensures static assets resolve cleanly even when deployed under a subpath or custom basePath.
+ */
+
+export function getAssetPath(path: string): string {
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+  const cleanPath = path.startsWith("/") ? path : `/${path}`;
+  return `${basePath}${cleanPath}`;
+}
+
+export const ASSET_PATHS = {
+  icon: getAssetPath("/brand/icon.png"),
+  verificationSeal: getAssetPath("/brand/verification_seal.png"),
+  models: {
+    v2: getAssetPath("/brand/model_v2.png"),
+    v1: getAssetPath("/brand/model_v1.png"),
+    rf: getAssetPath("/brand/model_rf.png"),
+  },
+  tabs: {
+    text: getAssetPath("/brand/tab_text.png"),
+    file: getAssetPath("/brand/tab_upload.png"),
+    guide: getAssetPath("/brand/tab_guide.png"),
+    metrics: getAssetPath("/brand/tab_metrics.png"),
+  },
+} as const;

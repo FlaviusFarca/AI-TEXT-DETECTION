@@ -4,6 +4,7 @@ import { Download } from "lucide-react";
 import type { DetectionResult } from "../../types";
 import { calculateConfidence } from "../../utils/confidence";
 import { getVerdictStyles } from "../../utils/semanticColors";
+import { ASSET_PATHS } from "../../utils/assets";
 
 interface CompareCardProps {
   result: DetectionResult;
@@ -29,10 +30,10 @@ export function CompareCard({
   const modelKey = rawKey.toUpperCase();
   const logoSrc =
     rawKey === "v1"
-      ? "/brand/model_v1.png"
+      ? ASSET_PATHS.models.v1
       : rawKey === "rf"
-      ? "/brand/model_rf.png"
-      : "/brand/model_v2.png";
+      ? ASSET_PATHS.models.rf
+      : ASSET_PATHS.models.v2;
 
   // Unified semantic verdict styling
   const { verdictLabel, badgeClass, leftBorderClass, progressBarClass } = getVerdictStyles(

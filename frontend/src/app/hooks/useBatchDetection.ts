@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { LoadedFile, BatchResult, DetectionResult } from "../types";
+import { LoadedFile, BatchResult, DetectionResult, ParsedFileDto, ParseFilesResponse } from "../types";
 import { apiClient, extractErrorMessage } from "../services/api";
 import { PERCENT_TO_RATIO } from "../constants/config";
 
@@ -26,11 +26,11 @@ export function useBatchDetection({ selectedModels, onShowToast }: UseBatchDetec
 
     onShowToast?.(`Parsing ${fileArray.length} uploaded files...`, "info");
     try {
-      const res = await apiClient.post("/api/parse-files", formData, {
+      const res = await apiClient.post<ParseFilesResponse>("/api/parse-files", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       const parsed = res.data.files || [];
-      const newFiles: LoadedFile[] = parsed.map((p: any) => ({
+      const newFiles: LoadedFile[] = parsed.map((p: ParsedFileDto) => ({
         filename: p.filename,
         text: p.text || "",
         char_count: p.char_count || 0,
@@ -78,14 +78,14 @@ export function useBatchDetection({ selectedModels, onShowToast }: UseBatchDetec
       });
 
       const results: BatchResult[] = res.data.results || [];
-      setBatchProgress(90);
       setBatchResults(results);
+      setBatchProgress(100);
       onShowToast?.(`Batch analysis complete: ${results.length} evaluations generated.`, "success");
     } catch (err) {
+      setBatchProgress(0);
       onShowToast?.(extractErrorMessage(err), "error");
     } finally {
       setBatchLoading(false);
-      setBatchProgress(100);
     }
   }, [selectedFileIndices, loadedFiles, selectedModels, batchThreshold, onShowToast]);
 

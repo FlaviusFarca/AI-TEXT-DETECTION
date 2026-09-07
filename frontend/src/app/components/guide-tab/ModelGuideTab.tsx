@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { Cpu, Binary, BarChart3, HelpCircle, CheckCircle2, AlertTriangle, ShieldCheck } from "lucide-react";
+import { ASSET_PATHS } from "../../utils/assets";
 
 export function ModelGuideTab() {
   const [selectedScenario, setSelectedScenario] = useState<string>("academic");
@@ -86,7 +87,7 @@ export function ModelGuideTab() {
                 <td className="p-3.5 pl-4 font-bold flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg border border-slate-200 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
                     <Image
-                      src="/brand/model_v2.png"
+                      src={ASSET_PATHS.models.v2}
                       alt="RoBERTa v2"
                       width={32}
                       height={32}
@@ -109,7 +110,7 @@ export function ModelGuideTab() {
                 <td className="p-3.5 pl-4 font-bold flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg border border-slate-200 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
                     <Image
-                      src="/brand/model_v1.png"
+                      src={ASSET_PATHS.models.v1}
                       alt="RoBERTa v1"
                       width={32}
                       height={32}
@@ -129,7 +130,7 @@ export function ModelGuideTab() {
                 <td className="p-3.5 pl-4 font-bold flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg border border-slate-200 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
                     <Image
-                      src="/brand/model_rf.png"
+                      src={ASSET_PATHS.models.rf}
                       alt="Stylometric RF"
                       width={32}
                       height={32}

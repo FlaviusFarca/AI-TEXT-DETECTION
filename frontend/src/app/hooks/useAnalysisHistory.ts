@@ -8,9 +8,18 @@ const STORAGE_KEY = "textscan_history";
 const MAX_ENTRIES = 10;
 
 export function useAnalysisHistory() {
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  // Synchronously initialize from sessionStorage so guest/local entries are instantly accessible
+  const [history, setHistory] = useState<HistoryEntry[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved = sessionStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
 
-  // Load from server SQL database on mount, fallback to sessionStorage
+  // Load from server SQL database on mount and merge with local history
   useEffect(() => {
     let isMounted = true;
     apiClient
@@ -39,25 +48,23 @@ export function useAnalysisHistory() {
                 },
               ],
               mode: "single",
-              linguistics: null,
             },
           }));
-          setHistory(formatted);
-          return;
-        }
 
-        // If server history empty, check sessionStorage
-        try {
-          const saved = sessionStorage.getItem(STORAGE_KEY);
-          if (saved) setHistory(JSON.parse(saved));
-        } catch {}
+          // Merge server entries with any pending local entries
+          setHistory((prev) => {
+            const serverIds = new Set(formatted.map((f) => f.id));
+            const pendingLocal = prev.filter((p) => !serverIds.has(p.id));
+            const merged = [...pendingLocal, ...formatted].slice(0, MAX_ENTRIES);
+            try {
+              sessionStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+            } catch {}
+            return merged;
+          });
+        }
       })
       .catch(() => {
-        // Fallback to sessionStorage if offline
-        try {
-          const saved = sessionStorage.getItem(STORAGE_KEY);
-          if (saved) setHistory(JSON.parse(saved));
-        } catch {}
+        // Retain local sessionStorage entries on network failure
       });
 
     return () => {

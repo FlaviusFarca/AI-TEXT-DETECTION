@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { X, Copy, Check, Share2, ShieldCheck } from "lucide-react";
 import type { DetectionResult } from "../../types";
+import { ASSET_PATHS } from "../../utils/assets";
 
 interface ShareReportModalProps {
   isOpen: boolean;
@@ -74,7 +75,7 @@ export function ShareReportModal({
         {/* Header with Custom Forensic Verification Seal */}
         <div className="flex items-start sm:items-center gap-4 mb-5 pr-10">
           <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-slate-200 bg-white p-1.5 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
-            <Image src="/brand/verification_seal.png" alt="Verification Seal" width={80} height={80} className="w-full h-full object-contain" />
+            <Image src={ASSET_PATHS.verificationSeal} alt="Verification Seal" width={80} height={80} className="w-full h-full object-contain" />
           </div>
           <div>
             <h2 className="font-display text-lg sm:text-xl font-bold text-[#0F172A] leading-tight">Share Forensic Verification</h2>

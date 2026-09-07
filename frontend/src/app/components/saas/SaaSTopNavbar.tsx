@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../hooks/useAuth";
+import { ASSET_PATHS } from "../../utils/assets";
 
 interface SaaSTopNavbarProps {
   onOpenPricing: () => void;
@@ -56,7 +57,7 @@ export function SaaSTopNavbar({
         {/* LEFT: BRAND */}
         <div className="flex items-center gap-2.5 select-none">
           <div className="w-8 h-8 rounded-lg bg-[#0F172A] text-white p-1.5 flex items-center justify-center shrink-0 shadow-sm">
-            <Image src="/brand/icon.png" alt="TextScan Logo" width={20} height={20} className="w-full h-full object-contain filter invert" />
+            <Image src={ASSET_PATHS.icon} alt="TextScan Logo" width={20} height={20} className="w-full h-full object-contain filter invert" />
           </div>
           <div className="flex items-center gap-2">
             <div className="font-display font-bold text-base tracking-tight leading-none text-[#0F172A]">

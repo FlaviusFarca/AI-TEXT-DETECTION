@@ -90,3 +90,16 @@ export interface HistoryEntry {
   fullText?: string;
   response: DetectionResponse;
 }
+
+export interface ParsedFileDto {
+  filename: string;
+  text?: string;
+  char_count?: number;
+  error?: string;
+  is_csv?: boolean;
+  csv_cols?: string[];
+}
+
+export interface ParseFilesResponse {
+  files: ParsedFileDto[];
+}

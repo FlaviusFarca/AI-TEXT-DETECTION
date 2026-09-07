@@ -31,11 +31,24 @@ export function HistoryDrawer({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label="Close history drawer"
       onClick={() => setShowHistory(false)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setShowHistory(false);
+        }
+      }}
       className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-xs cursor-pointer animate-in fade-in duration-200"
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Analysis History"
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
         className="bg-white w-full max-w-md h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto cursor-default animate-in slide-in-from-right duration-200"
       >
         <div>
