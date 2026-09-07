@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import Image from "next/image";
 import { Cpu, Binary, BarChart3, HelpCircle, CheckCircle2, AlertTriangle, ShieldCheck } from "lucide-react";
 
 export function ModelGuideTab() {
@@ -84,12 +85,11 @@ export function ModelGuideTab() {
               <tr className="hover:bg-[#F8FAFC] transition-colors">
                 <td className="p-3.5 pl-4 font-bold flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg border border-slate-200 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
-                    <img
+                    <Image
                       src="/brand/model_v2.png"
                       alt="RoBERTa v2"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
+                      width={32}
+                      height={32}
                       className="w-full h-full object-contain"
                     />
                   </div>
@@ -108,12 +108,11 @@ export function ModelGuideTab() {
               <tr className="hover:bg-[#F8FAFC] transition-colors">
                 <td className="p-3.5 pl-4 font-bold flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg border border-slate-200 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
-                    <img
+                    <Image
                       src="/brand/model_v1.png"
                       alt="RoBERTa v1"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
+                      width={32}
+                      height={32}
                       className="w-full h-full object-contain"
                     />
                   </div>
@@ -129,12 +128,11 @@ export function ModelGuideTab() {
               <tr className="hover:bg-[#F8FAFC] transition-colors">
                 <td className="p-3.5 pl-4 font-bold flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg border border-slate-200 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
-                    <img
+                    <Image
                       src="/brand/model_rf.png"
                       alt="Stylometric RF"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
+                      width={32}
+                      height={32}
                       className="w-full h-full object-contain"
                     />
                   </div>

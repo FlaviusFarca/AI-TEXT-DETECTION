@@ -1,4 +1,5 @@
 import type { TextSegment } from "../types";
+import { SHORT_TEXT_WORD_THRESHOLD } from "../constants/config";
 
 export interface ConfidenceAssessment {
   confidence: "High Confidence" | "Moderate Confidence" | "Borderline Confidence" | "Low Confidence (Short Sample)";
@@ -18,7 +19,7 @@ export function calculateConfidence(
       0
     ) || 0;
 
-  if (totalWords > 0 && totalWords < 40) {
+  if (totalWords > 0 && totalWords < SHORT_TEXT_WORD_THRESHOLD) {
     return { confidence: "Low Confidence (Short Sample)", totalWords };
   }
   if (probAi >= 75 || probAi <= 25) {

@@ -1,4 +1,4 @@
-import React, { memo } from "react";
+import React, { memo, useCallback } from "react";
 import { Info } from "lucide-react";
 import type { DetectionResult, TextSegment } from "../../types";
 import { BORDERLINE_THRESHOLD_RATIO } from "../../constants/config";
@@ -25,8 +25,8 @@ interface SegmentSpanProps {
   idx: number;
   threshold: number;
   isHovered: boolean;
-  onSelect: () => void;
-  onHover: () => void;
+  onSelect: (seg: TextSegment, idx: number) => void;
+  onHover: (seg: TextSegment, idx: number) => void;
   onLeave: () => void;
 }
 
@@ -63,11 +63,11 @@ const SegmentSpan = memo(function SegmentSpan({
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onSelect();
+          onSelect(seg, idx);
         }
       }}
-      onClick={onSelect}
-      onMouseEnter={onHover}
+      onClick={() => onSelect(seg, idx)}
+      onMouseEnter={() => onHover(seg, idx)}
       onMouseLeave={onLeave}
       style={{
         backgroundColor: bg,
@@ -88,6 +88,38 @@ export function HighlightedText({
   hoveredSegment,
   setHoveredSegment,
 }: HighlightedTextProps) {
+  const handleSelect = useCallback(
+    (seg: TextSegment, idx: number) => {
+      if (hoveredSegment?.idx === idx) {
+        setHoveredSegment(null);
+      } else {
+        setHoveredSegment({
+          text: seg.text,
+          prob: seg.ai_prob,
+          is_data: !!seg.is_data,
+          idx,
+        });
+      }
+    },
+    [hoveredSegment, setHoveredSegment]
+  );
+
+  const handleHover = useCallback(
+    (seg: TextSegment, idx: number) => {
+      setHoveredSegment({
+        text: seg.text,
+        prob: seg.ai_prob,
+        is_data: !!seg.is_data,
+        idx,
+      });
+    },
+    [setHoveredSegment]
+  );
+
+  const handleLeave = useCallback(() => {
+    setHoveredSegment(null);
+  }, [setHoveredSegment]);
+
   if (!activeDisplayResult || !activeDisplayResult.all_segments || activeDisplayResult.all_segments.length === 0) {
     return null;
   }
@@ -134,27 +166,9 @@ export function HighlightedText({
             idx={idx}
             threshold={threshold}
             isHovered={hoveredSegment?.idx === idx}
-            onSelect={() => {
-              if (hoveredSegment?.idx === idx) {
-                setHoveredSegment(null);
-              } else {
-                setHoveredSegment({
-                  text: seg.text,
-                  prob: seg.ai_prob,
-                  is_data: !!seg.is_data,
-                  idx,
-                });
-              }
-            }}
-            onHover={() =>
-              setHoveredSegment({
-                text: seg.text,
-                prob: seg.ai_prob,
-                is_data: !!seg.is_data,
-                idx,
-              })
-            }
-            onLeave={() => setHoveredSegment(null)}
+            onSelect={handleSelect}
+            onHover={handleHover}
+            onLeave={handleLeave}
           />
         ))}
       </div>

@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import { Download } from "lucide-react";
 import type { DetectionResult } from "../../types";
 import { calculateConfidence } from "../../utils/confidence";
@@ -48,7 +49,7 @@ export function CompareCard({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-lg border border-slate-200/80 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
-            <img src={logoSrc} alt={modelLabel} className="w-full h-full object-contain opacity-85 group-hover:opacity-100 transition-opacity" />
+            <Image src={logoSrc} alt={modelLabel} width={32} height={32} className="w-full h-full object-contain opacity-85 group-hover:opacity-100 transition-opacity" />
           </div>
           <div className="min-w-0">
             <div className="text-xs font-bold text-[#0F172A] truncate" title={modelLabel}>

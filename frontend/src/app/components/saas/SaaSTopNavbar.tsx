@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import Image from "next/image";
 import {
   CreditCard,
   KeyRound,
@@ -41,9 +42,9 @@ export function SaaSTopNavbar({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const wordsUsed = user?.words_used ?? 2160;
-  const wordsLimit = user?.words_limit ?? 5000;
-  const currentPlan = user?.plan ?? "Free Starter";
+  const wordsUsed = user?.words_used ?? 0;
+  const wordsLimit = user?.words_limit ?? 1500;
+  const currentPlan = user?.plan ?? (isAuthenticated ? "Free Starter" : "Guest Free Tier");
 
   const initials = user?.full_name
     ? user.full_name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()
@@ -55,7 +56,7 @@ export function SaaSTopNavbar({
         {/* LEFT: BRAND */}
         <div className="flex items-center gap-2.5 select-none">
           <div className="w-8 h-8 rounded-lg bg-[#0F172A] text-white p-1.5 flex items-center justify-center shrink-0 shadow-sm">
-            <img src="/brand/icon.png" alt="TextScan Logo" className="w-full h-full object-contain filter invert" />
+            <Image src="/brand/icon.png" alt="TextScan Logo" width={20} height={20} className="w-full h-full object-contain filter invert" />
           </div>
           <div className="flex items-center gap-2">
             <div className="font-display font-bold text-base tracking-tight leading-none text-[#0F172A]">

@@ -62,34 +62,30 @@ export function useDetection({ onScanComplete, onShowToast }: UseDetectionProps 
 
     setLoading(true);
     setError(null);
-    setProgress(15);
-
-    const progressTimer = setInterval(() => {
-      setProgress((prev) => (prev < 88 ? prev + Math.floor(Math.random() * 12) + 5 : prev));
-    }, 200);
+    setProgress(25); // Stage 1: Document tokenization & preprocessing
 
     try {
+      setProgress(50); // Stage 2: Neural transformer inference & attention extraction
       const res = await apiClient.post("/api/detect", {
         text: trimmed,
         models: selectedModels.length > 0 ? selectedModels : ["v2"],
         threshold: threshold / 100,
       });
 
-      clearInterval(progressTimer);
-      setProgress(100);
-
+      setProgress(85); // Stage 3: Statistical calibration & stylometric synthesis
       const data: DetectionResponse = res.data;
       setResults(data.results || []);
       setMode(data.mode || "single");
       setLinguistics(data.linguistics);
       setSha256Hash(data.sha256_hash || "");
 
+      setProgress(100);
+
       if (data.results && data.results.length > 0) {
         onScanComplete?.(trimmed, data);
         onShowToast?.("Forensic analysis completed.", "success");
       }
     } catch (err) {
-      clearInterval(progressTimer);
       const errMsg = extractErrorMessage(err);
       setError(errMsg);
       onShowToast?.(errMsg, "error");

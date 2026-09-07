@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { Check } from "lucide-react";
 
 export interface ModelOption {
@@ -111,7 +112,7 @@ export function ModelSelector({
 
               {/* Model logo */}
               <div className="w-6 h-6 rounded-md bg-white border border-slate-200/80 p-0.5 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
-                <img src={logo} alt="" aria-hidden="true" className="w-full h-full object-contain" />
+                <Image src={logo} alt="" width={24} height={24} aria-hidden="true" className="w-full h-full object-contain" />
               </div>
 
               {/* Details */}

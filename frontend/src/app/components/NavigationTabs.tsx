@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import { useLanguage } from "../context/LanguageContext";
 
 export type TabKey = "text" | "file" | "guide" | "metrics";
@@ -53,9 +54,11 @@ export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) 
           }`}
         >
           <div className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 flex items-center justify-center">
-            <img
+            <Image
               src={logo}
               alt=""
+              width={20}
+              height={20}
               aria-hidden="true"
               className={`w-full h-full object-contain transition-all duration-150 ${
                 activeTab === key ? "opacity-100 scale-105" : "opacity-50 group-hover:opacity-100"

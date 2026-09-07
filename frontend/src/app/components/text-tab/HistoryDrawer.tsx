@@ -95,7 +95,7 @@ export function HistoryDrawer({
                     {primary?.sha256_hash && (
                       <div className="flex items-center justify-between text-[10.5px] text-slate-400 pt-0.5 border-t border-slate-100">
                         <span className="font-mono truncate max-w-[180px]">
-                          sha256: {primary.sha256_hash.slice(0, 12)}...
+                          sha256: {primary?.sha256_hash?.slice(0, 12) || "—"}...
                         </span>
                         <span className="text-slate-600 font-medium text-[10px] bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
                           SQL Audit Trail

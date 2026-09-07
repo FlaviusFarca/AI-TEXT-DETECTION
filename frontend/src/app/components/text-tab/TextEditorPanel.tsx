@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Clock, ChevronDown, ChevronRight, Loader2, AlertCircle } from "lucide-react";
 import { ModelSelector } from "../common/ModelSelector";
-import { RECOMMENDED_MIN_WORDS } from "../../constants/config";
+import { RECOMMENDED_MIN_WORDS, SHORT_TEXT_WORD_THRESHOLD } from "../../constants/config";
 
 const LOADING_STAGES = [
   "Partitioning sliding text chunks...",
@@ -170,11 +170,11 @@ export function TextEditorPanel({
       </div>
 
       {/* SHORT TEXT CALIBRATION NOTICE */}
-      {wordsCount > 0 && wordsCount < 30 && (
+      {wordsCount > 0 && wordsCount < SHORT_TEXT_WORD_THRESHOLD && (
         <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50/70 border border-amber-200/80 text-amber-800 text-xs animate-fadeIn">
           <AlertCircle size={14} className="text-amber-600 shrink-0" />
           <span>
-            Short text sample (&lt;30 words) – stylometric accuracy is calibrated for 80+ words.
+            Short text sample (&lt;{SHORT_TEXT_WORD_THRESHOLD} words) – stylometric accuracy is calibrated for {RECOMMENDED_MIN_WORDS}+ words.
           </span>
         </div>
       )}

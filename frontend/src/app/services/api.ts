@@ -1,4 +1,4 @@
-import axios, { AxiosInstance, AxiosError } from "axios";
+import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from "axios";
 import { DEFAULT_API_TIMEOUT } from "../constants/config";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
@@ -12,21 +12,66 @@ export const apiClient: AxiosInstance = axios.create({
   },
 });
 
-// Request Interceptor: Automatically sends httpOnly cookies; attaches X-CSRF-Token and developer X-API-Key
-apiClient.interceptors.request.use((config) => {
-  if (typeof window !== "undefined") {
-    const apiKey = localStorage.getItem("textscan_active_api_key");
-    if (apiKey) {
-      config.headers["X-API-Key"] = apiKey;
-    }
-    // Attach CSRF token from cookie if available for state-changing requests
-    const match = document.cookie.match(new RegExp("(^| )csrf_token=([^;]+)"));
-    if (match && match[2]) {
-      config.headers["X-CSRF-Token"] = decodeURIComponent(match[2]);
+export function getCsrfTokenFromCookie(): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(new RegExp("(^| )csrf_token=([^;]+)"));
+  return match && match[2] ? decodeURIComponent(match[2]) : null;
+}
+
+export async function refreshCsrfToken(): Promise<string | null> {
+  try {
+    await axios.get(`${API_BASE_URL}/api/auth/csrf-token`, { withCredentials: true });
+    return getCsrfTokenFromCookie();
+  } catch {
+    return null;
+  }
+}
+
+// Proactively request a CSRF token on initial browser load if not already set
+if (typeof window !== "undefined" && !getCsrfTokenFromCookie()) {
+  refreshCsrfToken().catch(() => {});
+}
+
+// Request Interceptor: Automatically sends httpOnly cookies & attaches double-submit X-CSRF-Token
+apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const method = config.method?.toUpperCase();
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(method || "")) {
+    const csrfToken = getCsrfTokenFromCookie();
+    if (csrfToken) {
+      config.headers["X-CSRF-Token"] = csrfToken;
     }
   }
   return config;
 });
+
+// Response Interceptor: Automatically refreshes CSRF token and retries request on 403 CSRF validation failures
+let isRefreshingCsrf = false;
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    if (
+      error.response?.status === 403 &&
+      typeof error.response?.data?.detail === "string" &&
+      error.response.data.detail.toLowerCase().includes("csrf") &&
+      originalRequest &&
+      !originalRequest._csrfRetry
+    ) {
+      originalRequest._csrfRetry = true;
+      if (!isRefreshingCsrf) {
+        isRefreshingCsrf = true;
+        const newToken = await refreshCsrfToken();
+        isRefreshingCsrf = false;
+        if (newToken) {
+          originalRequest.headers["X-CSRF-Token"] = newToken;
+          return apiClient(originalRequest);
+        }
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 // Helper for extracting clean error messages from API or Network failures
 export function extractErrorMessage(err: unknown): string {
@@ -45,7 +90,7 @@ export function extractErrorMessage(err: unknown): string {
       return "Payload too large. Maximum supported text is 150,000 characters.";
     }
     if (axiosErr.response?.status === 401) {
-      return "Authentication required. Please sign in or check your API key.";
+      return "Authentication required. Please sign in or check your credentials.";
     }
     if (axiosErr.message === "Network Error") {
       return "Unable to connect to TextScan API at " + API_BASE_URL + ". Ensure backend is running.";

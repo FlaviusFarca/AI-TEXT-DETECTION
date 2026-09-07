@@ -208,13 +208,15 @@ export function TextWorkbenchTab({
                 <span className="text-xs font-semibold text-[#0F172A] uppercase tracking-wider">
                   Recent Verifications
                 </span>
-                <button
-                  onClick={onOpenHistory}
-                  className="text-xs font-semibold text-[#4F46E5] hover:text-[#4338CA] hover:underline cursor-pointer flex items-center gap-1"
-                >
-                  <span>View full history</span>
-                  <ArrowRight size={12} />
-                </button>
+                {(recentHistory.length > 0 || historyCount > 0) && (
+                  <button
+                    onClick={onOpenHistory}
+                    className="text-xs font-semibold text-[#4F46E5] hover:text-[#4338CA] hover:underline cursor-pointer flex items-center gap-1"
+                  >
+                    <span>View full history</span>
+                    <ArrowRight size={12} />
+                  </button>
+                )}
               </div>
 
               {recentHistory.length > 0 ? (
