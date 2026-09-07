@@ -1,6 +1,9 @@
 import os
 import threading
+import logging
 from typing import Optional, Tuple
+
+logger = logging.getLogger("textscan.model_loader")
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -53,12 +56,12 @@ class LazyModelLoader:
                 from transformers import RobertaForSequenceClassification
                 self._init_device()
                 model_dir = MODEL_V1_DIR if key == "v1" else MODEL_V2_DIR
-                print(f"[ModelLoader] Lazy loading RoBERTa {key.upper()} onto {self.device} from {model_dir}...")
+                logger.info("[ModelLoader] Lazy loading RoBERTa %s onto %s from %s...", key.upper(), self.device, model_dir)
                 model = RobertaForSequenceClassification.from_pretrained(os.path.normpath(model_dir))
                 model.to(self.device)
                 model.eval()
                 self.models[key] = model
-                print(f"[ModelLoader] RoBERTa {key.upper()} loaded successfully.")
+                logger.info("[ModelLoader] RoBERTa %s loaded successfully.", key.upper())
             return self.models[key]
 
     def clear_gpu_cache(self):

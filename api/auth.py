@@ -11,25 +11,23 @@ import models_db
 
 logger = logging.getLogger("textscan.auth")
 
-DEFAULT_DEV_SECRET = "textscan-dev-secret-key-change-in-production-2026-sha256"
-JWT_SECRET = os.environ.get("JWT_SECRET", DEFAULT_DEV_SECRET)
+JWT_SECRET = os.environ.get("JWT_SECRET")
 JWT_ALGORITHM = os.environ.get("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))  # 24 hours
 ENVIRONMENT = os.environ.get("ENVIRONMENT", "development").lower()
 
-if ENVIRONMENT == "production":
-    if not os.environ.get("JWT_SECRET") or JWT_SECRET == DEFAULT_DEV_SECRET:
-        raise RuntimeError(
-            "FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable must be explicitly defined with a strong secret in production."
-        )
-    if len(JWT_SECRET) < 32:
+if not JWT_SECRET:
+    raise RuntimeError(
+        "FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable is not defined. "
+        "Server startup halted. Please define JWT_SECRET in .env or system environment."
+    )
+
+if len(JWT_SECRET) < 32:
+    if ENVIRONMENT == "production":
         raise RuntimeError(
             "FATAL SECURITY CONFIGURATION: JWT_SECRET must be at least 32 characters long in production to resist brute-force cryptographic attacks."
         )
-else:
-    if JWT_SECRET == DEFAULT_DEV_SECRET:
-        logger.warning("Using default dev JWT_SECRET. Set JWT_SECRET in environment for production deployments.")
-    elif len(JWT_SECRET) < 32:
+    else:
         logger.warning("Security Notice: JWT_SECRET should be at least 32 characters long.")
 
 def hash_password(password: str) -> str:

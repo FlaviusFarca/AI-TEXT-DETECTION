@@ -7,12 +7,15 @@ import os
 import re
 import math
 import joblib
+import logging
 import numpy as np
 import pandas as pd
 from typing import Dict, List, Tuple
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import StratifiedKFold, cross_val_score
 from sklearn.metrics import classification_report, roc_auc_score
+
+logger = logging.getLogger("textscan.train_stylometric")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_MODEL_PATH = os.path.join(BASE_DIR, "stylometric_rf.joblib")
@@ -225,11 +228,11 @@ def get_diverse_dataset() -> Tuple[List[str], List[int]]:
     return texts, labels
 
 def train_and_save_stylometric_model(output_path: str = OUTPUT_MODEL_PATH):
-    print(f"[Stylometric Training] Loading diverse multi-domain corpus...")
+    logger.info("[Stylometric Training] Loading diverse multi-domain corpus...")
     texts, labels = get_diverse_dataset()
-    print(f"[Stylometric Training] Total samples: {len(texts)} (Human: {labels.count(0)}, AI: {labels.count(1)})")
+    logger.info("[Stylometric Training] Total samples: %d (Human: %d, AI: %d)", len(texts), labels.count(0), labels.count(1))
 
-    print("[Stylometric Training] Extracting linguistic, vocabulary, and readability features...")
+    logger.info("[Stylometric Training] Extracting linguistic, vocabulary, and readability features...")
     rows = [extract_features(t) for t in texts]
     df = pd.DataFrame(rows)
     X = df[FEATURES]
@@ -247,17 +250,17 @@ def train_and_save_stylometric_model(output_path: str = OUTPUT_MODEL_PATH):
     )
 
     cv_scores = cross_val_score(rf, X, y, cv=skf, scoring="roc_auc")
-    print(f"[Stylometric Training] 5-Fold Cross-Validation ROC-AUC: {cv_scores.mean():.4f} (+/- {cv_scores.std():.4f})")
+    logger.info("[Stylometric Training] 5-Fold Cross-Validation ROC-AUC: %.4f (+/- %.4f)", cv_scores.mean(), cv_scores.std())
 
     # Fit final calibrated model on entire dataset
     rf.fit(X, y)
     train_preds = rf.predict(X)
     train_probs = rf.predict_proba(X)[:, 1]
     auc = roc_auc_score(y, train_probs)
-    print(f"[Stylometric Training] Full Training ROC-AUC: {auc:.4f}")
+    logger.info("[Stylometric Training] Full Training ROC-AUC: %.4f", auc)
 
     feature_importances = {feat: round(float(imp), 4) for feat, imp in zip(FEATURES, rf.feature_importances_)}
-    print(f"[Stylometric Training] Feature Importances: {feature_importances}")
+    logger.info("[Stylometric Training] Feature Importances: %s", feature_importances)
 
     bundle = {
         "model": rf,
@@ -268,7 +271,7 @@ def train_and_save_stylometric_model(output_path: str = OUTPUT_MODEL_PATH):
     }
 
     joblib.dump(bundle, output_path)
-    print(f"[Stylometric Training] Calibrated model saved successfully to {output_path}")
+    logger.info("[Stylometric Training] Calibrated model saved successfully to %s", output_path)
 
 if __name__ == "__main__":
     train_and_save_stylometric_model()

@@ -3,6 +3,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { DetectionResult, DetectionResponse, LinguisticsData, HistoryEntry } from "../types";
 import { apiClient, extractErrorMessage } from "../services/api";
+import { useQuota } from "../context/QuotaContext";
 
 interface UseDetectionProps {
   onScanComplete?: (text: string, response: DetectionResponse) => void;
@@ -11,6 +12,7 @@ interface UseDetectionProps {
 }
 
 export function useDetection({ onScanComplete, onShowToast, preferBackgroundPolling = true }: UseDetectionProps = {}) {
+  const { refreshQuota } = useQuota();
   const [text, setText] = useState<string>("");
   const [selectedModels, setSelectedModels] = useState<string[]>(["v2"]);
   const [threshold, setThreshold] = useState<number>(50);
@@ -133,6 +135,7 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
 
       if (data.results && data.results.length > 0) {
         onScanComplete?.(trimmed, data);
+        refreshQuota();
         onShowToast?.("Forensic analysis completed.", "success");
       }
     } catch (err) {

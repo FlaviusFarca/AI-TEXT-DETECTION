@@ -1,3 +1,7 @@
+import os
+os.environ["ENVIRONMENT"] = "testing"
+os.environ.setdefault("JWT_SECRET", "textscan-test-jwt-secret-key-32chars-min-2026!")
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine

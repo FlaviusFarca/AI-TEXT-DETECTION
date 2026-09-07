@@ -14,6 +14,7 @@ import {
   User as UserIcon,
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
+import { useQuota } from "../../context/QuotaContext";
 import { useAuth } from "../../hooks/useAuth";
 import { ASSET_PATHS } from "../../utils/assets";
 
@@ -29,7 +30,8 @@ export function SaaSTopNavbar({
   onOpenAuth,
 }: SaaSTopNavbarProps) {
   const { language, setLanguage, t } = useLanguage();
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, logout, refreshUsage } = useAuth();
+  const { quotaVersion } = useQuota();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
@@ -58,8 +60,10 @@ export function SaaSTopNavbar({
           }
         })
         .catch(() => {});
+    } else {
+      refreshUsage();
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, quotaVersion, refreshUsage]);
 
   const wordsUsed = user?.words_used ?? (guestUsage?.words_used ?? 0);
   const wordsLimit = user?.words_limit ?? (guestUsage?.words_limit ?? 1500);

@@ -1,7 +1,10 @@
 import os
 import sqlite3
+import logging
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import declarative_base, sessionmaker
+
+logger = logging.getLogger("textscan.database")
 
 # Configurable DATABASE_URL supporting both PostgreSQL (production) and SQLite (development/testing)
 DEFAULT_SQLITE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "textscan.db")
@@ -50,7 +53,7 @@ def _migrate_columns():
                     conn.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT 1"))
                 conn.commit()
             except Exception as e:
-                print(f"[DB Migration Note]: {e}")
+                logger.info("[DB Migration Note]: %s", e)
 
 def init_db():
     import models_db  # Ensure models are loaded into Base metadata

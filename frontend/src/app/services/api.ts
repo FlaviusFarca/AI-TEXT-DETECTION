@@ -65,7 +65,7 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 });
 
 // Response Interceptor: Automatically refreshes CSRF token and retries request on 403 CSRF validation failures
-let isRefreshingCsrf = false;
+let csrfRefreshPromise: Promise<string | null> | null = null;
 
 apiClient.interceptors.response.use(
   (response) => response,
@@ -79,14 +79,15 @@ apiClient.interceptors.response.use(
       !originalRequest._csrfRetry
     ) {
       originalRequest._csrfRetry = true;
-      if (!isRefreshingCsrf) {
-        isRefreshingCsrf = true;
-        const newToken = await refreshCsrfToken();
-        isRefreshingCsrf = false;
-        if (newToken) {
-          originalRequest.headers["X-CSRF-Token"] = newToken;
-          return apiClient(originalRequest);
-        }
+      if (!csrfRefreshPromise) {
+        csrfRefreshPromise = refreshCsrfToken().finally(() => {
+          csrfRefreshPromise = null;
+        });
+      }
+      const newToken = await csrfRefreshPromise;
+      if (newToken) {
+        originalRequest.headers["X-CSRF-Token"] = newToken;
+        return apiClient(originalRequest);
       }
     }
     return Promise.reject(error);

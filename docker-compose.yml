@@ -5,17 +5,19 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: textscan-postgres
+    env_file:
+      - .env
     environment:
-      POSTGRES_USER: textscan_user
-      POSTGRES_PASSWORD: textscan_secure_password_2026
-      POSTGRES_DB: textscan_db
+      POSTGRES_USER: ${POSTGRES_USER:-textscan_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Error: POSTGRES_PASSWORD must be defined in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-textscan_db}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U textscan_user -d textscan_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-textscan_user} -d ${POSTGRES_DB:-textscan_db}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -43,13 +45,15 @@ services:
     container_name: textscan-backend
     ports:
       - "8000:8000"
+    env_file:
+      - .env
     environment:
       - PYTHONUNBUFFERED=1
-      - ENVIRONMENT=production
-      - JWT_SECRET=textscan-production-ultra-secure-key-2026-sha256-verified
-      - DATABASE_URL=postgresql://textscan_user:textscan_secure_password_2026@postgres:5432/textscan_db
-      - REDIS_URL=redis://redis:6379/0
-      - CORS_ORIGINS=http://localhost:3000,http://localhost:80,http://localhost:8000,http://frontend:3000
+      - ENVIRONMENT=${ENVIRONMENT:-production}
+      - JWT_SECRET=${JWT_SECRET:?Error: JWT_SECRET must be defined in .env}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://${POSTGRES_USER:-textscan_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-textscan_db}}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000}
     depends_on:
       postgres:
         condition: service_healthy

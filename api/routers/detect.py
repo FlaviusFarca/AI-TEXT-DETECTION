@@ -1,0 +1,222 @@
+import time
+import uuid
+import hashlib
+import datetime
+import logging
+from typing import Optional, List, Dict, Any
+from fastapi import APIRouter, HTTPException, Depends, Request, BackgroundTasks
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+import database
+import models_db
+import auth
+from dependencies import get_rate_limit_key, check_and_consume_quota
+
+logger = logging.getLogger("textscan.routers.detect")
+router = APIRouter(tags=["Detection"])
+
+class DetectRequest(BaseModel):
+    text: str = Field(..., max_length=150_000)
+    models: Optional[List[str]] = ["v2"]
+    model: Optional[str] = "v2"
+    threshold: Optional[float] = 0.5
+
+class BatchItem(BaseModel):
+    filename: str
+    text: str = Field(..., max_length=150_000)
+
+class BatchDetectRequest(BaseModel):
+    items: List[BatchItem] = Field(..., max_items=50)
+    models: Optional[List[str]] = ["v2"]
+    model: Optional[str] = "v2"
+    threshold: Optional[float] = 0.5
+
+@router.post("/api/detect")
+def detect(
+    req: DetectRequest,
+    request: Request,
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    from main import rate_limiter, execute_detection_pipeline
+    rate_key = get_rate_limit_key(request, user)
+    if not rate_limiter.check(rate_key):
+        raise HTTPException(status_code=429, detail="Rate limit exceeded. Maximum 120 requests per minute.")
+
+    if not req.text.strip():
+        raise HTTPException(status_code=400, detail="Text cannot be empty.")
+    if len(req.text) > 150_000:
+        raise HTTPException(status_code=413, detail="Payload too large. Maximum text length is 150,000 characters (~25,000 words).")
+        
+    words_count = len(req.text.strip().split())
+    target_user_id = check_and_consume_quota(request=request, user=user, words_count=words_count, db=db)
+
+    try:
+        return execute_detection_pipeline(
+            text=req.text,
+            models=req.models,
+            model=req.model,
+            threshold=req.threshold,
+            user_id=target_user_id,
+            db=db
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/api/tasks/detect")
+def create_detection_task(
+    req: DetectRequest,
+    background_tasks: BackgroundTasks,
+    request: Request,
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    from main import rate_limiter, task_store, process_detection_task
+    rate_key = get_rate_limit_key(request, user)
+    if not rate_limiter.check(rate_key):
+        raise HTTPException(status_code=429, detail="Rate limit exceeded. Maximum 120 requests per minute.")
+
+    if not req.text.strip():
+        raise HTTPException(status_code=400, detail="Text cannot be empty.")
+    if len(req.text) > 150_000:
+        raise HTTPException(status_code=413, detail="Payload too large. Maximum text length is 150,000 characters (~25,000 words).")
+        
+    words_count = len(req.text.strip().split())
+    target_user_id = check_and_consume_quota(request=request, user=user, words_count=words_count, db=db)
+
+    # Periodic cleanup of expired in-memory tasks (> 1 hour)
+    now_ts = time.time()
+    for tid in list(task_store.keys()):
+        t = task_store.get(tid)
+        if t and now_ts - t.get("timestamp", 0) > 3600:
+            task_store.pop(tid, None)
+
+    task_id = str(uuid.uuid4())
+    task_store[task_id] = {
+        "task_id": task_id,
+        "status": "queued",
+        "progress": 10,
+        "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "timestamp": now_ts,
+        "result": None,
+        "error": None,
+    }
+
+    # Dispatch to Celery worker if available; gracefully fall back to FastAPI background tasks
+    celery_dispatched = False
+    try:
+        from tasks import process_detection_task_celery
+        process_detection_task_celery.delay(
+            task_id=task_id,
+            text=req.text,
+            models=req.models,
+            model=req.model,
+            threshold=req.threshold,
+            user_id=target_user_id,
+        )
+        celery_dispatched = True
+        logger.info("Dispatched task %s to Celery worker", task_id)
+    except Exception as c_err:
+        logger.warning("Celery dispatch unavailable (%s), queuing via in-process background worker", c_err)
+
+    if not celery_dispatched:
+        background_tasks.add_task(
+            process_detection_task,
+            task_id=task_id,
+            text=req.text,
+            models=req.models,
+            model=req.model,
+            threshold=req.threshold,
+            user_id=target_user_id,
+        )
+
+    return {
+        "task_id": task_id,
+        "status": "queued",
+        "progress": 10,
+        "poll_url": f"/api/tasks/{task_id}",
+    }
+
+@router.get("/api/tasks/{task_id}")
+def get_task_status(task_id: str):
+    from main import task_store
+    task = task_store.get(task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found or expired.")
+    
+    resp = {
+        "task_id": task_id,
+        "status": task["status"],
+        "progress": task.get("progress", 0),
+        "created_at": task["created_at"],
+    }
+    if task["status"] == "completed":
+        resp["result"] = task["result"]
+        resp["completed_at"] = task.get("completed_at")
+    elif task["status"] == "failed":
+        resp["error"] = task.get("error")
+        resp["completed_at"] = task.get("completed_at")
+    return resp
+
+@router.post("/api/batch-detect")
+def batch_detect(
+    req: BatchDetectRequest,
+    request: Request,
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    from main import rate_limiter, run_model_inference
+    rate_key = get_rate_limit_key(request, user)
+    if not rate_limiter.check(rate_key):
+        raise HTTPException(status_code=429, detail="Rate limit exceeded. Maximum 120 requests per minute.")
+
+    if not req.items:
+        raise HTTPException(status_code=400, detail="No items provided.")
+        
+    total_batch_words = sum(len(item.text.strip().split()) for item in req.items if item.text.strip())
+    target_user_id = check_and_consume_quota(request=request, user=user, words_count=total_batch_words, db=db, is_batch=True)
+
+    results = []
+    target_models = req.models if (req.models and len(req.models) > 0) else ([req.model] if req.model != "compare" else ["v1", "v2"])
+    
+    for item in req.items:
+        fname = item.filename or "Document"
+        text = item.text
+        if not text.strip():
+            continue
+        
+        for m_key in target_models:
+            res = run_model_inference(m_key, text, req.threshold)
+            suffix = f" [{m_key.upper()}]" if len(target_models) > 1 else ""
+            res["source_filename"] = f"{fname}{suffix}"
+            results.append(res)
+
+    try:
+        if user:
+            user.words_used += total_batch_words
+
+        for res in results:
+            doc_hash = hashlib.sha256(
+                (res.get("source_filename", "") + str(res.get("prob_ai", 0))).encode("utf-8")
+            ).hexdigest()
+            scan_record = models_db.ScanRecord(
+                user_id=target_user_id,
+                source_filename=res.get("source_filename", "Batch Document"),
+                text_snippet=res.get("source_filename", "Batch Document"),
+                word_count=0,
+                char_count=0,
+                prob_ai=float(res.get("prob_ai", 0.0)),
+                prob_human=float(res.get("prob_human", 0.0)),
+                verdict=str(res.get("label", "Unknown")),
+                model_key=str(res.get("model", "v2")),
+                num_chunks=int(res.get("num_chunks", 1)),
+                sha256_hash=doc_hash,
+            )
+            db.add(scan_record)
+        db.commit()
+    except Exception as db_err:
+        db.rollback()
+        logger.warning("SQL Database Warning (batch): %s", db_err)
+
+    return {"results": results}

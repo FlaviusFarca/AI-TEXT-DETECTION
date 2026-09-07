@@ -1,10 +1,13 @@
 import os
 import re
 import math
+import logging
 import joblib
 import pandas as pd
 import numpy as np
 from typing import Dict, Any, List
+
+logger = logging.getLogger("textscan.stylometric")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, "stylometric_rf.joblib")
@@ -27,7 +30,7 @@ class StylometricEngine:
             ])
             self.feature_importances = bundle.get("feature_importances", {})
         else:
-            print(f"[StylometricEngine] Model not found at {MODEL_PATH}. Auto-generating baseline model...")
+            logger.info("[StylometricEngine] Model not found at %s. Auto-generating baseline model...", MODEL_PATH)
             try:
                 from train_stylometric import train_and_save_stylometric_model
                 train_and_save_stylometric_model(MODEL_PATH)
@@ -36,7 +39,7 @@ class StylometricEngine:
                 self.features = bundle.get("features")
                 self.feature_importances = bundle.get("feature_importances", {})
             except Exception as e:
-                print(f"[StylometricEngine Warning] Could not auto-train model: {e}")
+                logger.warning("[StylometricEngine Warning] Could not auto-train model: %s", e)
 
     def count_syllables(self, word: str) -> int:
         w = re.sub(r'(?:[^laeiouy]|ed|es|e)$', '', word.lower())

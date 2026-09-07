@@ -29,6 +29,12 @@ class ModelEngine:
         """Optional pre-warm method (models are also lazy loaded automatically)."""
         self.loader.get_tokenizer()
 
+    def get_model(self, model_key: str):
+        return self.loader.get_model(model_key)
+
+    def get_tokenizer(self):
+        return self.loader.get_tokenizer()
+
     def is_technical_data(self, text: str) -> bool:
         return self.processor.is_technical_data(text)
 
@@ -164,6 +170,15 @@ class ModelEngine:
             label = "Mixed Origin"
         else:
             label = "Human-Written"
+
+        # OOM Recovery Mechanism: If temporary CPU fallback occurred in this request,
+        # clear GPU cache and restore model back to CUDA device so subsequent requests utilize GPU acceleration.
+        if current_device != device and device.type == "cuda" and torch.cuda.is_available():
+            try:
+                self.loader.clear_gpu_cache()
+                model.to(device)
+            except Exception as restore_err:
+                pass
 
         return {
             "prob_human": float(weighted_human) * 100.0,

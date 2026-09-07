@@ -19,8 +19,9 @@ export function ServiceWorkerRegister() {
             if (installingWorker) {
               installingWorker.onstatechange = () => {
                 if (installingWorker.state === "installed" && navigator.serviceWorker.controller) {
-                  // New version available
-                  console.info("[TextScan PWA] New update available; ready for refresh.");
+                  // New version available - force activation by sending SKIP_WAITING
+                  console.info("[TextScan PWA] New update available; sending SKIP_WAITING.");
+                  installingWorker.postMessage({ action: "SKIP_WAITING" });
                 }
               };
             }

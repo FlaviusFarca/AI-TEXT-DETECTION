@@ -24,3 +24,6 @@ redis>=5.0.0
 pyjwt>=2.8.0
 bcrypt>=4.1.0
 sentry-sdk[fastapi]>=2.0.0
+python-dotenv>=1.0.0
+celery>=5.3.0
+

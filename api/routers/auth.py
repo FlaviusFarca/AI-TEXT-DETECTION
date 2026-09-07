@@ -1,0 +1,170 @@
+import os
+import secrets
+import logging
+from typing import Optional
+from fastapi import APIRouter, HTTPException, Depends, Request, Response, status
+from pydantic import BaseModel, EmailStr
+from sqlalchemy.orm import Session
+
+import database
+import models_db
+import auth
+from dependencies import get_client_ip
+
+logger = logging.getLogger("textscan.routers.auth")
+router = APIRouter(prefix="/api/auth", tags=["Authentication"])
+
+class RegisterRequest(BaseModel):
+    email: str
+    password: str
+    full_name: Optional[str] = "User"
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+@router.post("/register")
+def register(req: RegisterRequest, request: Request, response: Response, db: Session = Depends(database.get_db)):
+    from main import rate_limiter
+    rate_key = f"auth_{get_client_ip(request)}"
+    if not rate_limiter.check(rate_key):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many registration attempts. Please wait before retrying.")
+
+    email_clean = req.email.strip().lower()
+    if not email_clean or "@" not in email_clean:
+        raise HTTPException(status_code=400, detail="Invalid email address.")
+    if len(req.password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters.")
+    
+    existing = db.query(models_db.User).filter(models_db.User.email == email_clean).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="An account with this email already exists.")
+        
+    hashed_pw = auth.hash_password(req.password)
+    new_user = models_db.User(
+        email=email_clean,
+        full_name=(req.full_name or "User").strip(),
+        password_hash=hashed_pw,
+        plan="Free Starter",
+        words_used=0,
+        words_limit=5000,
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    token = auth.create_access_token({"sub": new_user.email, "id": new_user.id})
+    is_secure_cookie = os.environ.get("ENVIRONMENT") == "production" and (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
+    csrf_token = secrets.token_hex(24)
+    response.set_cookie(
+        key="access_token",
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=is_secure_cookie,
+        path="/",
+        max_age=auth.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+    response.set_cookie(
+        key="csrf_token",
+        value=csrf_token,
+        httponly=False,
+        samesite="lax",
+        secure=is_secure_cookie,
+        path="/",
+        max_age=auth.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+    logger.info("Registered new user: %s", new_user.email)
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "csrf_token": csrf_token,
+        "user": {
+            "id": new_user.id,
+            "email": new_user.email,
+            "full_name": new_user.full_name,
+            "plan": new_user.plan,
+            "words_used": new_user.words_used,
+            "words_limit": new_user.words_limit,
+        }
+    }
+
+@router.post("/login")
+def login(req: LoginRequest, request: Request, response: Response, db: Session = Depends(database.get_db)):
+    from main import rate_limiter
+    rate_key = f"auth_{get_client_ip(request)}"
+    if not rate_limiter.check(rate_key):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many authentication attempts. Please wait before retrying.")
+
+    email_clean = req.email.strip().lower()
+    user = db.query(models_db.User).filter(models_db.User.email == email_clean).first()
+    if not user or not auth.verify_password(req.password, user.password_hash or ""):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+    token = auth.create_access_token({"sub": user.email, "id": user.id})
+    is_secure_cookie = os.environ.get("ENVIRONMENT") == "production" and (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
+    csrf_token = secrets.token_hex(24)
+    response.set_cookie(
+        key="access_token",
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=is_secure_cookie,
+        path="/",
+        max_age=auth.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+    response.set_cookie(
+        key="csrf_token",
+        value=csrf_token,
+        httponly=False,
+        samesite="lax",
+        secure=is_secure_cookie,
+        path="/",
+        max_age=auth.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+    logger.info("User logged in: %s", user.email)
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "csrf_token": csrf_token,
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "full_name": user.full_name,
+            "plan": user.plan,
+            "words_used": user.words_used,
+            "words_limit": user.words_limit,
+        }
+    }
+
+@router.post("/logout")
+def logout(response: Response):
+    response.delete_cookie(key="access_token", path="/")
+    response.delete_cookie(key="csrf_token", path="/")
+    return {"status": "logged_out", "message": "Successfully logged out."}
+
+@router.get("/csrf-token")
+def get_csrf_token(request: Request, response: Response):
+    token = secrets.token_hex(24)
+    is_secure_cookie = os.environ.get("ENVIRONMENT") == "production" and (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
+    response.set_cookie(
+        key="csrf_token",
+        value=token,
+        httponly=False,
+        samesite="lax",
+        secure=is_secure_cookie,
+        path="/",
+    )
+    return {"csrf_token": token}
+
+@router.get("/me")
+def get_me(user: models_db.User = Depends(auth.get_current_user)):
+    return {
+        "id": user.id,
+        "email": user.email,
+        "full_name": user.full_name,
+        "plan": user.plan,
+        "words_used": user.words_used,
+        "words_limit": user.words_limit,
+        "created_at": user.created_at.isoformat() if hasattr(user.created_at, "isoformat") else str(user.created_at),
+    }

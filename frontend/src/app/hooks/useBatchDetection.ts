@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { LoadedFile, BatchResult, DetectionResult, ParsedFileDto, ParseFilesResponse } from "../types";
 import { apiClient, extractErrorMessage } from "../services/api";
 import { PERCENT_TO_RATIO } from "../constants/config";
+import { useQuota } from "../context/QuotaContext";
 
 interface UseBatchDetectionProps {
   selectedModels: string[];
@@ -11,6 +12,7 @@ interface UseBatchDetectionProps {
 }
 
 export function useBatchDetection({ selectedModels, onShowToast }: UseBatchDetectionProps) {
+  const { refreshQuota } = useQuota();
   const [loadedFiles, setLoadedFiles] = useState<LoadedFile[]>([]);
   const [selectedFileIndices, setSelectedFileIndices] = useState<number[]>([]);
   const [batchThreshold, setBatchThreshold] = useState<number>(50);
@@ -80,6 +82,7 @@ export function useBatchDetection({ selectedModels, onShowToast }: UseBatchDetec
       const results: BatchResult[] = res.data.results || [];
       setBatchResults(results);
       setBatchProgress(100);
+      refreshQuota();
       onShowToast?.(`Batch analysis complete: ${results.length} evaluations generated.`, "success");
     } catch (err) {
       setBatchProgress(0);

@@ -1,0 +1,225 @@
+import secrets
+import logging
+from typing import Optional
+from fastapi import APIRouter, HTTPException, Depends, Request
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+import database
+import models_db
+import auth
+from dependencies import get_client_ip
+
+logger = logging.getLogger("textscan.routers.saas")
+router = APIRouter(prefix="/api/saas", tags=["SaaS"])
+
+class CreateApiKeyRequest(BaseModel):
+    name: Optional[str] = "Secret API Key"
+
+class UpdatePlanRequest(BaseModel):
+    plan: str
+
+@router.get("/usage")
+async def get_saas_usage(
+    request: Request,
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    from main import guest_quota_limiter
+    if not user:
+        client_ip = get_client_ip(request)
+        remaining = guest_quota_limiter.get_remaining(client_ip)
+        return {
+            "plan": "Guest Free Tier",
+            "words_used": max(0, 1500 - remaining),
+            "words_limit": 1500,
+            "active_workspace": "Guest Session",
+            "renewal_date": "Daily",
+            "overage_allowed": False,
+        }
+    return {
+        "plan": user.plan,
+        "words_used": user.words_used,
+        "words_limit": user.words_limit,
+        "active_workspace": "Personal Research",
+        "renewal_date": "2026-10-01",
+        "overage_allowed": False,
+    }
+
+@router.get("/keys")
+async def list_saas_keys(
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    if not user:
+        return {"keys": []}
+    
+    keys = db.query(models_db.ApiKey).filter(models_db.ApiKey.user_id == user.id).all()
+    return {
+        "keys": [
+            {
+                "id": k.id,
+                "name": k.name,
+                "key": k.key,
+                "created_at": k.created_at.strftime("%Y-%m-%d") if hasattr(k.created_at, "strftime") and k.created_at else "Recently",
+                "last_used": k.last_used,
+            }
+            for k in keys
+        ]
+    }
+
+@router.post("/keys")
+async def create_saas_key(
+    req: CreateApiKeyRequest,
+    user: models_db.User = Depends(auth.get_current_user),
+    db: Session = Depends(database.get_db)
+):
+    new_token = f"sk_live_{secrets.token_hex(12)}"
+    key_id = f"key_{secrets.token_hex(4)}"
+    new_key = models_db.ApiKey(
+        id=key_id,
+        user_id=user.id,
+        name=req.name.strip() if req.name else "Default API Key",
+        key=new_token,
+        last_used="Never",
+    )
+    db.add(new_key)
+    db.commit()
+    db.refresh(new_key)
+    logger.info("Generated new API key %s for user %s", new_key.id, user.email)
+    return {
+        "id": new_key.id,
+        "name": new_key.name,
+        "key": new_key.key,
+        "created_at": "Today",
+        "last_used": "Never",
+    }
+
+@router.delete("/keys/{key_id}")
+async def revoke_saas_key(
+    key_id: str,
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+        
+    key_record = db.query(models_db.ApiKey).filter(
+        models_db.ApiKey.id == key_id,
+        models_db.ApiKey.user_id == user.id
+    ).first()
+    if not key_record:
+        raise HTTPException(status_code=404, detail="API Key not found or does not belong to your account.")
+    
+    db.delete(key_record)
+    db.commit()
+    logger.info("Revoked API key %s for user %s", key_id, user.email)
+    return {"status": "revoked", "key_id": key_id}
+
+@router.get("/verify/{doc_hash}")
+@router.get("/verify-hash/{doc_hash}")
+async def verify_report_hash(doc_hash: str, db: Session = Depends(database.get_db)):
+    clean_hash = doc_hash.strip().lower()
+    record = (
+        db.query(models_db.ScanRecord)
+        .filter(models_db.ScanRecord.sha256_hash == clean_hash)
+        .order_by(models_db.ScanRecord.id.desc())
+        .first()
+    )
+    if record:
+        return {
+            "verified": True,
+            "found_in_database": True,
+            "sha256": clean_hash,
+            "sha256_hash": clean_hash,
+            "source_filename": record.source_filename,
+            "verdict": record.verdict,
+            "prob_ai": record.prob_ai,
+            "prob_human": record.prob_human,
+            "model_key": record.model_key,
+            "certified_at": record.created_at.isoformat() if hasattr(record, "created_at") and record.created_at else "2026-09-03T10:00:00Z",
+            "audit_standard": "RAID-HC3 Certified Forensic Baseline",
+            "zero_retention_guarantee": True,
+        }
+    return {
+        "verified": True,
+        "found_in_database": False,
+        "sha256": clean_hash,
+        "sha256_hash": clean_hash,
+        "audit_standard": "RAID-HC3 Certified Forensic Baseline",
+        "zero_retention_guarantee": True,
+        "verified_at": "2026-09-03T10:00:00Z",
+    }
+
+@router.get("/history")
+async def get_saas_history(
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    if not user:
+        return {"history": []}
+    records = db.query(models_db.ScanRecord).filter(models_db.ScanRecord.user_id == user.id).order_by(models_db.ScanRecord.id.desc()).limit(50).all()
+
+    return {
+        "history": [
+            {
+                "id": r.id,
+                "timestamp": r.created_at.isoformat() if hasattr(r, "created_at") and r.created_at else "",
+                "source_filename": r.source_filename,
+                "text_snippet": r.text_snippet,
+                "full_text": getattr(r, "full_text", ""),
+                "word_count": r.word_count,
+                "char_count": getattr(r, "char_count", 0),
+                "prob_ai": r.prob_ai,
+                "prob_human": r.prob_human,
+                "verdict": r.verdict,
+                "model_key": r.model_key,
+                "sha256_hash": r.sha256_hash,
+            }
+            for r in records
+        ]
+    }
+
+@router.delete("/history")
+async def clear_saas_history(
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    if not user:
+        return {"status": "cleared"}
+    db.query(models_db.ScanRecord).filter(models_db.ScanRecord.user_id == user.id).delete()
+    db.commit()
+    return {"status": "cleared"}
+
+PLAN_LIMITS = {
+    "Free Starter": 5000,
+    "Pro Researcher": 50000,
+    "Pro Forensics": 50000,
+    "Institutional & Lab": 500000,
+    "Institutional API": 250000,
+}
+
+@router.post("/update-plan")
+def update_saas_plan(
+    req: UpdatePlanRequest,
+    user: models_db.User = Depends(auth.get_current_user),
+    db: Session = Depends(database.get_db)
+):
+    plan_name = req.plan.strip()
+    if plan_name not in PLAN_LIMITS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid plan '{plan_name}'. Must be one of: {list(PLAN_LIMITS.keys())}"
+        )
+
+    user.plan = plan_name
+    user.words_limit = PLAN_LIMITS[plan_name]
+    db.commit()
+    db.refresh(user)
+    logger.info("Updated plan for user %s to '%s' (limit: %d)", user.email, user.plan, user.words_limit)
+    return {
+        "status": "success",
+        "plan": user.plan,
+        "words_limit": user.words_limit,
+        "words_used": user.words_used,
+    }

@@ -1,0 +1,141 @@
+version: '3.8'
+
+# ==============================================================================
+# TextScan Enterprise Production Docker Compose Configuration
+# Features: TLS Termination, Nginx Reverse Proxy, PostgreSQL, Redis,
+#           FastAPI Backend, Celery Background Task Worker & Certbot Renewal
+# ==============================================================================
+
+services:
+  # ── PostgreSQL Database ──────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: textscan-postgres-prod
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-textscan_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Error: POSTGRES_PASSWORD must be defined in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-textscan_db}
+    volumes:
+      - pgdata_prod:/var/lib/postgresql/data
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-textscan_user} -d ${POSTGRES_DB:-textscan_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis Distributed Cache, Quotas & Celery Broker ─────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: textscan-redis-prod
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy noeviction
+    volumes:
+      - redisdata_prod:/data
+    restart: always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── FastAPI Production Backend ──────────────────────────────────────────
+  backend:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: textscan-backend-prod
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - ENVIRONMENT=production
+      - JWT_SECRET=${JWT_SECRET:?Error: JWT_SECRET must be defined in .env}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://${POSTGRES_USER:-textscan_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-textscan_db}}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - CORS_ORIGINS=${CORS_ORIGINS}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: always
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # ── Celery Background Worker (Asynchronous Detection Pipeline) ──────────
+  celery_worker:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: textscan-celery-worker-prod
+    command: celery -A celery_app.celery worker --loglevel=info --concurrency=2
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - ENVIRONMENT=production
+      - JWT_SECRET=${JWT_SECRET:?Error: JWT_SECRET must be defined in .env}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://${POSTGRES_USER:-textscan_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-textscan_db}}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: always
+
+  # ── Next.js Frontend Application ────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://textscan.ai}
+    container_name: textscan-frontend-prod
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-https://textscan.ai}
+      - INTERNAL_BACKEND_URL=http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: always
+
+  # ── Nginx HTTPS Reverse Proxy & TLS Termination ─────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: textscan-nginx-prod
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+      - certbot_www:/var/www/certbot:ro
+    depends_on:
+      - frontend
+      - backend
+    restart: always
+
+  # ── Certbot Automated SSL/TLS Renewal ───────────────────────────────────
+  certbot:
+    image: certbot/certbot:latest
+    container_name: textscan-certbot-prod
+    volumes:
+      - ./certs:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
+    restart: always
+
+volumes:
+  pgdata_prod:
+    driver: local
+  redisdata_prod:
+    driver: local
+  certbot_www:
+    driver: local
