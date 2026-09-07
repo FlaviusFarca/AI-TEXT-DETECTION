@@ -622,8 +622,10 @@ def process_detection_task(
 ):
     try:
         task_store[task_id]["status"] = "processing"
+        task_store[task_id]["progress"] = 35
         db = database.SessionLocal()
         try:
+            task_store[task_id]["progress"] = 65
             res = execute_detection_pipeline(
                 text=text,
                 models=models,
@@ -633,6 +635,7 @@ def process_detection_task(
                 db=db,
             )
             task_store[task_id]["status"] = "completed"
+            task_store[task_id]["progress"] = 100
             task_store[task_id]["result"] = res
             task_store[task_id]["completed_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
         finally:
@@ -640,6 +643,7 @@ def process_detection_task(
     except Exception as exc:
         logger.error("Background task %s failed: %s", task_id, exc, exc_info=True)
         task_store[task_id]["status"] = "failed"
+        task_store[task_id]["progress"] = 0
         task_store[task_id]["error"] = str(exc)
         task_store[task_id]["completed_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
@@ -740,6 +744,7 @@ def create_detection_task(
     task_store[task_id] = {
         "task_id": task_id,
         "status": "queued",
+        "progress": 10,
         "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "timestamp": now_ts,
         "result": None,
@@ -759,6 +764,7 @@ def create_detection_task(
     return {
         "task_id": task_id,
         "status": "queued",
+        "progress": 10,
         "poll_url": f"/api/tasks/{task_id}",
     }
 
@@ -771,6 +777,7 @@ def get_task_status(task_id: str):
     resp = {
         "task_id": task_id,
         "status": task["status"],
+        "progress": task.get("progress", 0),
         "created_at": task["created_at"],
     }
     if task["status"] == "completed":

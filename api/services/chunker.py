@@ -9,9 +9,9 @@ class SentenceChunker:
         self._cache = OrderedDict()
         if max_cache_size is None:
             try:
-                max_cache_size = int(os.environ.get("CHUNKER_CACHE_SIZE", 100))
+                max_cache_size = int(os.environ.get("CHUNKER_CACHE_SIZE", 128))
             except ValueError:
-                max_cache_size = 100
+                max_cache_size = 128
         self._max_cache = max_cache_size
 
     def clear_cache(self):

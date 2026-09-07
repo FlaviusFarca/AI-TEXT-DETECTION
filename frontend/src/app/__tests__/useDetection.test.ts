@@ -88,4 +88,76 @@ describe("useDetection Hook", () => {
     expect(onScanComplete).toHaveBeenCalledTimes(1);
     expect(onShowToast).toHaveBeenCalledWith("Forensic analysis completed.", "success");
   });
+
+  it("polls /api/tasks/{taskId} and tracks real progress when background task polling is triggered", async () => {
+    const onScanComplete = vi.fn();
+    const onShowToast = vi.fn();
+
+    // 1. Initial task creation response
+    (apiClient.post as any).mockResolvedValueOnce({
+      data: {
+        task_id: "test-task-uuid-123",
+        status: "queued",
+        progress: 15,
+        poll_url: "/api/tasks/test-task-uuid-123",
+      },
+    });
+
+    // 2. First poll: processing with 65% progress
+    (apiClient.get as any).mockResolvedValueOnce({
+      data: {
+        task_id: "test-task-uuid-123",
+        status: "processing",
+        progress: 65,
+      },
+    });
+
+    // 3. Second poll: completed with 100% progress and results
+    (apiClient.get as any).mockResolvedValueOnce({
+      data: {
+        task_id: "test-task-uuid-123",
+        status: "completed",
+        progress: 100,
+        result: {
+          results: [
+            {
+              model: "RoBERTa v2",
+              model_key: "v2",
+              prob_ai: 94.2,
+              prob_human: 5.8,
+              label: "AI-Generated",
+            },
+          ],
+          mode: "single",
+          sha256_hash: "tasksha256xyz",
+        },
+      },
+    });
+
+    const { result } = renderHook(() =>
+      useDetection({ onScanComplete, onShowToast, preferBackgroundPolling: true })
+    );
+
+    act(() => {
+      result.current.setText("Long research document to test background task worker polling.");
+    });
+
+    await act(async () => {
+      await result.current.handleDetectTask();
+    });
+
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/api/tasks/detect",
+      expect.objectContaining({
+        text: "Long research document to test background task worker polling.",
+        models: ["v2"],
+        threshold: 0.5,
+      })
+    );
+    expect(apiClient.get).toHaveBeenCalledWith("/api/tasks/test-task-uuid-123");
+    expect(result.current.results.length).toBe(1);
+    expect(result.current.results[0].prob_ai).toBe(94.2);
+    expect(result.current.sha256Hash).toBe("tasksha256xyz");
+    expect(onScanComplete).toHaveBeenCalledTimes(1);
+  });
 });

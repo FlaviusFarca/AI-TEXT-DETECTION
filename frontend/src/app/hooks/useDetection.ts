@@ -7,9 +7,10 @@ import { apiClient, extractErrorMessage } from "../services/api";
 interface UseDetectionProps {
   onScanComplete?: (text: string, response: DetectionResponse) => void;
   onShowToast?: (msg: string, type: "success" | "error" | "info") => void;
+  preferBackgroundPolling?: boolean;
 }
 
-export function useDetection({ onScanComplete, onShowToast }: UseDetectionProps = {}) {
+export function useDetection({ onScanComplete, onShowToast, preferBackgroundPolling = false }: UseDetectionProps = {}) {
   const [text, setText] = useState<string>("");
   const [selectedModels, setSelectedModels] = useState<string[]>(["v2"]);
   const [threshold, setThreshold] = useState<number>(50);
@@ -19,6 +20,7 @@ export function useDetection({ onScanComplete, onShowToast }: UseDetectionProps 
   const [linguistics, setLinguistics] = useState<LinguisticsData | undefined>(undefined);
   const [activeInspectorTab, setActiveInspectorTab] = useState<"overview" | "sentences" | "linguistics" | "progression">("overview");
   const [loading, setLoading] = useState<boolean>(false);
+  const [isPollingTask, setIsPollingTask] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<number>(0);
   const [sha256Hash, setSha256Hash] = useState<string>("");
@@ -47,7 +49,36 @@ export function useDetection({ onScanComplete, onShowToast }: UseDetectionProps 
     setSha256Hash("");
   }, []);
 
-  const handleDetect = useCallback(async () => {
+  const pollTaskResult = useCallback(async (taskId: string, timeoutMs = 60000): Promise<DetectionResponse> => {
+    const startTime = Date.now();
+    while (Date.now() - startTime < timeoutMs) {
+      const pollRes = await apiClient.get<{
+        task_id: string;
+        status: "queued" | "processing" | "completed" | "failed";
+        progress?: number;
+        result?: DetectionResponse;
+        error?: string;
+      }>(`/api/tasks/${taskId}`);
+
+      const data = pollRes.data;
+      if (typeof data.progress === "number") {
+        setProgress(data.progress);
+      }
+
+      if (data.status === "completed" && data.result) {
+        return data.result;
+      }
+
+      if (data.status === "failed") {
+        throw new Error(data.error || "Background detection task failed on server.");
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    throw new Error("Background detection task timed out.");
+  }, []);
+
+  const handleDetect = useCallback(async (opts?: { useTaskPolling?: boolean }) => {
     const trimmed = text.trim();
     if (!trimmed) {
       setError("Please input some text to analyze.");
@@ -62,18 +93,37 @@ export function useDetection({ onScanComplete, onShowToast }: UseDetectionProps 
 
     setLoading(true);
     setError(null);
-    setProgress(25); // Stage 1: Document tokenization & preprocessing
+
+    const shouldUsePolling = opts?.useTaskPolling ?? preferBackgroundPolling;
 
     try {
-      setProgress(50); // Stage 2: Neural transformer inference & attention extraction
-      const res = await apiClient.post("/api/detect", {
-        text: trimmed,
-        models: selectedModels.length > 0 ? selectedModels : ["v2"],
-        threshold: threshold / 100,
-      });
+      let data: DetectionResponse;
 
-      setProgress(85); // Stage 3: Statistical calibration & stylometric synthesis
-      const data: DetectionResponse = res.data;
+      if (shouldUsePolling) {
+        setIsPollingTask(true);
+        setProgress(10);
+        const taskInit = await apiClient.post<{ task_id: string; status: string; progress?: number; poll_url: string }>(
+          "/api/tasks/detect",
+          {
+            text: trimmed,
+            models: selectedModels.length > 0 ? selectedModels : ["v2"],
+            threshold: threshold / 100,
+          }
+        );
+        setProgress(taskInit.data.progress || 15);
+        data = await pollTaskResult(taskInit.data.task_id);
+      } else {
+        setProgress(25); // Stage 1: Document tokenization & preprocessing
+        setProgress(50); // Stage 2: Neural transformer inference & attention extraction
+        const res = await apiClient.post("/api/detect", {
+          text: trimmed,
+          models: selectedModels.length > 0 ? selectedModels : ["v2"],
+          threshold: threshold / 100,
+        });
+        setProgress(85); // Stage 3: Statistical calibration & stylometric synthesis
+        data = res.data;
+      }
+
       setResults(data.results || []);
       setMode(data.mode || "single");
       setLinguistics(data.linguistics);
@@ -89,11 +139,15 @@ export function useDetection({ onScanComplete, onShowToast }: UseDetectionProps 
       const errMsg = extractErrorMessage(err);
       setError(errMsg);
       onShowToast?.(errMsg, "error");
+      setProgress(0);
     } finally {
       setLoading(false);
+      setIsPollingTask(false);
       setTimeout(() => setProgress(0), 400);
     }
-  }, [text, selectedModels, threshold, onScanComplete, onShowToast]);
+  }, [text, selectedModels, threshold, preferBackgroundPolling, pollTaskResult, onScanComplete, onShowToast]);
+
+  const handleDetectTask = useCallback(() => handleDetect({ useTaskPolling: true }), [handleDetect]);
 
   const handleDownloadPDF = useCallback(async (targetResult?: DetectionResult, customFilename?: string) => {
     const resToExport = targetResult || results[0];
@@ -153,6 +207,8 @@ export function useDetection({ onScanComplete, onShowToast }: UseDetectionProps 
     tokensCount,
     numChunks,
     handleDetect,
+    handleDetectTask,
+    isPollingTask,
     handleClear,
     handleDownloadPDF,
   };
