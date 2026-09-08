@@ -11,7 +11,7 @@ interface UseDetectionProps {
   preferBackgroundPolling?: boolean;
 }
 
-export function useDetection({ onScanComplete, onShowToast, preferBackgroundPolling = true }: UseDetectionProps = {}) {
+export function useDetection({ onScanComplete, onShowToast, preferBackgroundPolling = false }: UseDetectionProps = {}) {
   const { refreshQuota } = useQuota();
   const [text, setText] = useState<string>("");
   const [selectedModels, setSelectedModels] = useState<string[]>(["v2"]);
@@ -104,16 +104,26 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
       if (shouldUsePolling) {
         setIsPollingTask(true);
         setProgress(10);
-        const taskInit = await apiClient.post<{ task_id: string; status: string; progress?: number; poll_url: string }>(
-          "/api/tasks/detect",
-          {
+        try {
+          const taskInit = await apiClient.post<{ task_id: string; status: string; progress?: number; poll_url: string }>(
+            "/api/tasks/detect",
+            {
+              text: trimmed,
+              models: selectedModels.length > 0 ? selectedModels : ["v2"],
+              threshold: threshold / 100,
+            }
+          );
+          setProgress(taskInit.data.progress || 15);
+          data = await pollTaskResult(taskInit.data.task_id);
+        } catch (pollErr) {
+          console.warn("Task polling fallback to direct detect:", pollErr);
+          const res = await apiClient.post("/api/detect", {
             text: trimmed,
             models: selectedModels.length > 0 ? selectedModels : ["v2"],
             threshold: threshold / 100,
-          }
-        );
-        setProgress(taskInit.data.progress || 15);
-        data = await pollTaskResult(taskInit.data.task_id);
+          });
+          data = res.data;
+        }
       } else {
         setProgress(25); // Stage 1: Document tokenization & preprocessing
         setProgress(50); // Stage 2: Neural transformer inference & attention extraction

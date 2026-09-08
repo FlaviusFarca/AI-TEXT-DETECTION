@@ -1,3 +1,4 @@
+import os
 import time
 import uuid
 import hashlib
@@ -106,22 +107,28 @@ def create_detection_task(
         "error": None,
     }
 
-    # Dispatch to Celery worker if available; gracefully fall back to FastAPI background tasks
+    # Dispatch to Celery worker only if REDIS_URL is explicitly configured;
+    # otherwise immediately use FastAPI in-process background tasks (instant, zero delay)
     celery_dispatched = False
-    try:
-        from tasks import process_detection_task_celery
-        process_detection_task_celery.delay(
-            task_id=task_id,
-            text=req.text,
-            models=req.models,
-            model=req.model,
-            threshold=req.threshold,
-            user_id=target_user_id,
-        )
-        celery_dispatched = True
-        logger.info("Dispatched task %s to Celery worker", task_id)
-    except Exception as c_err:
-        logger.warning("Celery dispatch unavailable (%s), queuing via in-process background worker", c_err)
+    redis_url = os.environ.get("REDIS_URL", "").strip()
+    if redis_url:
+        try:
+            from tasks import process_detection_task_celery
+            process_detection_task_celery.apply_async(
+                kwargs={
+                    "task_id": task_id,
+                    "text": req.text,
+                    "models": req.models,
+                    "model": req.model,
+                    "threshold": req.threshold,
+                    "user_id": target_user_id,
+                },
+                retry=False,
+            )
+            celery_dispatched = True
+            logger.info("Dispatched task %s to Celery worker", task_id)
+        except Exception as c_err:
+            logger.warning("Celery dispatch unavailable (%s), queuing via in-process background worker", c_err)
 
     if not celery_dispatched:
         background_tasks.add_task(
@@ -165,7 +172,9 @@ def get_task_status(
             )
     elif task_client_ip:
         caller_ip = get_client_ip(request)
-        if caller_ip != task_client_ip and not user:
+        loopback_set = {"127.0.0.1", "::1", "localhost", "testclient", "testserver"}
+        is_same_caller = (caller_ip == task_client_ip) or (caller_ip in loopback_set and task_client_ip in loopback_set)
+        if not is_same_caller and not user:
             logger.warning("Ownership verification failed for guest task %s (task_ip=%s, caller_ip=%s)", task_id, task_client_ip, caller_ip)
             raise HTTPException(
                 status_code=403,

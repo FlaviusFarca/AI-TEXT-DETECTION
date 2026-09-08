@@ -4,7 +4,7 @@ from celery import Celery
 
 logger = logging.getLogger("textscan.celery")
 
-redis_url = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+redis_url = os.environ.get("REDIS_URL", "").strip() or "redis://127.0.0.1:6379/0"
 
 celery_app = Celery(
     "textscan",
@@ -14,6 +14,10 @@ celery_app = Celery(
 )
 
 celery_app.conf.update(
+    broker_connection_retry=False,
+    broker_connection_retry_on_startup=False,
+    broker_connection_max_retries=0,
+    task_publish_retry=False,
     task_serializer="json",
     accept_content=["json"],
     result_serializer="json",
