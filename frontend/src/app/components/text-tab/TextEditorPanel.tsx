@@ -103,16 +103,11 @@ export function TextEditorPanel({
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="off"
-          onKeyDown={(e) => {
-            if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && text.trim() && !loading) {
-              onDetect();
-            }
-          }}
         />
 
         {/* INTEGRATED LIVE TELEMETRY BAR (NOTION/LINEAR CANVAS FOOTER) */}
-        <div className="flex flex-wrap items-center justify-between px-5 sm:px-6 py-2.5 border-t border-slate-100 bg-slate-50/70 text-xs">
-          {/* Left stats: words, chars, tokens, read-time */}
+        <div className="flex items-center px-5 sm:px-6 py-2.5 border-t border-slate-100 bg-slate-50/70 text-xs">
+          {/* Stats: words, chars, tokens, read-time */}
           <div className="flex items-center gap-3 sm:gap-4 font-mono tabular-nums text-[11px] text-slate-500">
             {wordsCount > 0 ? (
               <>
@@ -140,14 +135,6 @@ export function TextEditorPanel({
             ) : (
               <span className="font-sans text-slate-400 font-normal">Ready for English text</span>
             )}
-          </div>
-
-          {/* Right: Quick shortcut */}
-          <div className="font-mono text-[11px] text-slate-500 hidden sm:flex items-center gap-1.5">
-            <span className="text-slate-400">Run:</span>
-            <kbd className="px-2 py-0.5 bg-white border border-slate-200 border-b-[2px] rounded text-[10px] text-slate-700 font-mono shadow-2xs font-medium tracking-tight">
-              ⌘/Ctrl + ↵
-            </kbd>
           </div>
         </div>
       </div>

@@ -114,12 +114,6 @@ export function WorkbenchInspector({
             </div>
           )}
         </div>
-
-        <div className="pt-2.5 border-t border-slate-100 flex items-center justify-end text-[11px] text-slate-500">
-          <span className="font-mono text-[10px] text-slate-400 font-medium bg-slate-50 border border-slate-200/80 px-1.5 py-0.5 rounded">
-            ⌘/Ctrl + ↵
-          </span>
-        </div>
       </div>
     );
   }

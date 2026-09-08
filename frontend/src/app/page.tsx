@@ -104,22 +104,6 @@ export default function Home() {
     }
   };
 
-  // Keyboard shortcut: Command/Ctrl + Enter
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-        e.preventDefault();
-        if (activeTab === "text" && !loading) {
-          handleDetect();
-        } else if (activeTab === "file" && !batchLoading) {
-          handleBatchDetect();
-        }
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeTab, loading, batchLoading, handleDetect, handleBatchDetect]);
-
   const recentHistory = useMemo(() => history.slice(0, 3), [history]);
 
   const handleSelectHistoryEntry = (entry: HistoryEntry) => {
