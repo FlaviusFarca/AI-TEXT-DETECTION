@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Clock, ChevronDown, ChevronRight, Loader2, AlertCircle } from "lucide-react";
 import { ModelSelector } from "../common/ModelSelector";
 import { RECOMMENDED_MIN_WORDS, SHORT_TEXT_WORD_THRESHOLD } from "../../constants/config";
+import { useMounted } from "../../hooks/useMounted";
 
 const LOADING_STAGES = [
   "Partitioning sliding text chunks...",
@@ -55,6 +56,7 @@ export function TextEditorPanel({
   onClear,
   addToast,
 }: TextEditorPanelProps) {
+  const isMounted = useMounted();
   const [loadingStepIdx, setLoadingStepIdx] = useState(0);
 
   useEffect(() => {
@@ -74,7 +76,7 @@ export function TextEditorPanel({
   return (
     <div className="flex flex-col gap-4">
       {/* HEADER UTILITY BAR (HISTORY) */}
-      {historyCount > 0 && (
+      {isMounted && historyCount > 0 && (
         <div className="flex items-center justify-end pb-0.5">
           <button
             onClick={onOpenHistory}

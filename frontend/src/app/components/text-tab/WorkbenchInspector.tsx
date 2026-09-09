@@ -5,6 +5,7 @@ import { CompareCard } from "./CompareCard";
 import { HighlightedText } from "./HighlightedText";
 import { LinguisticsPanel } from "./LinguisticsPanel";
 import type { DetectionResult, LinguisticsData, HistoryEntry } from "../../types";
+import { useMounted } from "../../hooks/useMounted";
 
 export interface WorkbenchInspectorProps {
   hasDetected: boolean;
@@ -53,6 +54,7 @@ export function WorkbenchInspector({
   onShare,
   onSelectHistoryEntry,
 }: WorkbenchInspectorProps) {
+  const isMounted = useMounted();
   const [isRecentOpen, setIsRecentOpen] = useState(false);
 
   if (!hasDetected) {
@@ -118,7 +120,7 @@ export function WorkbenchInspector({
 
         {/* On-Demand Collapsible Recent Verifications (Opens only when clicked) */}
         <div className="mt-5 pt-4 border-t border-slate-100">
-          {recentHistory.length > 0 ? (
+          {isMounted && recentHistory.length > 0 ? (
             <div className="border border-slate-200/90 rounded-xl bg-slate-50/60 overflow-hidden transition-all">
               <button
                 type="button"

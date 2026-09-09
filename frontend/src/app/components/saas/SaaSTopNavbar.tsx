@@ -219,9 +219,9 @@ export function SaaSTopNavbar({
                 title="Daily Guest Word Quota"
                 className="hidden md:flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 border border-slate-200/80 rounded-lg text-[11px] font-mono text-slate-600"
               >
-                <span className="font-semibold text-slate-800">{wordsUsed.toLocaleString()}</span>
+                <span suppressHydrationWarning className="font-semibold text-slate-800">{wordsUsed.toLocaleString()}</span>
                 <span className="text-slate-400">/</span>
-                <span className="text-slate-500">{wordsLimit.toLocaleString()} words</span>
+                <span suppressHydrationWarning className="text-slate-500">{wordsLimit.toLocaleString()} words</span>
               </div>
               <button
                 onClick={onOpenAuth}
