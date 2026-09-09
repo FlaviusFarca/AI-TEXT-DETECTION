@@ -54,6 +54,50 @@ export const translations: Translations = {
     ro: "Conexiune internet indisponibilă. Textul dvs. este păstrat în siguranță.",
   },
 
+  // Model Guide
+  "guide.title": {
+    en: "Model Architecture & Benchmark Specifications",
+    ro: "Arhitectură Modele & Specificații Benchmark",
+  },
+  "guide.subtitle": {
+    en: "Technical evaluation matrices, training distributions, and statistical boundary conditions for each forensic engine.",
+    ro: "Matrice de evaluare tehnică, distribuții de antrenare și condiții limită statistice pentru fiecare motor criminalistic.",
+  },
+  "guide.matrix_title": {
+    en: "Forensic Engine Comparative Matrix",
+    ro: "Matrice Comparativă a Motoarelor Criminalistice",
+  },
+  "guide.scenarios_title": {
+    en: "Scenario Recommendation Engine",
+    ro: "Recomandare Inteligentă după Scenariu",
+  },
+  "guide.scenarios_subtitle": {
+    en: "Select your evaluation context",
+    ro: "Selectează contextul de evaluare",
+  },
+  "guide.guardrails_title": {
+    en: "Methodological Guardrails & False-Positive Mitigation",
+    ro: "Limite Metodologice & Prevenirea Fals-Pozitivelor",
+  },
+  "guide.recommended_strategy": {
+    en: "Recommended Strategy:",
+    ro: "Strategie Recomandată:",
+  },
+  "guide.validated": {
+    en: "Empirically Validated",
+    ro: "Validat Empiric",
+  },
+
+  // Cookie Notice
+  "cookie.message": {
+    en: "TextScan uses strictly essential technical session cookies for security, CSRF protection, and zero-retention analysis.",
+    ro: "TextScan utilizează exclusiv cookie-uri tehnice esențiale pentru securitate, protecție CSRF și evaluare efemeră.",
+  },
+  "cookie.accept": {
+    en: "Got it",
+    ro: "Am înțeles",
+  },
+
   // Auth & SaaS
   "auth.sign_in": { en: "Sign In", ro: "Autentificare" },
   "auth.sign_up": { en: "Create Account", ro: "Creează Cont" },

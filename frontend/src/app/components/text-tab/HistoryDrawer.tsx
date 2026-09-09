@@ -18,6 +18,8 @@ export function HistoryDrawer({
   clearHistory,
   onRestore,
 }: HistoryDrawerProps) {
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+
   // Close drawer on Escape key
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -124,13 +126,34 @@ export function HistoryDrawer({
 
         {history.length > 0 && (
           <div className="pt-4 border-t border-slate-200">
-            <button
-              onClick={clearHistory}
-              className="w-full flex items-center justify-center gap-1.5 text-xs text-rose-600 hover:text-rose-700 py-2 border border-rose-200 rounded-xl hover:bg-rose-50 cursor-pointer transition-colors"
-            >
-              <Trash2 size={13} />
-              Clear all history
-            </button>
+            {confirmDelete ? (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    clearHistory();
+                    setConfirmDelete(false);
+                  }}
+                  className="flex-1 flex items-center justify-center gap-1.5 text-xs text-white bg-rose-600 hover:bg-rose-700 py-2 rounded-xl font-medium cursor-pointer transition-colors shadow-2xs"
+                >
+                  <Trash2 size={13} />
+                  Confirm Clear
+                </button>
+                <button
+                  onClick={() => setConfirmDelete(false)}
+                  className="px-3 py-2 text-xs text-slate-600 hover:text-slate-900 border border-slate-200 rounded-xl hover:bg-slate-50 cursor-pointer transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setConfirmDelete(true)}
+                className="w-full flex items-center justify-center gap-1.5 text-xs text-rose-600 hover:text-rose-700 py-2 border border-rose-200 rounded-xl hover:bg-rose-50 cursor-pointer transition-colors"
+              >
+                <Trash2 size={13} />
+                Clear all history
+              </button>
+            )}
           </div>
         )}
       </div>

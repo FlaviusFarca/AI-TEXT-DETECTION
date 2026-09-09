@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import Image from "next/image";
-import { Cpu, Binary, BarChart3, HelpCircle, CheckCircle2, AlertTriangle, ShieldCheck } from "lucide-react";
+import { Cpu, CheckCircle2, AlertTriangle } from "lucide-react";
 import { ASSET_PATHS } from "../../utils/assets";
+import { useLanguage } from "../../context/LanguageContext";
 
 export function ModelGuideTab() {
+  const { t } = useLanguage();
   const [selectedScenario, setSelectedScenario] = useState<string>("academic");
 
   const scenarios = [
@@ -47,10 +49,10 @@ export function ModelGuideTab() {
       {/* HEADER */}
       <div>
         <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
-          Model Architecture &amp; Benchmark Specifications
+          {t("guide.title")}
         </h3>
         <p className="text-[13px] text-[#475569] font-normal mt-1 leading-relaxed">
-          Technical evaluation matrices, training distributions, and statistical boundary conditions for each forensic engine.
+          {t("guide.subtitle")}
         </p>
       </div>
 
@@ -61,7 +63,7 @@ export function ModelGuideTab() {
           <div className="flex items-center gap-2">
             <Cpu size={16} className="text-[#4F46E5]" />
             <span className="font-mono text-[10.5px] font-medium text-slate-500 uppercase tracking-[0.14em]">
-              Forensic Engine Comparative Matrix
+              {t("guide.matrix_title")}
             </span>
           </div>
           <span className="text-[11px] font-mono text-slate-400">
@@ -155,9 +157,9 @@ export function ModelGuideTab() {
       <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-[0_1px_2px_rgba(0,0,0,0.02),0_4px_16px_rgba(0,0,0,0.03)] space-y-4">
         <div className="flex items-center justify-between">
           <h4 className="font-display text-base font-bold text-[#0F172A] tracking-tight">
-            Scenario Recommendation Engine
+            {t("guide.scenarios_title")}
           </h4>
-          <span className="font-mono text-[11px] text-slate-400">Select your evaluation context</span>
+          <span className="font-mono text-[11px] text-slate-400">{t("guide.scenarios_subtitle")}</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -182,7 +184,7 @@ export function ModelGuideTab() {
             <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="text-xs font-bold text-[#0F172A]">
-                  Recommended Strategy:{" "}
+                  {t("guide.recommended_strategy")}{" "}
                   <span className="text-[#4F46E5] font-mono">{active.recommendation}</span>
                 </div>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed max-w-2xl">
@@ -191,7 +193,7 @@ export function ModelGuideTab() {
               </div>
               <div className="shrink-0 flex items-center gap-1.5 text-[#4F46E5] bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-lg text-xs font-semibold">
                 <CheckCircle2 size={14} />
-                <span>Empirically Validated</span>
+                <span>{t("guide.validated")}</span>
               </div>
             </div>
           );
@@ -202,7 +204,7 @@ export function ModelGuideTab() {
       <div className="bg-white border border-[#CBD5E1] rounded-2xl p-6 shadow-xs space-y-3">
         <h4 className="font-display text-sm font-bold text-[#0F172A] flex items-center gap-2">
           <AlertTriangle size={16} className="text-amber-600" />
-          Methodological Guardrails &amp; False-Positive Mitigation
+          {t("guide.guardrails_title")}
         </h4>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-[#475569] pt-1">
           <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">

@@ -65,6 +65,29 @@ export const metadata: Metadata = {
   },
 };
 
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "TextScan Studio",
+  url: "https://textscan.ai",
+  applicationCategory: "EducationalApplication",
+  operatingSystem: "All",
+  description: "Enterprise neural (RoBERTa) and stylometric AI text verification studio with calibrated statistical confidence.",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
+  },
+  featureList: [
+    "Multi-model AI text detection",
+    "Sentence-level token attribution",
+    "Stylometric forensics & linguistics",
+    "Batch document processing",
+    "Signed SHA-256 PDF audit reports",
+    "Zero-retention ephemeral privacy",
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -75,6 +98,12 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} antialiased`}
     >
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      </head>
       <body className="min-h-screen bg-[#F9FAFB] text-[#0F172A] font-sans antialiased selection:bg-[#4F46E5] selection:text-white">
         <ToastProvider>
           <LanguageProvider>

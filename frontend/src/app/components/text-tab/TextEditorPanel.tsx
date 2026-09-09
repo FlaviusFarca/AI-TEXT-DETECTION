@@ -166,7 +166,7 @@ export function TextEditorPanel({
       <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
         <button
           onClick={() => setShowAdvanced(!showAdvanced)}
-          className="w-full px-4 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
+          className="w-full px-4 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-inset"
         >
           <span className="flex items-center gap-2">
             {showAdvanced ? <ChevronDown size={14} className="text-slate-500" /> : <ChevronRight size={14} className="text-slate-500" />}

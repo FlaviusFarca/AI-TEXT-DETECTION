@@ -8,13 +8,24 @@ import { useBatchDetection } from "./hooks/useBatchDetection";
 import { SAMPLES } from "./constants/samples";
 import { DetectionResult, HistoryEntry } from "./types";
 
-// Layout & Workspace Tabs
+import dynamic from "next/dynamic";
 import { AppShell } from "./components/layout/AppShell";
 import { type TabKey } from "./components/NavigationTabs";
 import { TextWorkbenchTab } from "./components/text-tab/TextWorkbenchTab";
 import { FileUploadTab } from "./components/file-tab/FileUploadTab";
 import { ModelGuideTab } from "./components/guide-tab/ModelGuideTab";
-import { BenchmarkMetricsTab } from "./components/metrics-tab/BenchmarkMetricsTab";
+
+const BenchmarkMetricsTab = dynamic(
+  () => import("./components/metrics-tab/BenchmarkMetricsTab").then((mod) => mod.BenchmarkMetricsTab),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center p-16 text-slate-400 text-sm">
+        Loading performance telemetry...
+      </div>
+    ),
+    ssr: false,
+  }
+);
 
 export default function Home() {
   const { addToast } = useToast();

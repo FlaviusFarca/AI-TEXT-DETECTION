@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, ReactNode } from "react";
+import React, { useState, useEffect, ReactNode } from "react";
 import { SaaSTopNavbar } from "../saas/SaaSTopNavbar";
 import { NavigationTabs, type TabKey } from "../NavigationTabs";
 import { PricingModal } from "../saas/PricingModal";
@@ -10,6 +10,8 @@ import { AuthModal } from "../saas/AuthModal";
 import { HistoryDrawer } from "../text-tab/HistoryDrawer";
 import { DetectionResult, HistoryEntry } from "../../types";
 import { apiClient } from "../../services/api";
+import { useLanguage } from "../../context/LanguageContext";
+import { useMounted } from "../../hooks/useMounted";
 
 interface AppShellProps {
   activeTab: TabKey;
@@ -43,6 +45,25 @@ export function AppShell({
   const [showPricingModal, setShowPricingModal] = useState(false);
   const [showApiKeysModal, setShowApiKeysModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const { t } = useLanguage();
+  const isMounted = useMounted();
+  const [cookieDismissed, setCookieDismissed] = useState(true);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const dismissed = localStorage.getItem("textscan_cookie_notice");
+      if (!dismissed) {
+        setCookieDismissed(false);
+      }
+    }
+  }, []);
+
+  const handleDismissCookie = () => {
+    setCookieDismissed(true);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("textscan_cookie_notice", "dismissed");
+    }
+  };
 
   const handleSelectPlan = async (plan: string) => {
     try {
@@ -123,6 +144,24 @@ export function AppShell({
           <span className="text-slate-400">&copy; 2026 TextScan AI Forensics</span>
         </div>
       </footer>
+
+      {/* ── TECHNICAL COOKIE NOTICE (GDPR / EPRIVACY COMPLIANCE) ── */}
+      {isMounted && !cookieDismissed && (
+        <aside
+          aria-label="Essential cookie notice"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 p-3.5 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-xl flex items-center justify-between gap-3 text-xs text-slate-600 animate-in fade-in slide-in-from-bottom-2 duration-300"
+        >
+          <p className="leading-relaxed">
+            {t("cookie.message")}
+          </p>
+          <button
+            onClick={handleDismissCookie}
+            className="shrink-0 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded-xl text-xs transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+          >
+            {t("cookie.accept")}
+          </button>
+        </aside>
+      )}
     </div>
   );
 }
