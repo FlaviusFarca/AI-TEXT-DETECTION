@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import React from "react";
 import { ApiKeysModal } from "../components/saas/ApiKeysModal";
-import { apiClient, getSessionEphemeralApiKey, setSessionEphemeralApiKey } from "../services/api";
+import { apiClient, setSessionEphemeralApiKey } from "../services/api";
 
 vi.mock("../services/api", () => {
   let mockEphemeralKey: string | null = null;

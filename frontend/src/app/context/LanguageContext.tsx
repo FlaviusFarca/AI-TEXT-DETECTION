@@ -98,6 +98,44 @@ export const translations: Translations = {
     ro: "Am înțeles",
   },
 
+  // Result Cards
+  "card.prob_ai_origin": {
+    en: "Probability of AI Origin",
+    ro: "Probabilitate de Origine AI",
+  },
+  "card.certainty": {
+    en: "Certainty",
+    ro: "Certitudine",
+  },
+  "card.actions": {
+    en: "Actions",
+    ro: "Acțiuni",
+  },
+  "card.export": {
+    en: "Export",
+    ro: "Exportă",
+  },
+  "card.analyzed_across": {
+    en: "Analyzed across",
+    ro: "Analizat pe",
+  },
+  "card.fragment": {
+    en: "fragment",
+    ro: "fragment",
+  },
+  "card.fragments": {
+    en: "fragments",
+    ro: "fragmente",
+  },
+  "card.evaluated": {
+    en: "evaluated",
+    ro: "evaluate",
+  },
+  "card.no_threshold": {
+    en: "No fragments exceeded threshold.",
+    ro: "Niciun fragment nu a depășit pragul.",
+  },
+
   // Auth & SaaS
   "auth.sign_in": { en: "Sign In", ro: "Autentificare" },
   "auth.sign_up": { en: "Create Account", ro: "Creează Cont" },

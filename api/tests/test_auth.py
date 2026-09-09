@@ -24,6 +24,16 @@ def test_auth_register_duplicate_email(client: TestClient):
     assert res.status_code == 400
     assert "already exists" in res.json()["detail"].lower()
 
+def test_auth_register_short_password(client: TestClient):
+    payload = {
+        "email": "weak@textscan.ai",
+        "password": "short",
+        "full_name": "Weak User"
+    }
+    res = client.post("/api/auth/register", json=payload)
+    assert res.status_code == 400
+    assert "at least 8 characters" in res.json()["detail"].lower()
+
 def test_auth_login_success(client: TestClient):
     payload = {
         "email": "developer@textscan.ai",

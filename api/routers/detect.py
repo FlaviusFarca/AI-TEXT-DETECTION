@@ -16,6 +16,7 @@ from dependencies import get_client_ip, get_rate_limit_key, check_and_consume_qu
 
 logger = logging.getLogger("textscan.routers.detect")
 router = APIRouter(tags=["Detection"])
+_last_task_cleanup = 0.0
 
 class DetectRequest(BaseModel):
     text: str = Field(..., max_length=150_000)
@@ -63,7 +64,10 @@ def detect(
             db=db
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Detection pipeline failure: %s", e)
+        is_prod = os.environ.get("ENVIRONMENT", "development").lower() == "production"
+        err_msg = "Internal server error during forensic text evaluation. Please retry." if is_prod else str(e)
+        raise HTTPException(status_code=500, detail=err_msg)
 
 @router.post("/api/tasks/detect")
 def create_detection_task(
@@ -86,12 +90,15 @@ def create_detection_task(
     words_count = len(req.text.strip().split())
     target_user_id = check_and_consume_quota(request=request, user=user, words_count=words_count, db=db)
 
-    # Periodic cleanup of expired in-memory tasks (> 1 hour)
+    # Throttled periodic cleanup of expired in-memory tasks (> 1 hour, checked every 10 min)
+    global _last_task_cleanup
     now_ts = time.time()
-    for tid in list(task_store.keys()):
-        t = task_store.get(tid)
-        if t and now_ts - t.get("timestamp", 0) > 3600:
-            task_store.pop(tid, None)
+    if now_ts - _last_task_cleanup > 600:
+        _last_task_cleanup = now_ts
+        for tid in list(task_store.keys()):
+            t = task_store.get(tid)
+            if t and now_ts - t.get("timestamp", 0) > 3600:
+                task_store.pop(tid, None)
 
     task_id = str(uuid.uuid4())
     client_ip = get_client_ip(request)

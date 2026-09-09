@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { Download, Copy, Check, FileText, Code, Share2 } from "lucide-react";
+import { Download, Check, FileText, Code, Share2 } from "lucide-react";
 import type { DetectionResult } from "../../types";
 import { calculateConfidence } from "../../utils/confidence";
 import { getVerdictStyles } from "../../utils/semanticColors";
+import { useLanguage } from "../../context/LanguageContext";
 
 interface SingleResultCardProps {
   result: DetectionResult;
@@ -17,11 +18,11 @@ export function SingleResultCard({
   onDownloadPDF,
   onShare,
 }: SingleResultCardProps) {
+  const { t } = useLanguage();
   const [copiedType, setCopiedType] = useState<"json" | "md" | null>(null);
 
   const probAi = result.prob_ai || 0;
   const probHuman = result.prob_human || 0;
-  const isAi = probAi >= threshold;
   const numChunks = result.num_chunks || 1;
   const flagged = result.high_ai_segments?.length || 0;
 
@@ -78,7 +79,7 @@ export function SingleResultCard({
           {probAi.toFixed(1)}<span className="text-3xl font-bold text-slate-400">%</span>
         </div>
         <div className="text-xs text-slate-500 font-medium mt-2 leading-tight">
-          Probability of AI Origin &nbsp;·&nbsp; <span className="text-slate-700 font-semibold">{confidence}</span>
+          {t("card.prob_ai_origin")} &nbsp;·&nbsp; <span className="text-slate-700 font-semibold">{confidence}</span>
         </div>
       </div>
 
@@ -99,13 +100,13 @@ export function SingleResultCard({
       {/* Fragment overview note (Directional Inset) */}
       <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs text-slate-600 leading-relaxed flex items-center justify-between">
         <span>
-          Analyzed across <strong className="text-slate-900 font-semibold">{numChunks}</strong> {numChunks === 1 ? "fragment" : "fragments"}.
+          {t("card.analyzed_across")} <strong className="text-slate-900 font-semibold">{numChunks}</strong> {numChunks === 1 ? t("card.fragment") : t("card.fragments")}.
           {flagged > 0 ? (
             <span className="text-rose-600 font-medium ml-1">
               {flagged} {flagged === 1 ? "chunk" : "chunks"} exceeded {threshold}% AI probability.
             </span>
           ) : (
-            <span className="text-slate-500 ml-1">No fragments exceeded threshold.</span>
+            <span className="text-slate-500 ml-1">{t("card.no_threshold")}</span>
           )}
         </span>
       </div>
@@ -113,7 +114,7 @@ export function SingleResultCard({
       {/* Bottom Actions: Official PDF Report + Secondary Actions */}
       <div className="pt-2 border-t border-slate-100 space-y-2">
         <div className="text-[10px] uppercase tracking-wider text-slate-400 font-medium text-center select-none">
-          Actions
+          {t("card.actions")}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -123,7 +124,7 @@ export function SingleResultCard({
               className="flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white py-2.5 px-4 rounded-xl text-xs font-medium shadow-xs hover:shadow transition-all duration-150 cursor-pointer active:scale-[0.98] border border-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
             >
               <Download size={14} className="text-slate-300" />
-              <span>Download Signed PDF Report</span>
+              <span>{t("action.download_pdf")}</span>
             </button>
           )}
 
@@ -133,7 +134,7 @@ export function SingleResultCard({
               className="flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 hover:border-slate-300 py-2.5 px-4 rounded-xl text-xs font-medium shadow-2xs transition-all duration-150 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
             >
               <Share2 size={13} className="text-slate-500" />
-              <span>Share &amp; Verify</span>
+              <span>{t("action.share")}</span>
             </button>
           )}
         </div>

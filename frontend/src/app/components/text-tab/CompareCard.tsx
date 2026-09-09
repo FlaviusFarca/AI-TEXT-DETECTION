@@ -5,6 +5,7 @@ import type { DetectionResult } from "../../types";
 import { calculateConfidence } from "../../utils/confidence";
 import { getVerdictStyles } from "../../utils/semanticColors";
 import { ASSET_PATHS } from "../../utils/assets";
+import { useLanguage } from "../../context/LanguageContext";
 
 interface CompareCardProps {
   result: DetectionResult;
@@ -17,9 +18,9 @@ export function CompareCard({
   modelLabel,
   onDownloadPDF,
 }: CompareCardProps) {
+  const { t } = useLanguage();
   const probAi = result.prob_ai || 0;
   const probHuman = result.prob_human || 0;
-  const isAi = probAi >= 50;
   const numChunks = result.num_chunks || 1;
 
   // Unified confidence calibrated by both sample length and statistical margin
@@ -75,13 +76,13 @@ export function CompareCard({
             <span className="text-2xl font-bold text-[#64748B]">%</span>
           </div>
           <div className="text-xs text-[#475569] font-medium mt-1 leading-tight">
-            Probability of AI Origin
+            {t("card.prob_ai_origin")}
           </div>
         </div>
 
         <div className="text-right shrink-0 max-w-[50%]">
           <div className="font-mono text-[9.5px] text-slate-600 uppercase tracking-wider font-medium">
-            Certainty
+            {t("card.certainty")}
           </div>
           <div className="text-xs font-semibold text-[#0F172A] mt-0.5 leading-snug" title={confidence}>
             {confidence}
@@ -106,7 +107,7 @@ export function CompareCard({
       {/* ── FOOTER: CHUNKS + AUDIT REPORT ACTION ── */}
       <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
         <span className="text-slate-600 font-mono text-[11px]">
-          {numChunks} fragment{numChunks > 1 ? "s" : ""} evaluated
+          {numChunks} {numChunks === 1 ? t("card.fragment") : t("card.fragments")} {t("card.evaluated")}
         </span>
 
         {onDownloadPDF && (
@@ -116,7 +117,7 @@ export function CompareCard({
             title={`Download official forensic PDF for ${modelLabel}`}
           >
             <Download size={13} className="text-slate-400" />
-            <span>Export</span>
+            <span>{t("card.export")}</span>
           </button>
         )}
       </div>

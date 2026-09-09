@@ -14,6 +14,7 @@ router = APIRouter(prefix="/api", tags=["Files"])
 MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024  # 25 MB per single file
 MAX_FILES_PER_REQUEST = 20               # Maximum 20 files per upload batch
 MAX_CUMULATIVE_BATCH_BYTES = 50 * 1024 * 1024  # 50 MB cumulative payload ceiling
+MAX_PDF_PAGES = 100                      # Cap PDF page processing to prevent CPU starvation / DoS
 
 @router.post("/parse-files")
 async def parse_files(
@@ -79,10 +80,13 @@ async def parse_files(
                 from pypdf import PdfReader
                 reader = PdfReader(io.BytesIO(content))
                 pages_text = []
-                for idx, page in enumerate(reader.pages):
+                total_pages = len(reader.pages)
+                for idx, page in enumerate(reader.pages[:MAX_PDF_PAGES]):
                     pt = page.extract_text() or ""
                     if pt.strip():
                         pages_text.append(pt.strip())
+                if total_pages > MAX_PDF_PAGES:
+                    pages_text.append(f"\n[Note: Document sampling capped at first {MAX_PDF_PAGES} pages of {total_pages}]")
                 extracted_text = "\n\n".join(pages_text)
                 if not extracted_text.strip():
                     error = "No readable text could be extracted from this PDF document."

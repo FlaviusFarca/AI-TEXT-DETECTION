@@ -15,7 +15,31 @@ interface UseDetectionProps {
 export function useDetection({ onScanComplete, onShowToast, preferBackgroundPolling = false }: UseDetectionProps = {}) {
   const { refreshQuota } = useQuota();
   const { t } = useLanguage();
-  const [text, setText] = useState<string>("");
+  const [text, setTextInternal] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        return sessionStorage.getItem("textscan_draft_text") || "";
+      } catch {
+        return "";
+      }
+    }
+    return "";
+  });
+
+  const setText = useCallback((newText: string) => {
+    setTextInternal(newText);
+    if (typeof window !== "undefined") {
+      try {
+        if (newText) {
+          sessionStorage.setItem("textscan_draft_text", newText);
+        } else {
+          sessionStorage.removeItem("textscan_draft_text");
+        }
+      } catch {
+        // Ignore storage exceptions
+      }
+    }
+  }, []);
   const [selectedModels, setSelectedModels] = useState<string[]>(["v2"]);
   const [threshold, setThreshold] = useState<number>(50);
   const [showAdvanced, setShowAdvanced] = useState<boolean>(false);
@@ -51,7 +75,7 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
     setError(null);
     setLinguistics(undefined);
     setSha256Hash("");
-  }, []);
+  }, [setText]);
 
   const pollTaskResult = useCallback(async (taskId: string, timeoutMs = 60000): Promise<DetectionResponse> => {
     const startTime = Date.now();

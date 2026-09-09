@@ -64,9 +64,7 @@ export function TextWorkbenchTab({
   charsCount,
   readTime,
   tokensCount,
-  numChunks,
   historyCount,
-  onSetSample,
   onOpenHistory,
   onDetect,
   onClear,
@@ -109,9 +107,7 @@ export function TextWorkbenchTab({
           charsCount={charsCount}
           readTime={readTime}
           tokensCount={tokensCount}
-          numChunks={numChunks}
           historyCount={historyCount}
-          onSetSample={onSetSample}
           onOpenHistory={onOpenHistory}
           onDetect={onDetect}
           onClear={onClear}

@@ -121,9 +121,9 @@ export function ApiKeysModal({
     if (onToast) onToast("Ephemeral session API key removed.", "info");
   };
 
-  const primaryKey = keys.length > 0 ? keys[0].key : "YOUR_API_KEY";
+  const primaryKey = keys.length > 0 ? keys[0].key : "sk_live_...";
   const curlSnippet = `curl -X POST "${apiBaseUrl}/api/detect" \\
-  -H "Authorization: Bearer ${keys[0]?.key || "sk_live_..."}" \\
+  -H "Authorization: Bearer ${primaryKey}" \\
   -H "Content-Type: application/json" \\
   -d '{
     "text": "Your document text here...",
@@ -135,7 +135,7 @@ export function ApiKeysModal({
 
 url = "${apiBaseUrl}/api/detect"
 headers = {
-    "Authorization": "Bearer ${keys[0]?.key || "sk_live_..."}",
+    "Authorization": "Bearer ${primaryKey}",
     "Content-Type": "application/json"
 }
 payload = {

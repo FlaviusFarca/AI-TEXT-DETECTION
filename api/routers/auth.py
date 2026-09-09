@@ -33,8 +33,8 @@ def register(req: RegisterRequest, request: Request, response: Response, db: Ses
     email_clean = req.email.strip().lower()
     if not email_clean or "@" not in email_clean:
         raise HTTPException(status_code=400, detail="Invalid email address.")
-    if len(req.password) < 6:
-        raise HTTPException(status_code=400, detail="Password must be at least 6 characters.")
+    if len(req.password.strip()) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
     
     existing = db.query(models_db.User).filter(models_db.User.email == email_clean).first()
     if existing:

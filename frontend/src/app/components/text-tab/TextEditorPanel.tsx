@@ -26,9 +26,7 @@ interface TextEditorPanelProps {
   charsCount: number;
   readTime: number;
   tokensCount: number;
-  numChunks: number;
   historyCount: number;
-  onSetSample: (type: "ai" | "human" | "hybrid") => void;
   onOpenHistory: () => void;
   onDetect: () => void;
   onClear: () => void;
@@ -49,9 +47,7 @@ export function TextEditorPanel({
   charsCount,
   readTime,
   tokensCount,
-  numChunks,
   historyCount,
-  onSetSample,
   onOpenHistory,
   onDetect,
   onClear,
