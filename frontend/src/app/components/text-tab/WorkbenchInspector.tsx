@@ -4,7 +4,6 @@ import { SingleResultCard } from "./SingleResultCard";
 import { CompareCard } from "./CompareCard";
 import { HighlightedText } from "./HighlightedText";
 import { LinguisticsPanel } from "./LinguisticsPanel";
-import { EvolutionChart } from "./EvolutionChart";
 import type { DetectionResult, LinguisticsData, HistoryEntry } from "../../types";
 
 export interface WorkbenchInspectorProps {
@@ -229,7 +228,6 @@ export function WorkbenchInspector({
             { key: "overview", label: "Overview" },
             { key: "sentences", label: "Sentences" },
             { key: "linguistics", label: "Linguistics" },
-            { key: "progression", label: "Progression" },
           ].map(({ key, label }) => {
             const isActive = activeInspectorTab === key;
             return (
@@ -251,17 +249,6 @@ export function WorkbenchInspector({
         </div>
 
         <div className="flex items-center gap-2">
-          {historyCount > 0 && (
-            <button
-              type="button"
-              onClick={onOpenHistory}
-              title="Open full history drawer"
-              className="inline-flex items-center gap-1 text-[11px] text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md cursor-pointer transition-colors shadow-2xs font-medium"
-            >
-              <Clock size={11} className="text-slate-400" />
-              <span>History ({historyCount})</span>
-            </button>
-          )}
           <span className="text-[11px] font-mono text-slate-400 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
             Live
           </span>
@@ -280,15 +267,7 @@ export function WorkbenchInspector({
                 onShare={() => onShare(topResult)}
               />
             ) : (
-              <div
-                className={`grid grid-cols-1 ${
-                  results.length === 2
-                    ? "md:grid-cols-2"
-                    : results.length >= 3
-                    ? "md:grid-cols-2 lg:grid-cols-3"
-                    : ""
-                } gap-4`}
-              >
+              <div className="flex flex-col gap-4">
                 {results.map((r) => (
                   <CompareCard
                     key={r.model_key}
@@ -313,10 +292,6 @@ export function WorkbenchInspector({
 
         {activeInspectorTab === "linguistics" && (
           <LinguisticsPanel linguistics={linguistics} />
-        )}
-
-        {activeInspectorTab === "progression" && (
-          <EvolutionChart activeDisplayResult={topResult} threshold={threshold} />
         )}
       </div>
     </div>

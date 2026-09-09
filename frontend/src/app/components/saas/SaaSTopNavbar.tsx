@@ -22,12 +22,14 @@ interface SaaSTopNavbarProps {
   onOpenPricing: () => void;
   onOpenApiKeys: () => void;
   onOpenAuth: () => void;
+  onNavigateHome?: () => void;
 }
 
 export function SaaSTopNavbar({
   onOpenPricing,
   onOpenApiKeys,
   onOpenAuth,
+  onNavigateHome,
 }: SaaSTopNavbarProps) {
   const { language, setLanguage, t } = useLanguage();
   const { user, isAuthenticated, logout, refreshUsage } = useAuth();
@@ -77,19 +79,25 @@ export function SaaSTopNavbar({
     <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
       <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
         {/* LEFT: BRAND */}
-        <div className="flex items-center gap-2.5 select-none">
-          <div className="w-8 h-8 rounded-lg bg-[#0F172A] text-white p-1.5 flex items-center justify-center shrink-0 shadow-sm">
-            <Image src={ASSET_PATHS.icon} alt="TextScan Logo" width={20} height={20} className="w-full h-full object-contain filter invert" />
+        <button
+          type="button"
+          onClick={onNavigateHome}
+          className="flex items-center gap-2.5 select-none cursor-pointer group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 rounded-xl"
+          title="Go to Write / Paste text"
+        >
+          <div className="w-8 h-8 rounded-lg bg-[#F3E8FF] border border-purple-200/80 p-1 flex items-center justify-center shrink-0 shadow-xs group-hover:bg-[#E9D5FF] transition-colors">
+            <Image
+              src={ASSET_PATHS.icon}
+              alt="TextScan Logo"
+              width={22}
+              height={22}
+              className="w-full h-full object-contain mix-blend-multiply"
+            />
           </div>
-          <div className="flex items-center gap-2">
-            <div className="font-display font-bold text-base tracking-tight leading-none text-[#0F172A]">
-              TextScan
-            </div>
-            <span className="font-mono text-[10px] font-medium tracking-wider text-slate-500 bg-slate-100 border border-slate-200/80 px-1.5 py-0.5 rounded">
-              STUDIO
-            </span>
+          <div className="font-display font-bold text-base tracking-tight leading-none text-[#0F172A] group-hover:text-purple-900 transition-colors">
+            TextScan
           </div>
-        </div>
+        </button>
 
         {/* RIGHT: ACTIONS, LANGUAGE & PROFILE */}
         <div className="flex items-center gap-2 sm:gap-2.5">

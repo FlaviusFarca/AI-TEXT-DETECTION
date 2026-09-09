@@ -194,11 +194,11 @@ export function TextEditorPanel({
       </div>
 
       {/* ACTION BUTTONS (HIGH-CRAFT PRIMARY ACTION & DEMOTED GHOST ACTION) */}
-      <div className="flex items-center gap-2.5 pt-0.5">
+      <div className="w-full flex items-center gap-2.5 pt-0.5">
         <button
           onClick={onDetect}
           disabled={loading || !text.trim()}
-          className={`flex-1 max-w-md font-display font-medium text-sm tracking-tight py-2.5 px-4 sm:px-6 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
+          className={`flex-[3] sm:flex-[2.5] font-display font-medium text-sm tracking-tight py-2.5 px-4 sm:px-6 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
             loading
               ? "bg-slate-900 text-white cursor-wait shadow-xs border border-black/10"
               : !text.trim()
@@ -218,7 +218,7 @@ export function TextEditorPanel({
         <button
           onClick={onClear}
           disabled={!text.trim() || loading}
-          className={`w-auto px-5 font-medium text-sm py-2.5 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${
+          className={`flex-1 font-medium text-sm py-2.5 px-4 rounded-xl transition-all duration-150 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${
             !text.trim() || loading
               ? "bg-transparent text-slate-300 border border-slate-200/50 cursor-not-allowed shadow-none"
               : "bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 border border-slate-200/90 hover:border-slate-300 shadow-2xs active:scale-[0.98] cursor-pointer"

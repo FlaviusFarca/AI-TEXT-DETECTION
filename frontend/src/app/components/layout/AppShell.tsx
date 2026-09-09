@@ -62,6 +62,7 @@ export function AppShell({
         onOpenPricing={() => setShowPricingModal(true)}
         onOpenApiKeys={() => setShowApiKeysModal(true)}
         onOpenAuth={() => setShowAuthModal(true)}
+        onNavigateHome={() => onSelectTab("text")}
       />
 
       <main className="max-w-6xl mx-auto pt-6 px-6">

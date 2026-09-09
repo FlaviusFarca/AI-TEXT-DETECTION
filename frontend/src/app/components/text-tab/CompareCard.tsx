@@ -48,28 +48,28 @@ export function CompareCard({
     >
       {/* ── HEADER: LOGO + MODEL LABEL + VERDICT BADGE ── */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="w-8 h-8 rounded-lg border border-slate-200/80 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
             <Image src={logoSrc} alt={modelLabel} width={32} height={32} className="w-full h-full object-contain opacity-85 group-hover:opacity-100 transition-opacity" />
           </div>
-          <div className="min-w-0">
-            <div className="text-xs font-bold text-[#0F172A] truncate" title={modelLabel}>
+          <div className="min-w-0 flex-1">
+            <div className="text-xs sm:text-sm font-bold text-[#0F172A] truncate" title={modelLabel}>
               {modelLabel}
             </div>
-            <div className="font-mono text-[9.5px] text-[#64748B] tracking-wider uppercase">
+            <div className="font-mono text-[9.5px] text-[#64748B] tracking-wider uppercase whitespace-nowrap">
               Engine // {modelKey}
             </div>
           </div>
         </div>
 
-        <span className={`shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${badgeClass}`}>
+        <span className={`shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-md border whitespace-nowrap ${badgeClass}`}>
           {verdictLabel}
         </span>
       </div>
 
       {/* ── SCORE & CONFIDENCE ── */}
-      <div className="flex items-baseline justify-between gap-2 pt-0.5">
-        <div>
+      <div className="flex items-baseline justify-between gap-3 pt-0.5">
+        <div className="min-w-0">
           <div className="font-display text-4xl font-black text-[#0F172A] tracking-tight leading-none tabular-nums">
             {probAi.toFixed(1)}
             <span className="text-2xl font-bold text-[#64748B]">%</span>
@@ -79,11 +79,11 @@ export function CompareCard({
           </div>
         </div>
 
-        <div className="text-right shrink-0">
+        <div className="text-right shrink-0 max-w-[50%]">
           <div className="font-mono text-[9.5px] text-[#64748B] uppercase tracking-wider">
             Certainty
           </div>
-          <div className="text-xs font-semibold text-[#0F172A] mt-0.5">
+          <div className="text-xs font-semibold text-[#0F172A] mt-0.5 leading-snug" title={confidence}>
             {confidence}
           </div>
         </div>
