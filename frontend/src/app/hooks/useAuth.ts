@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useId } from "react";
 import { apiClient, extractErrorMessage } from "../services/api";
 
 export interface UserProfile {
@@ -17,6 +17,7 @@ export function useAuth() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const instanceId = useId();
 
   const fetchMe = async () => {
     try {
@@ -29,16 +30,35 @@ export function useAuth() {
     }
   };
 
-  // Initialize auth state via httpOnly cookie check on mount
+  const broadcastAuthChange = () => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("textscan-auth-change", { detail: { sender: instanceId } }));
+    }
+  };
+
+  // Initialize auth state via httpOnly cookie check on mount & listen for cross-component auth events
   useEffect(() => {
     fetchMe();
-  }, []);
+    if (typeof window === "undefined") return;
+    const handleAuthChange = (e: Event) => {
+      const customEvent = e as CustomEvent<{ sender?: string }>;
+      if (customEvent.detail?.sender === instanceId) {
+        return;
+      }
+      fetchMe();
+    };
+    window.addEventListener("textscan-auth-change", handleAuthChange);
+    return () => {
+      window.removeEventListener("textscan-auth-change", handleAuthChange);
+    };
+  }, [instanceId]);
 
   const login = async (email: string, password: string): Promise<boolean> => {
     setAuthError(null);
     try {
       const res = await apiClient.post("/api/auth/login", { email, password });
       setUser(res.data.user);
+      broadcastAuthChange();
       return true;
     } catch (err) {
       setAuthError(extractErrorMessage(err));
@@ -51,6 +71,7 @@ export function useAuth() {
     try {
       const res = await apiClient.post("/api/auth/register", { email, password, full_name });
       setUser(res.data.user);
+      broadcastAuthChange();
       return true;
     } catch (err) {
       setAuthError(extractErrorMessage(err));
@@ -65,17 +86,17 @@ export function useAuth() {
       // Ignore network errors during logout
     }
     setUser(null);
+    broadcastAuthChange();
   };
 
   const refreshUsage = useCallback(async () => {
-    if (!user) return;
     try {
       const res = await apiClient.get<UserProfile>("/api/auth/me");
       setUser(res.data);
     } catch {
       // Ignore background refresh errors
     }
-  }, [user]);
+  }, []);
 
   return {
     user,

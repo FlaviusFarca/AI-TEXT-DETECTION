@@ -16,6 +16,7 @@ import {
 import { useLanguage } from "../../context/LanguageContext";
 import { useQuota } from "../../context/QuotaContext";
 import { useAuth } from "../../hooks/useAuth";
+import { apiClient } from "../../services/api";
 import { ASSET_PATHS } from "../../utils/assets";
 
 interface SaaSTopNavbarProps {
@@ -51,13 +52,13 @@ export function SaaSTopNavbar({
 
   useEffect(() => {
     if (!isAuthenticated) {
-      fetch("/api/saas/usage")
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (data && typeof data.words_used === "number") {
+      apiClient
+        .get<{ words_used: number; words_limit: number }>("/api/saas/usage")
+        .then((res) => {
+          if (res.data && typeof res.data.words_used === "number") {
             setGuestUsage({
-              words_used: data.words_used,
-              words_limit: data.words_limit || 1500,
+              words_used: res.data.words_used,
+              words_limit: res.data.words_limit || 1500,
             });
           }
         })
