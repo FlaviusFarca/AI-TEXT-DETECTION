@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useId } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { apiClient, extractErrorMessage } from "../services/api";
 
 export interface UserProfile {
@@ -17,48 +17,54 @@ export function useAuth() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [authError, setAuthError] = useState<string | null>(null);
-  const instanceId = useId();
 
-  const fetchMe = async () => {
-    try {
-      const res = await apiClient.get<UserProfile>("/api/auth/me");
-      setUser(res.data);
-    } catch {
-      setUser(null);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const broadcastAuthChange = () => {
+  const broadcastAuthChange = (newUser: UserProfile | null) => {
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("textscan-auth-change", { detail: { sender: instanceId } }));
+      window.dispatchEvent(new CustomEvent("textscan-auth-change", { detail: { user: newUser } }));
     }
   };
 
   // Initialize auth state via httpOnly cookie check on mount & listen for cross-component auth events
   useEffect(() => {
-    fetchMe();
-    if (typeof window === "undefined") return;
-    const handleAuthChange = (e: Event) => {
-      const customEvent = e as CustomEvent<{ sender?: string }>;
-      if (customEvent.detail?.sender === instanceId) {
-        return;
+    let isMounted = true;
+
+    const fetchMe = async () => {
+      try {
+        const res = await apiClient.get<UserProfile>("/api/auth/me");
+        if (isMounted) setUser(res.data);
+      } catch {
+        if (isMounted) setUser(null);
+      } finally {
+        if (isMounted) setIsLoading(false);
       }
-      fetchMe();
     };
+
+    fetchMe();
+
+    if (typeof window === "undefined") return;
+
+    const handleAuthChange = (e: Event) => {
+      const customEvent = e as CustomEvent<{ user?: UserProfile | null }>;
+      if (customEvent.detail && "user" in customEvent.detail) {
+        if (isMounted) setUser(customEvent.detail.user ?? null);
+      } else {
+        fetchMe();
+      }
+    };
+
     window.addEventListener("textscan-auth-change", handleAuthChange);
     return () => {
+      isMounted = false;
       window.removeEventListener("textscan-auth-change", handleAuthChange);
     };
-  }, [instanceId]);
+  }, []);
 
   const login = async (email: string, password: string): Promise<boolean> => {
     setAuthError(null);
     try {
       const res = await apiClient.post("/api/auth/login", { email, password });
       setUser(res.data.user);
-      broadcastAuthChange();
+      broadcastAuthChange(res.data.user);
       return true;
     } catch (err) {
       setAuthError(extractErrorMessage(err));
@@ -71,7 +77,7 @@ export function useAuth() {
     try {
       const res = await apiClient.post("/api/auth/register", { email, password, full_name });
       setUser(res.data.user);
-      broadcastAuthChange();
+      broadcastAuthChange(res.data.user);
       return true;
     } catch (err) {
       setAuthError(extractErrorMessage(err));
@@ -86,13 +92,14 @@ export function useAuth() {
       // Ignore network errors during logout
     }
     setUser(null);
-    broadcastAuthChange();
+    broadcastAuthChange(null);
   };
 
   const refreshUsage = useCallback(async () => {
     try {
       const res = await apiClient.get<UserProfile>("/api/auth/me");
       setUser(res.data);
+      broadcastAuthChange(res.data);
     } catch {
       // Ignore background refresh errors
     }
