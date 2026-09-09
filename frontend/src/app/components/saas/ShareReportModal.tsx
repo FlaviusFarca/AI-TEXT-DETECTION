@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
-import { X, Copy, Check, Share2, ShieldCheck } from "lucide-react";
+import { X, Copy, Check, ShieldCheck } from "lucide-react";
 import type { DetectionResult } from "../../types";
 import { ASSET_PATHS } from "../../utils/assets";
 
@@ -30,10 +30,9 @@ export function ShareReportModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen || !result) return null;
-
   // Use genuine SHA-256 hash or secure cryptographic fallback
   const reportHash = React.useMemo(() => {
+    if (!result) return "";
     if (result.sha256_hash) return result.sha256_hash;
     const array = new Uint8Array(16);
     if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
@@ -41,7 +40,9 @@ export function ShareReportModal({
     }
     const randomHex = Array.from(array, (b) => b.toString(16).padStart(2, "0")).join("");
     return `${result.model_key}_${Math.abs(Math.round(result.prob_ai * 1000)).toString(16)}_${randomHex}`;
-  }, [result.sha256_hash, result.model_key, result.prob_ai]);
+  }, [result]);
+
+  if (!isOpen || !result) return null;
 
   const publicUrl = `https://textscan.ai/verify/${reportHash}`;
 

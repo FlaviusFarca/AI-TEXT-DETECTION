@@ -5,7 +5,6 @@ import { useToast } from "./components/Toast";
 import { useAnalysisHistory } from "./hooks/useAnalysisHistory";
 import { useDetection } from "./hooks/useDetection";
 import { useBatchDetection } from "./hooks/useBatchDetection";
-import { useLanguage } from "./context/LanguageContext";
 import { SAMPLES } from "./constants/samples";
 import { DetectionResult, HistoryEntry } from "./types";
 
@@ -20,7 +19,6 @@ import { BenchmarkMetricsTab } from "./components/metrics-tab/BenchmarkMetricsTa
 export default function Home() {
   const { addToast } = useToast();
   const { history, addEntry, clearHistory } = useAnalysisHistory();
-  const { t } = useLanguage();
 
   // Tab navigation & URL deep-linking
   const [activeTab, setActiveTab] = useState<TabKey>("text");
@@ -46,7 +44,6 @@ export default function Home() {
     activeInspectorTab,
     setActiveInspectorTab,
     loading,
-    error,
     hoveredSegment,
     setHoveredSegment,
     wordsCount,

@@ -28,7 +28,11 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pyjwt bcrypt pytest pytest-asyncio httpx
+          pip install pyjwt bcrypt pytest pytest-asyncio httpx flake8
+
+      - name: Lint with Flake8
+        run: |
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
 
       - name: Run Pytest with In-Memory Test DB
         run: |
@@ -57,6 +61,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
 
       - name: Run Vitest unit & integration tests
         run: npm test -- --run

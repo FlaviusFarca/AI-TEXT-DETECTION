@@ -248,11 +248,18 @@ async def lifespan(app: FastAPI):
 
     yield
 
-app = FastAPI(title="TextScan AI Detector API", lifespan=lifespan)
+is_prod = os.environ.get("ENVIRONMENT") == "production"
+
+app = FastAPI(
+    title="TextScan AI Detector API",
+    lifespan=lifespan,
+    docs_url=None if is_prod else "/docs",
+    redoc_url=None if is_prod else "/redoc",
+    openapi_url=None if is_prod else "/openapi.json",
+)
 
 # Setup CORS for the Next.js frontend (strict production origin enforcement)
 cors_origins_env = os.environ.get("CORS_ORIGINS")
-is_prod = os.environ.get("ENVIRONMENT") == "production"
 
 if is_prod:
     if cors_origins_env:
@@ -603,6 +610,29 @@ app.include_router(detect_router)
 app.include_router(saas_router)
 app.include_router(files_router)
 app.include_router(pdf_router)
+
+# ── Include Versioned API Routes (/api/v1/* aliases) ──────────────────────────
+# Enterprise clients can pin to /api/v1/* while existing callers use /api/*
+from fastapi import APIRouter
+v1_router = APIRouter(prefix="/api/v1")
+
+for r in [auth_router, detect_router, saas_router, files_router, pdf_router]:
+    for route in r.routes:
+        if hasattr(route, "path") and route.path.startswith("/api/"):
+            subpath = route.path[len("/api"):]
+            v1_router.add_api_route(
+                subpath,
+                route.endpoint,
+                methods=route.methods,
+                response_model=getattr(route, "response_model", None),
+                status_code=getattr(route, "status_code", 200),
+                tags=route.tags,
+                dependencies=route.dependencies,
+                summary=getattr(route, "summary", None),
+                description=getattr(route, "description", None),
+            )
+
+app.include_router(v1_router)
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)

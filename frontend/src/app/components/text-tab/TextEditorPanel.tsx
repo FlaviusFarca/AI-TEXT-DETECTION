@@ -3,6 +3,7 @@ import { Clock, ChevronDown, ChevronRight, Loader2, AlertCircle } from "lucide-r
 import { ModelSelector } from "../common/ModelSelector";
 import { RECOMMENDED_MIN_WORDS, SHORT_TEXT_WORD_THRESHOLD } from "../../constants/config";
 import { useMounted } from "../../hooks/useMounted";
+import { useLanguage } from "../../context/LanguageContext";
 
 const LOADING_STAGES = [
   "Partitioning sliding text chunks...",
@@ -56,6 +57,7 @@ export function TextEditorPanel({
   onClear,
   addToast,
 }: TextEditorPanelProps) {
+  const { t } = useLanguage();
   const isMounted = useMounted();
   const [loadingStepIdx, setLoadingStepIdx] = useState(0);
 
@@ -188,8 +190,8 @@ export function TextEditorPanel({
               onChange={(e) => setThreshold(Number(e.target.value))}
               className="w-full accent-slate-900 cursor-pointer"
             />
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              Any text fragment with AI probability &ge; this threshold is flagged as artificially generated.
+            <p className="text-[11px] text-slate-600 leading-relaxed">
+              {t("editor.threshold_desc")}
             </p>
           </div>
         )}

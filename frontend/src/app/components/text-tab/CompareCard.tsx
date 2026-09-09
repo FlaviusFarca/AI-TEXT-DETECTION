@@ -80,7 +80,7 @@ export function CompareCard({
         </div>
 
         <div className="text-right shrink-0 max-w-[50%]">
-          <div className="font-mono text-[9.5px] text-[#64748B] uppercase tracking-wider">
+          <div className="font-mono text-[9.5px] text-slate-600 uppercase tracking-wider font-medium">
             Certainty
           </div>
           <div className="text-xs font-semibold text-[#0F172A] mt-0.5 leading-snug" title={confidence}>
@@ -97,7 +97,7 @@ export function CompareCard({
             style={{ width: `${Math.max(0, Math.min(100, probAi))}%` }}
           />
         </div>
-        <div className="flex justify-between items-center text-xs font-mono text-[#64748B]">
+        <div className="flex justify-between items-center text-xs font-mono text-slate-600">
           <span>AI <strong className="text-[#0F172A]">{probAi.toFixed(1)}%</strong></span>
           <span>Human <strong className="text-[#0F172A]">{probHuman.toFixed(1)}%</strong></span>
         </div>
@@ -105,7 +105,7 @@ export function CompareCard({
 
       {/* ── FOOTER: CHUNKS + AUDIT REPORT ACTION ── */}
       <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
-        <span className="text-slate-500 font-mono text-[11px]">
+        <span className="text-slate-600 font-mono text-[11px]">
           {numChunks} fragment{numChunks > 1 ? "s" : ""} evaluated
         </span>
 

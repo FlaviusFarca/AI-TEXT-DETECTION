@@ -160,4 +160,35 @@ describe("useDetection Hook", () => {
     expect(result.current.sha256Hash).toBe("tasksha256xyz");
     expect(onScanComplete).toHaveBeenCalledTimes(1);
   });
+
+  it("displays offline warning if navigator.onLine is false", async () => {
+    const onShowToast = vi.fn();
+    const originalOnLine = navigator.onLine;
+    Object.defineProperty(navigator, "onLine", {
+      value: false,
+      configurable: true,
+    });
+
+    const { result } = renderHook(() => useDetection({ onShowToast }));
+
+    act(() => {
+      result.current.setText("Some text while offline");
+    });
+
+    await act(async () => {
+      await result.current.handleDetect();
+    });
+
+    expect(result.current.error).toContain("No internet connection");
+    expect(onShowToast).toHaveBeenCalledWith(
+      expect.stringContaining("No internet connection"),
+      "error"
+    );
+    expect(apiClient.post).not.toHaveBeenCalled();
+
+    Object.defineProperty(navigator, "onLine", {
+      value: originalOnLine,
+      configurable: true,
+    });
+  });
 });

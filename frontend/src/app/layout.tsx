@@ -29,13 +29,39 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "TextScan Studio — AI Text Detection & Forensic Telemetry",
-  description: "Enterprise neural and stylometric text verification studio",
+  metadataBase: new URL("https://textscan.ai"),
+  title: {
+    default: "TextScan Studio — AI Text Detection & Forensic Telemetry",
+    template: "%s · TextScan",
+  },
+  description: "Enterprise neural (RoBERTa) and stylometric AI content verification studio with calibrated statistical confidence.",
   manifest: "/manifest.json",
   icons: {
     icon: "/brand/icon.png",
     shortcut: "/brand/icon.png",
     apple: "/brand/icon.png",
+  },
+  openGraph: {
+    title: "TextScan Studio — AI Text Detection & Forensic Telemetry",
+    description: "Enterprise neural and stylometric text verification studio with calibrated confidence scoring.",
+    url: "https://textscan.ai",
+    siteName: "TextScan",
+    images: [
+      {
+        url: "/brand/icon.png",
+        width: 512,
+        height: 512,
+        alt: "TextScan Forensic Logo",
+      },
+    ],
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "TextScan Studio — AI Text Detection",
+    description: "Enterprise neural and stylometric AI text verification studio.",
+    images: ["/brand/icon.png"],
   },
 };
 

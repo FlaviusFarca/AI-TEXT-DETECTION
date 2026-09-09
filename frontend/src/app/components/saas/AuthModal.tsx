@@ -164,7 +164,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
             </span>
           ) : (
             <span>
-              Don't have an account?{" "}
+              Don&apos;t have an account?{" "}
               <button
                 type="button"
                 onClick={() => {

@@ -90,7 +90,7 @@ export function useBatchDetection({ selectedModels, onShowToast }: UseBatchDetec
     } finally {
       setBatchLoading(false);
     }
-  }, [selectedFileIndices, loadedFiles, selectedModels, batchThreshold, onShowToast]);
+  }, [selectedFileIndices, loadedFiles, selectedModels, batchThreshold, onShowToast, refreshQuota]);
 
   const handleClearBatch = useCallback(() => {
     setLoadedFiles([]);

@@ -104,6 +104,25 @@ export function AppShell({
         clearHistory={clearHistory}
         onRestore={onRestoreHistory}
       />
+
+      {/* ── FOOTER: SYSTEM STATUS & LEGAL LINKS ── */}
+      <footer className="max-w-6xl mx-auto px-6 pt-16 pb-6 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-200/60 mt-12">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+          <span className="font-mono text-[11px] text-slate-600">TextScan Engine v2.4 · Operational</span>
+        </div>
+        <div className="flex items-center gap-4 text-[11.5px]">
+          <a href="/privacy" className="hover:text-slate-900 transition-colors">
+            Privacy Policy (GDPR)
+          </a>
+          <span>·</span>
+          <a href="/terms" className="hover:text-slate-900 transition-colors">
+            Terms of Service
+          </a>
+          <span>·</span>
+          <span className="text-slate-400">&copy; 2026 TextScan AI Forensics</span>
+        </div>
+      </footer>
     </div>
   );
 }

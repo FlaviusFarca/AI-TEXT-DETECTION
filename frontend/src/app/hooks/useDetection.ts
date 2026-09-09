@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
-import { DetectionResult, DetectionResponse, LinguisticsData, HistoryEntry } from "../types";
+import { DetectionResult, DetectionResponse, LinguisticsData } from "../types";
 import { apiClient, extractErrorMessage } from "../services/api";
 import { useQuota } from "../context/QuotaContext";
+import { useLanguage } from "../context/LanguageContext";
 
 interface UseDetectionProps {
   onScanComplete?: (text: string, response: DetectionResponse) => void;
@@ -13,6 +14,7 @@ interface UseDetectionProps {
 
 export function useDetection({ onScanComplete, onShowToast, preferBackgroundPolling = false }: UseDetectionProps = {}) {
   const { refreshQuota } = useQuota();
+  const { t } = useLanguage();
   const [text, setText] = useState<string>("");
   const [selectedModels, setSelectedModels] = useState<string[]>(["v2"]);
   const [threshold, setThreshold] = useState<number>(50);
@@ -81,6 +83,13 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
   }, []);
 
   const handleDetect = useCallback(async (opts?: { useTaskPolling?: boolean }) => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      const offlineMsg = t("toast.offline");
+      setError(offlineMsg);
+      onShowToast?.(offlineMsg, "error");
+      return;
+    }
+
     const trimmed = text.trim();
     if (!trimmed) {
       setError("Please input some text to analyze.");
@@ -158,7 +167,7 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
       setIsPollingTask(false);
       setTimeout(() => setProgress(0), 400);
     }
-  }, [text, selectedModels, threshold, preferBackgroundPolling, pollTaskResult, onScanComplete, onShowToast]);
+  }, [text, selectedModels, threshold, preferBackgroundPolling, pollTaskResult, onScanComplete, onShowToast, t, refreshQuota]);
 
   const handleDetectTask = useCallback(() => handleDetect({ useTaskPolling: true }), [handleDetect]);
 

@@ -43,7 +43,16 @@ export const translations: Translations = {
   "inspector.overview": { en: "Overview", ro: "Privire de Ansamblu" },
   "inspector.sentences": { en: "Sentences", ro: "Fraze & Atenție" },
   "inspector.linguistics": { en: "Linguistics", ro: "Stilometrie & Lingvistică" },
-  "inspector.progression": { en: "Progression", ro: "Curba de Evoluție" },
+
+  // Editor
+  "editor.threshold_desc": {
+    en: "Any text fragment with AI probability ≥ this threshold is flagged as artificially generated.",
+    ro: "Orice fragment de text cu probabilitate AI ≥ acest prag este clasificat ca generat artificial.",
+  },
+  "toast.offline": {
+    en: "No internet connection. Your text has been safely preserved.",
+    ro: "Conexiune internet indisponibilă. Textul dvs. este păstrat în siguranță.",
+  },
 
   // Auth & SaaS
   "auth.sign_in": { en: "Sign In", ro: "Autentificare" },
