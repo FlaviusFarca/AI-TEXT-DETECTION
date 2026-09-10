@@ -16,7 +16,7 @@ logger = logging.getLogger("textscan.routers.auth")
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 class RegisterRequest(BaseModel):
-    email: str
+    email: EmailStr
     password: str
     full_name: Optional[str] = "User"
 
@@ -240,6 +240,8 @@ def reset_password_request(
     user = db.query(models_db.User).filter(models_db.User.email == email_clean).first()
     if user:
         jti = secrets.token_hex(16)
+        user.reset_token_jti = jti
+        db.commit()
         now_dt = datetime.datetime.now(datetime.timezone.utc)
         reset_token = auth.create_access_token(
             {
@@ -291,6 +293,10 @@ def reset_password_confirm(
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
 
+    # Strict distributed single-use verification via DB-persisted token JTI
+    if not getattr(user, "reset_token_jti", None) or user.reset_token_jti != jti:
+        raise HTTPException(status_code=400, detail="Invalid, expired, or already used reset token.")
+
     token_iat = payload.get("iat")
     if token_iat and getattr(user, "password_changed_at", None):
         pw_changed = user.password_changed_at
@@ -303,6 +309,7 @@ def reset_password_confirm(
 
     user.password_hash = auth.hash_password(req.new_password)
     user.password_changed_at = datetime.datetime.now(datetime.timezone.utc)
+    user.reset_token_jti = None
     _mark_jti_used(jti, ttl_seconds=1800)
     db.commit()
     logger.info("Password successfully reset via token for user: %s", email)

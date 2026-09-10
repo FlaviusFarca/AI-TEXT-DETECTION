@@ -40,6 +40,26 @@ async def parse_files(
             detail=f"Too many files in upload batch: received {len(files)}, maximum allowed limit is {MAX_FILES_PER_REQUEST} files per request."
         )
 
+    # Validate caller word quota allowance to prevent unmetered text extraction abuse
+    if user:
+        if user.words_used >= user.words_limit:
+            raise HTTPException(
+                status_code=402,
+                detail=f"Word quota limit reached: account used {user.words_used:,} of {user.words_limit:,} words allowance. Please upgrade your plan in the Pricing modal."
+            )
+        remaining_quota = max(0, user.words_limit - user.words_used)
+    else:
+        from main import guest_quota_limiter
+        from dependencies import get_client_ip
+        client_ip = get_client_ip(request)
+        remaining_quota = guest_quota_limiter.get_remaining(client_ip)
+        if remaining_quota <= 0:
+            raise HTTPException(
+                status_code=402,
+                detail=f"Guest daily word quota of {guest_quota_limiter.daily_limit:,} words exceeded for IP {client_ip}. Please register for a free account or upgrade."
+            )
+
+    effective_word_ceiling = min(MAX_CUMULATIVE_WORDS, remaining_quota)
     parsed_files = []
     total_batch_bytes = 0
     total_batch_words = 0
@@ -161,15 +181,15 @@ async def parse_files(
         if final_text and not error:
             words = final_text.split()
             word_count = len(words)
-            if total_batch_words + word_count > MAX_CUMULATIVE_WORDS:
-                allowed_words = max(0, MAX_CUMULATIVE_WORDS - total_batch_words)
+            if total_batch_words + word_count > effective_word_ceiling:
+                allowed_words = max(0, effective_word_ceiling - total_batch_words)
                 if allowed_words > 0:
-                    final_text = " ".join(words[:allowed_words]) + f"\n\n[Note: Batch processing capped at {MAX_CUMULATIVE_WORDS} cumulative words]"
-                    total_batch_words = MAX_CUMULATIVE_WORDS
+                    final_text = " ".join(words[:allowed_words]) + f"\n\n[Note: Batch processing capped at {effective_word_ceiling} available words quota]"
+                    total_batch_words = effective_word_ceiling
                     truncated = True
                 else:
                     final_text = ""
-                    error = f"Cumulative batch word limit ({MAX_CUMULATIVE_WORDS} words) reached. Content omitted."
+                    error = f"Word quota limit ({effective_word_ceiling} words) reached based on account allowance. Content omitted."
                     truncated = True
             else:
                 total_batch_words += word_count

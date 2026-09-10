@@ -7,7 +7,7 @@ test.describe('TextScan Forensic Studio Enterprise E2E Tests', () => {
 
   test('loads home page and displays tab navigation', async ({ page }) => {
     await expect(page).toHaveTitle(/TextScan/i);
-    const tabs = page.locator('[role="tab"]');
+    const tabs = page.locator('[role="tablist"][aria-label="Detection sections"] [role="tab"]');
     await expect(tabs).toHaveCount(4);
   });
 
@@ -15,7 +15,7 @@ test.describe('TextScan Forensic Studio Enterprise E2E Tests', () => {
     // Click Upload file tab
     await page.getByRole('tab', { name: /Upload file/i }).click();
     await expect(page).toHaveURL(/tab=file/);
-    await expect(page.getByText(/Drop documents to analyze/i).or(page.getByText(/Drag and drop files/i))).toBeVisible();
+    await expect(page.getByText(/Drop documents to analyze/i).or(page.getByText(/Drag & Drop files here/i))).toBeVisible();
 
     // Click Model Guide tab
     await page.getByRole('tab', { name: /Model Guide/i }).click();
@@ -84,7 +84,7 @@ test.describe('TextScan Forensic Studio Enterprise E2E Tests', () => {
 
   test('loads sample text and interacts with detection workbench', async ({ page }) => {
     // Click sample corpus chip if present
-    const sampleBtn = page.getByRole('button', { name: /Academic Essay|News Article|Creative Story/i }).first();
+    const sampleBtn = page.getByRole('button', { name: /^Human$|^AI$|^Hybrid$/i }).first();
     if (await sampleBtn.isVisible()) {
       await sampleBtn.click();
       const textarea = page.locator('#text-analysis-input');
@@ -94,13 +94,13 @@ test.describe('TextScan Forensic Studio Enterprise E2E Tests', () => {
   });
 
   test('maintains accessible keyboard navigation on tablist', async ({ page }) => {
-    const firstTab = page.locator('[role="tab"]').first();
+    const firstTab = page.locator('[role="tablist"][aria-label="Detection sections"] [role="tab"]').first();
     await firstTab.focus();
     await expect(firstTab).toBeFocused();
 
     // Navigate using arrow keys
     await page.keyboard.press('ArrowRight');
-    const secondTab = page.locator('[role="tab"]').nth(1);
+    const secondTab = page.locator('[role="tablist"][aria-label="Detection sections"] [role="tab"]').nth(1);
     await expect(secondTab).toBeFocused();
   });
 });

@@ -56,6 +56,8 @@ def _migrate_columns():
                     conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_not_exists}is_active BOOLEAN DEFAULT {default_val}"))
                 if "password_changed_at" not in existing_cols:
                     conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_not_exists}password_changed_at TIMESTAMP"))
+                if "reset_token_jti" not in existing_cols:
+                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_not_exists}reset_token_jti VARCHAR(64)"))
                 conn.commit()
             if "api_keys" in table_names:
                 existing_key_cols = {col["name"] for col in inspector.get_columns("api_keys")}
@@ -98,6 +100,16 @@ def init_db():
             raise RuntimeError(
                 "FATAL CONFIGURATION: SQLite is not permitted in production environment. "
                 "Please configure DATABASE_URL for PostgreSQL (postgresql://...) or set ALLOW_SQLITE_IN_PRODUCTION=true."
+            )
+
+    if environment == "production" and not is_sqlite:
+        db_url_str = (os.environ.get("DATABASE_URL") or "").lower()
+        db_pw_str = (os.environ.get("POSTGRES_PASSWORD") or "").lower()
+        if "replace-with-secure-database-password-2026" in db_url_str or "replace-with-secure-database-password-2026" in db_pw_str:
+            logger.critical("FATAL CONFIGURATION: Database password placeholder detected in production environment.")
+            raise RuntimeError(
+                "FATAL CONFIGURATION: Database password is configured with a default insecure placeholder value in production. "
+                "Please generate a strong, unique PostgreSQL password in .env."
             )
 
     if environment == "production":

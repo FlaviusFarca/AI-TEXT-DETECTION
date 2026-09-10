@@ -57,6 +57,13 @@ def validate_auth_config():
                 "Please generate a random cryptographic secret for production."
             )
 
+    allow_test_tokens = (os.environ.get("ALLOW_TEST_PAYMENT_TOKENS") or "").strip().lower() in ("true", "1", "yes")
+    if env == "production" and allow_test_tokens:
+        raise RuntimeError(
+            "FATAL SECURITY CONFIGURATION: ALLOW_TEST_PAYMENT_TOKENS cannot be enabled in production environment. "
+            "Disable test payment tokens to protect paid subscription tiers."
+        )
+
 def hash_password(password: str) -> str:
     """Hash a plaintext password using bcrypt with a salt."""
     salt = bcrypt.gensalt(rounds=12)

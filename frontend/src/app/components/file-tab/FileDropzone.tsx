@@ -69,7 +69,7 @@ export function FileDropzone({
             <span className="font-mono text-[10.5px] font-medium tracking-[0.14em] uppercase text-[#64748B]">
               Batch Ingestion &amp; Processing Parameters
             </span>
-            <span className="text-[11px] font-mono text-[#64748B]">Capacity: up to 50 documents</span>
+            <span className="text-[11px] font-mono text-[#64748B]">Capacity: up to 20 documents</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -511,3 +511,32 @@ def test_generate_pdf_segment_limit_413(client):
     assert res.status_code == 413
     assert "limited to 2,000 segments" in res.json()["detail"]
 
+
+def test_parse_files_guest_quota_exhausted_402(client):
+    from main import guest_quota_limiter
+    # Consume entire guest quota for test IP
+    success = guest_quota_limiter.check_and_increment("testclient", guest_quota_limiter.daily_limit)
+    assert success is True
+    assert guest_quota_limiter.get_remaining("testclient") == 0
+    
+    files = [("files", ("test.txt", b"Sample text that should be rejected due to quota", "text/plain"))]
+    res = client.post("/api/parse-files", files=files)
+    assert res.status_code == 402
+    assert "Guest daily word quota" in res.json()["detail"]
+
+
+def test_parse_files_user_quota_exhausted_402(client, db_session):
+    import models_db
+    # Set user's quota as exhausted
+    user = db_session.query(models_db.User).filter(models_db.User.email == "developer@textscan.ai").first()
+    user.words_used = 10000
+    user.words_limit = 10000
+    db_session.commit()
+
+    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    files = [("files", ("test.txt", b"Sample text that should be rejected due to quota", "text/plain"))]
+    res = client.post("/api/parse-files", files=files, headers=auth_headers)
+    assert res.status_code == 402
+    assert "Word quota limit reached" in res.json()["detail"]
+
+

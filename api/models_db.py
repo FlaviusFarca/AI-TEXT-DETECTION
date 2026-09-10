@@ -17,6 +17,7 @@ class User(Base):
     words_limit = Column(Integer, default=5000)
     created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
     password_changed_at = Column(DateTime, nullable=True)
+    reset_token_jti = Column(String(64), nullable=True)
 
     api_keys = relationship("ApiKey", back_populates="user", cascade="all, delete-orphan")
     scan_records = relationship("ScanRecord", back_populates="user", cascade="all, delete-orphan")

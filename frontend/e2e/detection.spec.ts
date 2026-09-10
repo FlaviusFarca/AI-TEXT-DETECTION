@@ -32,7 +32,7 @@ test.describe('E2E — Forensic Detection Workbench', () => {
   });
 
   test('selects corpus benchmark sample text into workbench', async ({ page }) => {
-    const sampleBtn = page.getByRole('button', { name: /Academic Essay|News Article|Creative Story/i }).first();
+    const sampleBtn = page.getByRole('button', { name: /^Human$|^AI$|^Hybrid$/i }).first();
     if (await sampleBtn.isVisible()) {
       await sampleBtn.click();
       const textarea = page.locator('#text-analysis-input');
@@ -58,7 +58,7 @@ test.describe('E2E — Forensic Detection Workbench', () => {
     const textarea = page.locator('#text-analysis-input');
     await textarea.fill('Sample text to be wiped completely.');
 
-    const clearBtn = page.getByRole('button', { name: /Clear|Șterge/i });
+    const clearBtn = page.getByRole('button', { name: /^Clear$|^Șterge$/i }).first();
     await clearBtn.click();
 
     await expect(textarea).toHaveValue('');

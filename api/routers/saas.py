@@ -141,7 +141,6 @@ async def verify_report_hash(doc_hash: str, db: Session = Depends(database.get_d
             "found_in_database": True,
             "sha256": clean_hash,
             "sha256_hash": clean_hash,
-            "source_filename": record.source_filename,
             "verdict": record.verdict,
             "prob_ai": record.prob_ai,
             "prob_human": record.prob_human,
@@ -318,6 +317,13 @@ def create_checkout_session(
 
     stripe_key = os.environ.get("STRIPE_SECRET_KEY")
     if not stripe_key:
+        env = (os.environ.get("ENVIRONMENT") or "development").strip().lower()
+        if env == "production":
+            return {
+                "status": "unconfigured",
+                "message": "Payment gateway is currently unconfigured. Please contact sales or an administrator to upgrade.",
+                "checkout_url": None,
+            }
         return {
             "status": "sandbox",
             "message": "Stripe gateway unconfigured in development/sandbox mode.",

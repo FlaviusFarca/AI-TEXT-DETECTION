@@ -24,10 +24,12 @@ export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) 
       e.preventDefault();
       const nextIdx = (index + 1) % tabs.length;
       onSelectTab(tabs[nextIdx].key);
+      document.getElementById(`tab-${tabs[nextIdx].key}`)?.focus();
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
       const prevIdx = (index - 1 + tabs.length) % tabs.length;
       onSelectTab(tabs[prevIdx].key);
+      document.getElementById(`tab-${tabs[prevIdx].key}`)?.focus();
     }
   };
 

@@ -1,5 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
+import database
+import models_db
 
 def test_auth_register_success(client: TestClient):
     payload = {
@@ -111,19 +113,26 @@ def test_optional_user_invalid_or_expired_token_rejected_401(client: TestClient)
 
 def test_reset_password_flow(client: TestClient):
     import auth
-    import secrets
     # 1. Request reset for valid user
     res = client.post("/api/auth/reset-password-request", json={"email": "developer@textscan.ai"})
     assert res.status_code == 200
     assert "instructions have been dispatched" in res.json()["message"]
 
-    # 2. Generate valid reset token with unique JTI
-    reset_jti = secrets.token_hex(16)
+    # 2. Retrieve user and verify reset_token_jti was stored in database
+    db = database.SessionLocal()
+    user = db.query(models_db.User).filter(models_db.User.email == "developer@textscan.ai").first()
+    assert user is not None
+    assert user.reset_token_jti is not None
+    reset_jti = user.reset_token_jti
+    user_id = user.id
+    db.close()
+
+    # 3. Generate valid reset token with the database-issued JTI
     valid_token = auth.create_access_token(
-        {"sub": "developer@textscan.ai", "id": 1, "type": "password_reset", "jti": reset_jti}
+        {"sub": "developer@textscan.ai", "id": user_id, "type": "password_reset", "jti": reset_jti}
     )
 
-    # 3. Confirm with valid token and new password
+    # 4. Confirm with valid token and new password
     res_confirm = client.post("/api/auth/reset-password-confirm", json={
         "token": valid_token,
         "new_password": "NewSecurePassword2026!"
@@ -131,7 +140,13 @@ def test_reset_password_flow(client: TestClient):
     assert res_confirm.status_code == 200
     assert "successfully updated" in res_confirm.json()["message"]
 
-    # 4. Verify that re-using the exact same consumed token fails (Single-use token invalidation)
+    # Verify that reset_token_jti was cleared in DB upon consumption
+    db = database.SessionLocal()
+    user = db.query(models_db.User).filter(models_db.User.email == "developer@textscan.ai").first()
+    assert user.reset_token_jti is None
+    db.close()
+
+    # 5. Verify that re-using the exact same consumed token fails (Single-use token invalidation)
     res_reuse = client.post("/api/auth/reset-password-confirm", json={
         "token": valid_token,
         "new_password": "AnotherNewPassword2026!"
@@ -139,16 +154,42 @@ def test_reset_password_flow(client: TestClient):
     assert res_reuse.status_code == 400
     assert "used" in res_reuse.json()["detail"].lower() or "invalid" in res_reuse.json()["detail"].lower()
 
-    # 5. Verify login succeeds with new password
+    # 6. Verify login succeeds with new password
     login_res = client.post("/api/auth/login", json={
         "email": "developer@textscan.ai",
         "password": "NewSecurePassword2026!"
     })
     assert login_res.status_code == 200
 
-    # 6. Invalid token returns 400
+    # 7. Invalid token returns 400
     res_bad = client.post("/api/auth/reset-password-confirm", json={
         "token": "invalid_or_expired_jwt_token",
         "new_password": "AnotherPassword123!"
     })
     assert res_bad.status_code == 400
+
+def test_auth_register_invalid_email_format(client: TestClient):
+    payload = {
+        "email": "not-an-email",
+        "password": "ValidPassword123!",
+        "full_name": "Bad Email User"
+    }
+    res = client.post("/api/auth/register", json=payload)
+    assert res.status_code == 422
+
+def test_production_rejects_allow_test_payment_tokens(monkeypatch):
+    import auth
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("ALLOW_TEST_PAYMENT_TOKENS", "true")
+    monkeypatch.setenv("JWT_SECRET", "very-strong-production-jwt-secret-with-plenty-of-entropy-2026!")
+    with pytest.raises(RuntimeError, match="FATAL SECURITY CONFIGURATION: ALLOW_TEST_PAYMENT_TOKENS"):
+        auth.validate_auth_config()
+
+def test_production_rejects_default_db_password(monkeypatch):
+    import database
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:replace-with-secure-database-password-2026@db:5432/app")
+    monkeypatch.setattr(database, "is_sqlite", False)
+    with pytest.raises(RuntimeError, match="FATAL CONFIGURATION: Database password"):
+        database.init_db()
+

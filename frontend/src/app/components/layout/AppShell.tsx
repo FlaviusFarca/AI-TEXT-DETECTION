@@ -77,7 +77,7 @@ export function AppShell({
       }
 
       try {
-        const checkoutRes = await apiClient.post<{ checkout_url?: string; status?: string }>("/api/saas/create-checkout-session", {
+        const checkoutRes = await apiClient.post<{ checkout_url?: string; status?: string; message?: string }>("/api/saas/create-checkout-session", {
           plan,
           success_url: `${window.location.origin}?checkout=success&plan=${encodeURIComponent(plan)}`,
           cancel_url: `${window.location.origin}?checkout=cancelled`,
@@ -86,15 +86,28 @@ export function AppShell({
           window.location.href = checkoutRes.data.checkout_url;
           return;
         }
-      } catch {
-        // Proceed with sandbox token fallback
+        if (checkoutRes.data?.status === "unconfigured") {
+          onShowToast(checkoutRes.data.message || "Online checkout is currently unconfigured. Please contact sales to upgrade.", "info");
+          setShowPricingModal(false);
+          return;
+        }
+      } catch (e: any) {
+        if (e?.response?.status === 503) {
+          onShowToast(e?.response?.data?.detail || "Payment gateway is currently unconfigured. Please contact sales to upgrade.", "info");
+          setShowPricingModal(false);
+          return;
+        }
       }
 
       const paymentToken = `pay_sandbox_${Date.now()}`;
       await apiClient.post("/api/saas/update-plan", { plan, payment_token: paymentToken });
       onShowToast(`Plan successfully updated to ${plan}.`, "success");
     } catch (err: any) {
-      onShowToast(err?.response?.data?.detail || "Failed to update plan", "error");
+      if (err?.response?.status === 503) {
+        onShowToast("Online checkout is currently unconfigured in this environment. Please contact sales or administrator.", "info");
+      } else {
+        onShowToast(err?.response?.data?.detail || "Failed to update plan", "error");
+      }
     }
     setShowPricingModal(false);
   };
