@@ -59,22 +59,19 @@ export function SingleResultCard({
   };
 
   return (
-    <div className={`bg-white border border-slate-200/80 ${leftBorderClass} rounded-2xl p-5 sm:p-6 flex flex-col gap-4.5 hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.06)] transition-all duration-200 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_4px_16px_rgba(0,0,0,0.04)]`}>
+    <div className={`bg-white border border-slate-200/80 ${leftBorderClass} rounded-xl p-5 flex flex-col gap-4 shadow-xs`}>
       {/* Top: Model key + status chip */}
       <div className="flex justify-between items-center">
-        <div className="flex items-center gap-1.5">
-          <span className="text-slate-400 font-mono text-xs font-bold leading-none select-none">+</span>
-          <span className="text-[10px] font-mono font-medium text-slate-500 uppercase tracking-widest">
-            {result.model || `RoBERTa ${modelKey}`}
-          </span>
-        </div>
+        <span className="text-xs font-medium text-slate-500">
+          {result.model || `RoBERTa ${modelKey}`}
+        </span>
         <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md ${badgeClass}`}>
           {verdictLabel}
         </span>
       </div>
 
       {/* Primary metric — Large neutral number centered */}
-      <div className="text-center py-2">
+      <div className="text-center py-1">
         <div className="font-display text-5xl sm:text-6xl font-black text-slate-900 tracking-tight leading-none tabular-nums">
           {probAi.toFixed(1)}<span className="text-3xl font-bold text-slate-400">%</span>
         </div>
@@ -83,19 +80,16 @@ export function SingleResultCard({
         </div>
       </div>
 
-      {/* Progress bar with mono labels & 50% midpoint boundary */}
+      {/* Progress bar */}
       <div className="space-y-1.5">
-        <div className="relative h-2.5 sm:h-3 w-full bg-slate-100/90 rounded-full overflow-hidden p-0.5 border border-slate-200/60 shadow-inner">
-          {/* Subtle 50% decision boundary notch */}
-          <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-slate-300/80 z-10 pointer-events-none" />
+        <div className="relative h-2.5 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/40">
           <div
-            className={`h-full rounded-full transition-all duration-700 ease-out shadow-xs ${progressBarClass}`}
+            className={`h-full rounded-full transition-all duration-500 shadow-xs ${progressBarClass}`}
             style={{ width: `${Math.max(0, Math.min(100, probAi))}%` }}
           />
         </div>
         <div className="flex justify-between items-center text-xs font-mono tabular-nums text-slate-500">
           <span>AI <span className="text-slate-900 font-semibold">{probAi.toFixed(1)}%</span></span>
-          <span className="text-[10px] text-slate-400 select-none">50% BOUNDARY</span>
           <span>Human <span className="text-slate-900 font-semibold">{probHuman.toFixed(1)}%</span></span>
         </div>
       </div>

@@ -57,8 +57,8 @@ export function CompareCard({
             <div className="text-xs sm:text-sm font-bold text-[#0F172A] truncate" title={modelLabel}>
               {modelLabel}
             </div>
-            <div className="font-mono text-[9.5px] text-[#64748B] tracking-wider uppercase whitespace-nowrap">
-              Engine // {modelKey}
+            <div className="text-[10px] text-slate-500 font-normal">
+              Model {modelKey}
             </div>
           </div>
         </div>
@@ -90,19 +90,16 @@ export function CompareCard({
         </div>
       </div>
 
-      {/* ── PRECISION DUAL-TRACK PROGRESS BAR ── */}
+      {/* ── PROGRESS BAR ── */}
       <div className="space-y-1.5">
-        <div className="relative h-2.5 sm:h-3 w-full bg-slate-100/90 rounded-full overflow-hidden p-0.5 border border-slate-200/60 shadow-inner">
-          {/* Subtle 50% decision boundary notch */}
-          <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-slate-300/80 z-10 pointer-events-none" />
+        <div className="relative h-2.5 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/40">
           <div
-            className={`h-full rounded-full transition-all duration-700 ease-out shadow-xs ${progressBarClass}`}
+            className={`h-full rounded-full transition-all duration-500 shadow-xs ${progressBarClass}`}
             style={{ width: `${Math.max(0, Math.min(100, probAi))}%` }}
           />
         </div>
         <div className="flex justify-between items-center text-xs font-mono text-slate-600">
           <span>AI <strong className="text-[#0F172A]">{probAi.toFixed(1)}%</strong></span>
-          <span className="text-[10px] text-slate-400 select-none">50% BOUNDARY</span>
           <span>Human <strong className="text-[#0F172A]">{probHuman.toFixed(1)}%</strong></span>
         </div>
       </div>
