@@ -348,7 +348,9 @@ export function TextEditorPanel({
           {loading ? (
             <>
               <Loader2 size={16} className="animate-spin shrink-0 text-white" />
-              <span className="truncate text-xs sm:text-sm font-semibold text-white">{LOADING_STAGES[loadingStepIdx]}</span>
+              <span className="truncate text-xs sm:text-sm font-semibold text-white">
+                {t(`loading.stage_${loadingStepIdx}`) || LOADING_STAGES[loadingStepIdx]}
+              </span>
             </>
           ) : (
             <span className="font-bold">Detect text</span>

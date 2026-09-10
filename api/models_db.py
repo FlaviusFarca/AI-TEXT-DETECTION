@@ -24,7 +24,7 @@ class ApiKey(Base):
     __tablename__ = "api_keys"
 
     id = Column(String(50), primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     name = Column(String(255), nullable=False)
     key = Column(String(255), unique=True, index=True, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
@@ -36,7 +36,7 @@ class ScanRecord(Base):
     __tablename__ = "scan_records"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
     source_filename = Column(String(255), default="Direct Input")
     text_snippet = Column(Text, nullable=False)
     full_text = Column(Text, nullable=True)

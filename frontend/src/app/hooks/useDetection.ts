@@ -223,8 +223,6 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
     }
   }, [text, selectedModels, threshold, preferBackgroundPolling, pollTaskResult, onScanComplete, onShowToast, t, refreshQuota]);
 
-  const handleDetectTask = useCallback(() => handleDetect({ useTaskPolling: true }), [handleDetect]);
-
   const handleDownloadPDF = useCallback(async (targetResult?: DetectionResult, customFilename?: string) => {
     const resToExport = targetResult || results[0];
     if (!resToExport) return;
@@ -283,7 +281,6 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
     tokensCount,
     numChunks,
     handleDetect,
-    handleDetectTask,
     isPollingTask,
     handleClear,
     restoreAnalysis,

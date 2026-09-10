@@ -143,7 +143,7 @@ describe("useDetection Hook", () => {
     });
 
     await act(async () => {
-      await result.current.handleDetectTask();
+      await result.current.handleDetect();
     });
 
     expect(apiClient.post).toHaveBeenCalledWith(

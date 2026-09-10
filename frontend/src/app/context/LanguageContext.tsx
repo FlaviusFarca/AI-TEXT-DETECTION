@@ -49,6 +49,22 @@ export const translations: Translations = {
     en: "Any text fragment with AI probability ≥ this threshold is flagged as artificially generated.",
     ro: "Orice fragment de text cu probabilitate AI ≥ acest prag este clasificat ca generat artificial.",
   },
+  "loading.stage_0": {
+    en: "Partitioning sliding text chunks...",
+    ro: "Segmentare fragmente de text glisante...",
+  },
+  "loading.stage_1": {
+    en: "Computing RoBERTa attention vectors...",
+    ro: "Calculare vectori de atenție RoBERTa...",
+  },
+  "loading.stage_2": {
+    en: "Correlating stylometric features...",
+    ro: "Corelare caracteristici stilometrice...",
+  },
+  "loading.stage_3": {
+    en: "Calibrating forensic certainty...",
+    ro: "Calibrare certitudine criminalistică...",
+  },
   "toast.offline": {
     en: "No internet connection. Your text has been safely preserved.",
     ro: "Conexiune internet indisponibilă. Textul dvs. este păstrat în siguranță.",

@@ -95,10 +95,7 @@ def create_detection_task(
     now_ts = time.time()
     if now_ts - _last_task_cleanup > 600:
         _last_task_cleanup = now_ts
-        for tid in list(task_store.keys()):
-            t = task_store.get(tid)
-            if t and now_ts - t.get("timestamp", 0) > 3600:
-                task_store.pop(tid, None)
+        task_store.cleanup_expired()
 
     task_id = str(uuid.uuid4())
     client_ip = get_client_ip(request)
@@ -122,7 +119,7 @@ def create_detection_task(
         try:
             from tasks import process_detection_task_celery, celery_app
             # Inspect active workers with a fast ping to verify worker availability
-            inspector = celery_app.control.inspect(timeout=0.3)
+            inspector = celery_app.control.inspect(timeout=0.5)
             active_workers = inspector.ping() if inspector else None
             if active_workers:
                 process_detection_task_celery.apply_async(

@@ -1,0 +1,4 @@
+# TextScan Root Requirements Pointer
+# The primary FastAPI production backend dependencies are located in: api/requirements.txt
+# Legacy Streamlit research prototype dependencies: research/requirements.streamlit.txt
+-r api/requirements.txt

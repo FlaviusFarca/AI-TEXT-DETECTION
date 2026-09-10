@@ -47,13 +47,14 @@ def _migrate_columns():
             table_names = inspector.get_table_names()
             if "users" in table_names:
                 existing_cols = {col["name"] for col in inspector.get_columns("users")}
+                if_not_exists = "" if is_sqlite else "IF NOT EXISTS "
                 if "password_hash" not in existing_cols:
-                    conn.execute(text("ALTER TABLE users ADD COLUMN password_hash VARCHAR(255)"))
+                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_not_exists}password_hash VARCHAR(255)"))
                 if "role" not in existing_cols:
-                    conn.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(50) DEFAULT 'user'"))
+                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_not_exists}role VARCHAR(50) DEFAULT 'user'"))
                 if "is_active" not in existing_cols:
                     default_val = "1" if is_sqlite else "TRUE"
-                    conn.execute(text(f"ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT {default_val}"))
+                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_not_exists}is_active BOOLEAN DEFAULT {default_val}"))
                 conn.commit()
         except Exception as e:
             logger.info("[DB Migration Note]: %s", e)

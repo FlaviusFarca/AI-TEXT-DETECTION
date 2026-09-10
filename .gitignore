@@ -41,8 +41,20 @@ yarn-error.log*
 /*.py
 /*.pdf
 /*.txt
+!requirements.txt
 /*.bat
 /*.ps1
 /*.json
 /*.md
 !README.md
+
+# Research artifacts and checkpoints
+research/*.pt
+research/*.bin
+research/*.onnx
+research/*.parquet
+research/*.csv
+research/*.log
+research/__pycache__/
+research/checkpoints/
+

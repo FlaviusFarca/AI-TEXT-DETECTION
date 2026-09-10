@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, AuthProvider } from '../hooks/useAuth';
 import { apiClient } from '../services/api';
 
 vi.mock('../services/api', () => ({
@@ -17,9 +17,18 @@ describe('useAuth Hook (httpOnly Cookie Flow)', () => {
     vi.clearAllMocks();
   });
 
+  it('throws an error when used outside AuthProvider', () => {
+    // Suppress React boundary console error in test output
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => renderHook(() => useAuth())).toThrow(
+      'useAuth must be used within an AuthProvider'
+    );
+    consoleSpy.mockRestore();
+  });
+
   it('starts unauthenticated when /api/auth/me fails or returns null', async () => {
     (apiClient.get as any).mockRejectedValueOnce(new Error('Unauthorized'));
-    const { result } = renderHook(() => useAuth());
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
 
     await act(async () => {
       await Promise.resolve();
@@ -41,7 +50,7 @@ describe('useAuth Hook (httpOnly Cookie Flow)', () => {
     };
     (apiClient.get as any).mockResolvedValueOnce({ data: mockUser });
 
-    const { result } = renderHook(() => useAuth());
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
 
     await act(async () => {
       await Promise.resolve();
@@ -70,7 +79,7 @@ describe('useAuth Hook (httpOnly Cookie Flow)', () => {
       },
     });
 
-    const { result } = renderHook(() => useAuth());
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
 
     let success = false;
     await act(async () => {
@@ -94,7 +103,7 @@ describe('useAuth Hook (httpOnly Cookie Flow)', () => {
       response: { data: { detail: 'Invalid credentials' } },
     });
 
-    const { result } = renderHook(() => useAuth());
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
 
     let success = false;
     await act(async () => {
@@ -118,7 +127,7 @@ describe('useAuth Hook (httpOnly Cookie Flow)', () => {
     (apiClient.get as any).mockResolvedValueOnce({ data: mockUser });
     (apiClient.post as any).mockResolvedValueOnce({ data: { message: 'Logged out' } });
 
-    const { result } = renderHook(() => useAuth());
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
 
     await act(async () => {
       await Promise.resolve();
