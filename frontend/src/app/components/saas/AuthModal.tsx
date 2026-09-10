@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { X, Lock, Mail, User, Loader2, ArrowRight } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
+import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { ASSET_PATHS } from "../../utils/assets";
 
 interface AuthModalProps {
@@ -19,6 +20,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
   const [fullName, setFullName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const { login, register, authError, setAuthError } = useAuth();
+  const modalRef = useFocusTrap(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -52,7 +54,11 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
         if (e.key === "Escape") onClose();
       }}
     >
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 sm:p-7 relative">
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 sm:p-7 relative focus:outline-none"
+      >
         <button
           onClick={onClose}
           aria-label="Close dialog"

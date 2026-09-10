@@ -122,7 +122,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
 
       {/* Toast Container — fixed bottom-right with pointer-events-none */}
-      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-60 flex flex-col gap-2 items-end pointer-events-none max-w-[calc(100vw-2rem)]">
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[60] flex flex-col gap-2 items-end pointer-events-none max-w-[calc(100vw-2rem)]">
         {toasts.map((toast) => (
           <ToastItem key={toast.id} toast={toast} onRemove={removeToast} />
         ))}

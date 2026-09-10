@@ -120,20 +120,26 @@ def create_detection_task(
     redis_url = os.environ.get("REDIS_URL", "").strip()
     if redis_url:
         try:
-            from tasks import process_detection_task_celery
-            process_detection_task_celery.apply_async(
-                kwargs={
-                    "task_id": task_id,
-                    "text": req.text,
-                    "models": req.models,
-                    "model": req.model,
-                    "threshold": req.threshold,
-                    "user_id": target_user_id,
-                },
-                retry=False,
-            )
-            celery_dispatched = True
-            logger.info("Dispatched task %s to Celery worker", task_id)
+            from tasks import process_detection_task_celery, celery_app
+            # Inspect active workers with a fast ping to verify worker availability
+            inspector = celery_app.control.inspect(timeout=0.3)
+            active_workers = inspector.ping() if inspector else None
+            if active_workers:
+                process_detection_task_celery.apply_async(
+                    kwargs={
+                        "task_id": task_id,
+                        "text": req.text,
+                        "models": req.models,
+                        "model": req.model,
+                        "threshold": req.threshold,
+                        "user_id": target_user_id,
+                    },
+                    retry=False,
+                )
+                celery_dispatched = True
+                logger.info("Dispatched task %s to active Celery worker", task_id)
+            else:
+                logger.warning("Redis connected but no active Celery workers responded; falling back to in-process worker for %s", task_id)
         except Exception as c_err:
             logger.warning("Celery dispatch unavailable (%s), queuing via in-process background worker", c_err)
 
@@ -236,8 +242,7 @@ def batch_detect(
             results.append(res)
 
     try:
-        if user:
-            user.words_used += total_batch_words
+        # Quota was already atomically consumed in check_and_consume_quota (line 221)
 
         for res in results:
             doc_hash = hashlib.sha256(

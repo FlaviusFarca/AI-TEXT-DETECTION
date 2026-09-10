@@ -77,6 +77,27 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
     setSha256Hash("");
   }, [setText]);
 
+  const restoreAnalysis = useCallback((entry: { fullText?: string; textSnippet: string; response: DetectionResponse }) => {
+    setText(entry.fullText || entry.textSnippet || "");
+    if (entry.response) {
+      if (entry.response.results) {
+        setResults(entry.response.results);
+      }
+      if (entry.response.linguistics) {
+        setLinguistics(entry.response.linguistics);
+      }
+      if (entry.response.mode) {
+        setMode(entry.response.mode);
+      }
+      if (entry.response.sha256_hash) {
+        setSha256Hash(entry.response.sha256_hash);
+      } else if (entry.response.results?.[0]?.sha256_hash) {
+        setSha256Hash(entry.response.results[0].sha256_hash);
+      }
+      setError(null);
+    }
+  }, [setText]);
+
   const pollTaskResult = useCallback(async (taskId: string, timeoutMs = 60000): Promise<DetectionResponse> => {
     const startTime = Date.now();
     while (Date.now() - startTime < timeoutMs) {
@@ -256,6 +277,7 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
     handleDetectTask,
     isPollingTask,
     handleClear,
+    restoreAnalysis,
     handleDownloadPDF,
   };
 }

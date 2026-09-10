@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { X, Check, Shield, Layers, Building2, Zap } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
+import { useFocusTrap } from "../../hooks/useFocusTrap";
 
 interface PricingModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ export function PricingModal({
 }: PricingModalProps) {
   const { t } = useLanguage();
   const [annualBilling, setAnnualBilling] = useState(true);
+  const modalRef = useFocusTrap(isOpen, onClose);
 
   // Close on Escape key
   useEffect(() => {
@@ -102,7 +104,14 @@ export function PricingModal({
       />
 
       {/* Modal Container */}
-      <div className="relative w-full max-w-5xl bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-8 z-10 overflow-y-auto max-h-[92vh] my-auto animate-in fade-in zoom-in-95 duration-200">
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pricing-modal-title"
+        className="relative w-full max-w-5xl bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-8 z-10 overflow-y-auto max-h-[92vh] my-auto animate-in fade-in zoom-in-95 duration-200 focus:outline-none"
+      >
         
         {/* Close Button */}
         <button
@@ -119,7 +128,7 @@ export function PricingModal({
             <Zap size={12} />
             Subscription Plans
           </div>
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
+          <h2 id="pricing-modal-title" className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
             {t("pricing.title")}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">

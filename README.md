@@ -111,8 +111,8 @@ TextScan enforces real-time account word quotas prior to running expensive GPU/C
 | Tier | Word Limit | Primary Features |
 | :--- | :--- | :--- |
 | **Free Starter** | 5,000 words/mo | RoBERTa v2 single model, single document upload, basic stylometrics |
-| **Pro Researcher** | 50,000 words/mo | All 3 forensic models, multi-model comparison, batch uploads, signed PDF reports |
-| **Institutional & Lab** | 500,000 words/mo | Dedicated API keys, high rate-limit ceiling, zero-retention guarantee |
+| **Pro Researcher** | 150,000 words/mo | All 3 forensic models, multi-model comparison, batch uploads, signed PDF reports |
+| **Institutional & Lab** | 2,000,000 words/mo | Dedicated API keys, high rate-limit ceiling, zero-retention guarantee |
 
 ---
 

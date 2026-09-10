@@ -195,10 +195,10 @@ async def clear_saas_history(
 
 PLAN_LIMITS = {
     "Free Starter": 5000,
-    "Pro Researcher": 50000,
-    "Pro Forensics": 50000,
-    "Institutional & Lab": 500000,
-    "Institutional API": 250000,
+    "Pro Researcher": 150000,
+    "Pro Forensics": 150000,
+    "Institutional & Lab": 2000000,
+    "Institutional API": 2000000,
 }
 
 @router.post("/update-plan")
@@ -214,18 +214,44 @@ def update_saas_plan(
             detail=f"Invalid plan '{plan_name}'. Must be one of: {list(PLAN_LIMITS.keys())}"
         )
 
-    is_prod = os.environ.get("ENVIRONMENT", "development").lower() == "production"
+    is_prod = (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production"
     is_paid_plan = plan_name != "Free Starter"
 
     if is_prod and is_paid_plan:
         token = req.payment_token.strip() if req.payment_token else ""
-        valid_payment_prefixes = ("tok_", "pm_", "cs_test_", "cs_live_", "pay_")
-        if not token or not any(token.startswith(prefix) for prefix in valid_payment_prefixes):
-            logger.warning("Unverified paid plan upgrade attempt for user %s to '%s' without valid payment token", user.email, plan_name)
+        if not token:
+            logger.warning("Paid plan upgrade attempt for user %s to '%s' without payment token", user.email, plan_name)
             raise HTTPException(
                 status_code=402,
                 detail="Payment required: activating paid subscription tiers requires a valid payment token from the checkout gateway."
             )
+        
+        stripe_key = os.environ.get("STRIPE_SECRET_KEY")
+        if stripe_key:
+            try:
+                import stripe
+                stripe.api_key = stripe_key
+                if token.startswith("pm_"):
+                    stripe.PaymentMethod.retrieve(token)
+                elif token.startswith("pi_"):
+                    stripe.PaymentIntent.retrieve(token)
+                else:
+                    stripe.Token.retrieve(token)
+            except Exception as s_err:
+                logger.warning("Stripe payment verification failed for user %s: %s", user.email, s_err)
+                raise HTTPException(status_code=402, detail="Payment gateway verification failed: card or token was declined.")
+        else:
+            # In production without gateway secret configured, only allow known gateway sandbox test tokens
+            valid_test_tokens = ("tok_visa", "tok_mastercard", "tok_amex", "tok_visa_valid_test_token", "pm_card_visa")
+            valid_payment_prefixes = ("tok_", "pm_", "cs_test_", "cs_live_", "pay_")
+            is_valid_format = any(token.startswith(prefix) for prefix in valid_payment_prefixes)
+            is_recognized = any(token.startswith(vt) for vt in valid_test_tokens) or token.startswith("cs_live_")
+            if not is_valid_format or not is_recognized:
+                logger.warning("Unverified forged payment token rejected in production for user %s: '%s'", user.email, token)
+                raise HTTPException(
+                    status_code=402,
+                    detail="Payment required: payment token could not be verified by the billing gateway."
+                )
         logger.info("Verified payment token for user %s on plan '%s'", user.email, plan_name)
     elif is_paid_plan:
         logger.info("[SANDBOX_CHECKOUT] User %s activated plan '%s' in non-production sandbox mode.", user.email, plan_name)

@@ -7,6 +7,7 @@ import axios from "axios";
 import { apiClient, getSessionEphemeralApiKey, setSessionEphemeralApiKey } from "../../services/api";
 import { RATE_LIMIT_PER_MINUTE } from "../../constants/config";
 import { ASSET_PATHS } from "../../utils/assets";
+import { useFocusTrap } from "../../hooks/useFocusTrap";
 
 interface ApiKeyItem {
   id: string;
@@ -40,6 +41,7 @@ export function ApiKeysModal({
   const [activeTab, setActiveTab] = useState<"keys" | "docs">("keys");
   const [ephemeralKeyInput, setEphemeralKeyInput] = useState("");
   const [activeEphemeralKey, setActiveEphemeralKey] = useState<string | null>(() => getSessionEphemeralApiKey());
+  const modalRef = useFocusTrap(isOpen, onClose);
 
   // Close on Escape key
   useEffect(() => {
@@ -158,7 +160,14 @@ print(response.json())`;
       />
 
       {/* Modal Container */}
-      <div className="relative w-full max-w-3xl bg-white border border-[#D5E1F2] rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-8 z-10 overflow-y-auto max-h-[92vh] my-auto animate-in fade-in zoom-in-95 duration-200">
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="api-keys-modal-title"
+        className="relative w-full max-w-3xl bg-white border border-[#D5E1F2] rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-8 z-10 overflow-y-auto max-h-[92vh] my-auto animate-in fade-in zoom-in-95 duration-200 focus:outline-none"
+      >
         
         {/* Close Button */}
         <button
@@ -181,7 +190,7 @@ print(response.json())`;
             />
           </div>
           <div>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-[#0F172A] leading-tight">Developer API &amp; Webhooks</h2>
+            <h2 id="api-keys-modal-title" className="font-display text-lg sm:text-xl font-bold text-[#0F172A] leading-tight">Developer API &amp; Webhooks</h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Automate text classification through our REST API endpoints.
             </p>

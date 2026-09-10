@@ -248,13 +248,13 @@ def test_saas_update_plan(client):
     assert res.status_code == 200
     data = res.json()
     assert data["plan"] == "Pro Researcher"
-    assert data["words_limit"] == 50000
+    assert data["words_limit"] == 150000
 
     # Verify usage endpoint reflects new plan and limit
     usage_res = client.get("/api/saas/usage", headers=auth_headers)
     assert usage_res.status_code == 200
     assert usage_res.json()["plan"] == "Pro Researcher"
-    assert usage_res.json()["words_limit"] == 50000
+    assert usage_res.json()["words_limit"] == 150000
 
     # Invalid plan returns 400
     bad_res = client.post("/api/saas/update-plan", json={"plan": "SuperUltraEnterprise"}, headers=auth_headers)

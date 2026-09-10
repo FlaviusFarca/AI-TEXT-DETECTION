@@ -146,6 +146,7 @@ export function BatchResultsTable({
       {/* RESULTS CARDS */}
       <div className="space-y-4">
         {paginatedResults.map((r, i) => {
+          const globalIndex = (currentPage - 1) * pageSize + i + 1;
           const aiPct = r.ai_percentage || 0;
           let color = "#059669";
           let bg = "#ECFDF5";
@@ -194,7 +195,7 @@ export function BatchResultsTable({
                 </div>
                 <div className="pt-2">
                   <button
-                    onClick={() => onDownloadPDF(r, `Batch_${i + 1}`)}
+                    onClick={() => onDownloadPDF(r, `Batch_${globalIndex}`)}
                     className="bg-[#4F46E5] text-white hover:bg-[#4338CA] px-4 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-[0_1px_2px_rgba(79,70,229,0.2),0_4px_12px_rgba(79,70,229,0.25)] hover:shadow-[0_2px_4px_rgba(79,70,229,0.25),0_6px_16px_rgba(79,70,229,0.3)]"
                   >
                     <Download size={13} /> Download Signed PDF

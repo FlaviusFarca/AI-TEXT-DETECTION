@@ -58,4 +58,28 @@ describe('SingleResultCard Component', () => {
     fireEvent.click(copyJsonBtn);
     expect(navigator.clipboard.writeText).toHaveBeenCalled();
   });
+
+  it('renders non-English language warning badge when linguistics indicates non-English text', () => {
+    const nonEnglishLinguistics = {
+      language_info: {
+        language: 'Romanian',
+        is_english: false,
+        warning: 'Detected Romanian language.',
+      },
+    };
+
+    render(
+      <SingleResultCard
+        result={mockResult}
+        threshold={50}
+        onDownloadPDF={() => {}}
+        linguistics={nonEnglishLinguistics}
+      />
+    );
+
+    const warningBadge = screen.getByTestId('language-warning-badge');
+    expect(warningBadge).toBeInTheDocument();
+    expect(screen.getByText(/Non-English Language Detected/i)).toBeInTheDocument();
+    expect(screen.getByText(/Detected Romanian language/i)).toBeInTheDocument();
+  });
 });

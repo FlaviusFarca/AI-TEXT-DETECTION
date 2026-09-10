@@ -1,19 +1,20 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useContext } from "react";
 import { apiClient, extractErrorMessage } from "../services/api";
+import { AuthContext, AuthContextType, UserProfile } from "../context/AuthContext";
 
-export interface UserProfile {
-  id: number;
-  email: string;
-  full_name: string;
-  plan: string;
-  words_used: number;
-  words_limit: number;
-  role?: string;
+export type { UserProfile, AuthContextType };
+
+export function useAuth(): AuthContextType {
+  const context = useContext(AuthContext);
+  if (context) {
+    return context;
+  }
+  return useLocalAuth();
 }
 
-export function useAuth() {
+function useLocalAuth(): AuthContextType {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [authError, setAuthError] = useState<string | null>(null);

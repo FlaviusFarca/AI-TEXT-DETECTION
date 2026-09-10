@@ -5,6 +5,7 @@ import Image from "next/image";
 import { X, Copy, Check, ShieldCheck } from "lucide-react";
 import type { DetectionResult } from "../../types";
 import { ASSET_PATHS } from "../../utils/assets";
+import { useFocusTrap } from "../../hooks/useFocusTrap";
 
 interface ShareReportModalProps {
   isOpen: boolean;
@@ -20,27 +21,39 @@ export function ShareReportModal({
   onToast,
 }: ShareReportModalProps) {
   const [copied, setCopied] = useState(false);
+  const [computedHash, setComputedHash] = useState<string>("");
+  const modalRef = useFocusTrap(isOpen, onClose);
 
-  // Close on Escape key
+  // Use genuine SHA-256 hash or deterministic crypto.subtle digest fallback
   useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && isOpen) onClose();
+    if (!result) {
+      setComputedHash("");
+      return;
     }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
-  // Use genuine SHA-256 hash or secure cryptographic fallback
-  const reportHash = React.useMemo(() => {
-    if (!result) return "";
-    if (result.sha256_hash) return result.sha256_hash;
-    const array = new Uint8Array(16);
-    if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
-      window.crypto.getRandomValues(array);
+    if (result.sha256_hash) {
+      setComputedHash(result.sha256_hash);
+      return;
     }
-    const randomHex = Array.from(array, (b) => b.toString(16).padStart(2, "0")).join("");
-    return `${result.model_key}_${Math.abs(Math.round(result.prob_ai * 1000)).toString(16)}_${randomHex}`;
+    const content = `${result.model_key}:${result.label}:${result.prob_ai}:${result.num_chunks || 0}:${result.all_segments?.length || 0}`;
+    const encoder = new TextEncoder();
+    const data = encoder.encode(content);
+    if (typeof window !== "undefined" && window.crypto?.subtle?.digest) {
+      window.crypto.subtle
+        .digest("SHA-256", data)
+        .then((buf) => {
+          const hashArray = Array.from(new Uint8Array(buf));
+          const hashHex = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+          setComputedHash(hashHex);
+        })
+        .catch(() => {
+          setComputedHash(`digest_${result.model_key}_${Math.round(result.prob_ai * 100)}`);
+        });
+    } else {
+      setComputedHash(`digest_${result.model_key}_${Math.round(result.prob_ai * 100)}`);
+    }
   }, [result]);
+
+  const reportHash = result?.sha256_hash || computedHash;
 
   if (!isOpen || !result) return null;
 
@@ -62,7 +75,14 @@ export function ShareReportModal({
       />
 
       {/* Modal Container */}
-      <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-8 z-10 overflow-y-auto max-h-[92vh] my-auto animate-in fade-in zoom-in-95 duration-200">
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="share-modal-title"
+        className="relative w-full max-w-lg bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-8 z-10 overflow-y-auto max-h-[92vh] my-auto animate-in fade-in zoom-in-95 duration-200"
+      >
         
         {/* Close Button */}
         <button

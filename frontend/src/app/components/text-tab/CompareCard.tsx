@@ -1,7 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import { Download } from "lucide-react";
-import type { DetectionResult } from "../../types";
+import type { DetectionResult, LinguisticsData } from "../../types";
 import { calculateConfidence } from "../../utils/confidence";
 import { getVerdictStyles } from "../../utils/semanticColors";
 import { ASSET_PATHS } from "../../utils/assets";
@@ -11,12 +11,14 @@ interface CompareCardProps {
   result: DetectionResult;
   modelLabel: string;
   onDownloadPDF?: () => void;
+  linguistics?: LinguisticsData;
 }
 
 export function CompareCard({
   result,
   modelLabel,
   onDownloadPDF,
+  linguistics,
 }: CompareCardProps) {
   const { t } = useLanguage();
   const probAi = result.prob_ai || 0;
@@ -43,6 +45,17 @@ export function CompareCard({
     50
   );
 
+  const isNonEnglish =
+    linguistics?.language_info?.is_english === false ||
+    result.language_info?.is_english === false ||
+    Boolean(result.language_warning) ||
+    Boolean(linguistics?.language_info?.warning);
+
+  const langWarningText =
+    linguistics?.language_info?.warning ||
+    result.language_warning ||
+    (linguistics?.language_info?.language ? `Detected: ${linguistics.language_info.language}.` : "Model trained primarily on English text.");
+
   return (
     <div
       className={`group bg-white border border-slate-200/80 ${leftBorderClass} rounded-2xl p-4 sm:p-5 hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.06)] transition-all duration-200 flex flex-col gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_4px_16px_rgba(0,0,0,0.04)]`}
@@ -67,6 +80,19 @@ export function CompareCard({
           {verdictLabel}
         </span>
       </div>
+
+      {/* Language guardrail warning badge */}
+      {isNonEnglish && (
+        <div
+          data-testid="language-warning-badge"
+          className="flex items-center gap-1.5 p-2 rounded-xl bg-amber-50/90 border border-amber-200 text-amber-900 text-[11px]"
+        >
+          <span className="text-xs shrink-0">⚠️</span>
+          <span className="truncate">
+            <strong className="font-semibold">Non-English:</strong> {langWarningText} Accuracy may be reduced.
+          </span>
+        </div>
+      )}
 
       {/* ── SCORE & CONFIDENCE ── */}
       <div className="flex items-baseline justify-between gap-3 pt-0.5">

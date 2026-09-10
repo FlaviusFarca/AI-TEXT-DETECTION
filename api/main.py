@@ -243,6 +243,8 @@ guest_quota_limiter = GuestQuotaLimiter(daily_word_limit=1500)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Validate auth security configuration
+    auth.validate_auth_config()
     # Initialize SQL database & tables
     database.init_db()
     # Pre-warm tokenizer
@@ -262,7 +264,10 @@ async def lifespan(app: FastAPI):
 
     yield
 
-is_prod = os.environ.get("ENVIRONMENT") == "production"
+def is_production() -> bool:
+    return (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production"
+
+is_prod = is_production()
 
 app = FastAPI(
     title="TextScan AI Detector API",
@@ -334,10 +339,16 @@ async def csrf_protection_middleware(request: Request, call_next):
 
                 if not is_valid_origin and not token_matches:
                     logger.warning("CSRF validation rejected request from %s on %s", origin, path)
+                    response_headers = {}
+                    req_origin = request.headers.get("origin")
+                    if req_origin:
+                        response_headers["Access-Control-Allow-Origin"] = req_origin
+                        response_headers["Access-Control-Allow-Credentials"] = "true"
                     return Response(
                         content=json.dumps({"detail": "CSRF validation failed: Origin not authorized or missing X-CSRF-Token header."}),
                         status_code=403,
                         media_type="application/json",
+                        headers=response_headers,
                     )
 
     response = await call_next(request)
@@ -403,8 +414,7 @@ def execute_detection_pipeline(
     if db and user_id:
         try:
             target_user = db.query(models_db.User).filter(models_db.User.id == user_id).first()
-            if target_user:
-                target_user.words_used += words_count
+            # Quota was already atomically reserved & incremented in check_and_consume_quota
 
             # Zero Retention & GDPR compliance:
             # Full text is never retained in the database; only a short snippet for history preview

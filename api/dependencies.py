@@ -79,23 +79,56 @@ def check_and_consume_quota(
     Raises HTTPException(402) when word quota allowance is exceeded.
     """
     if user:
-        if user.words_used + words_count > user.words_limit:
-            if is_batch:
-                detail = (
-                    f"Batch word quota exceeded: required {words_count:,} words, "
-                    f"but account only has {max(0, user.words_limit - user.words_used):,} words remaining "
-                    f"({user.words_used:,}/{user.words_limit:,} used). Please upgrade your plan."
+        if db is not None:
+            from sqlalchemy import update
+            stmt = (
+                update(models_db.User)
+                .where(
+                    models_db.User.id == user.id,
+                    (models_db.User.words_used + words_count) <= models_db.User.words_limit
                 )
-            else:
-                detail = (
-                    f"Word quota limit reached: account used {user.words_used:,} of {user.words_limit:,} words allowance. "
-                    f"Please upgrade your plan in the Pricing modal."
-                )
-            raise HTTPException(
-                status_code=status.HTTP_402_PAYMENT_REQUIRED,
-                detail=detail,
+                .values(words_used=models_db.User.words_used + words_count)
             )
-        return user.id
+            result = db.execute(stmt)
+            db.commit()
+            if result.rowcount == 0:
+                db.refresh(user)
+                if is_batch:
+                    detail = (
+                        f"Batch word quota exceeded: required {words_count:,} words, "
+                        f"but account only has {max(0, user.words_limit - user.words_used):,} words remaining "
+                        f"({user.words_used:,}/{user.words_limit:,} used). Please upgrade your plan."
+                    )
+                else:
+                    detail = (
+                        f"Word quota limit reached: account used {user.words_used:,} of {user.words_limit:,} words allowance. "
+                        f"Please upgrade your plan in the Pricing modal."
+                    )
+                raise HTTPException(
+                    status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                    detail=detail,
+                )
+            db.refresh(user)
+            return user.id
+        else:
+            if user.words_used + words_count > user.words_limit:
+                if is_batch:
+                    detail = (
+                        f"Batch word quota exceeded: required {words_count:,} words, "
+                        f"but account only has {max(0, user.words_limit - user.words_used):,} words remaining "
+                        f"({user.words_used:,}/{user.words_limit:,} used). Please upgrade your plan."
+                    )
+                else:
+                    detail = (
+                        f"Word quota limit reached: account used {user.words_used:,} of {user.words_limit:,} words allowance. "
+                        f"Please upgrade your plan in the Pricing modal."
+                    )
+                raise HTTPException(
+                    status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                    detail=detail,
+                )
+            user.words_used += words_count
+            return user.id
     else:
         if guest_quota_limiter is None:
             from main import guest_quota_limiter as gq

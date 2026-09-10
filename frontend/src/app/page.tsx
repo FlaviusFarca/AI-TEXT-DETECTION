@@ -64,6 +64,7 @@ export default function Home() {
     numChunks,
     handleDetect,
     handleClear,
+    restoreAnalysis,
     handleDownloadPDF,
   } = useDetection({
     onScanComplete: addEntry,
@@ -115,7 +116,7 @@ export default function Home() {
   const recentHistory = useMemo(() => history.slice(0, 3), [history]);
 
   const handleSelectHistoryEntry = (entry: HistoryEntry) => {
-    setText(entry.fullText || entry.textSnippet);
+    restoreAnalysis(entry);
     handleSelectTab("text");
     setShowHistoryDrawer(false);
   };
@@ -143,7 +144,7 @@ export default function Home() {
       setShowHistoryDrawer={setShowHistoryDrawer}
       onShowToast={addToast}
     >
-      {activeTab === "text" && (
+      <div className={activeTab === "text" ? "block" : "hidden"}>
         <TextWorkbenchTab
           text={text}
           setText={setText}
@@ -177,9 +178,9 @@ export default function Home() {
           onShare={handleShare}
           onSelectHistoryEntry={handleSelectHistoryEntry}
         />
-      )}
+      </div>
 
-      {activeTab === "file" && (
+      <div className={activeTab === "file" ? "block" : "hidden"}>
         <FileUploadTab
           loadedFiles={loadedFiles}
           selectedFileIndices={selectedFileIndices}
@@ -199,7 +200,7 @@ export default function Home() {
           onExportCSV={exportBatchCSV}
           onDownloadPDF={handleBatchDownloadPDF}
         />
-      )}
+      </div>
 
       {activeTab === "guide" && <ModelGuideTab />}
       {activeTab === "metrics" && <BenchmarkMetricsTab />}

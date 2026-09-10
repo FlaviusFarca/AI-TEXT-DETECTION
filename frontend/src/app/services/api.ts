@@ -51,7 +51,6 @@ if (typeof window !== "undefined" && !getCsrfTokenFromCookie()) {
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (sessionEphemeralApiKey) {
     config.headers["X-API-Key"] = sessionEphemeralApiKey;
-    config.headers["Authorization"] = `Bearer ${sessionEphemeralApiKey}`;
   }
 
   const method = config.method?.toUpperCase();

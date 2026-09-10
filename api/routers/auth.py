@@ -54,7 +54,7 @@ def register(req: RegisterRequest, request: Request, response: Response, db: Ses
     db.refresh(new_user)
 
     token = auth.create_access_token({"sub": new_user.email, "id": new_user.id})
-    is_secure_cookie = os.environ.get("ENVIRONMENT") == "production" and (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
+    is_secure_cookie = (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production" and (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
     csrf_token = secrets.token_hex(24)
     response.set_cookie(
         key="access_token",
@@ -102,7 +102,7 @@ def login(req: LoginRequest, request: Request, response: Response, db: Session =
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
     token = auth.create_access_token({"sub": user.email, "id": user.id})
-    is_secure_cookie = os.environ.get("ENVIRONMENT") == "production" and (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
+    is_secure_cookie = (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production" and (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
     csrf_token = secrets.token_hex(24)
     response.set_cookie(
         key="access_token",
@@ -146,7 +146,7 @@ def logout(response: Response):
 @router.get("/csrf-token")
 def get_csrf_token(request: Request, response: Response):
     token = secrets.token_hex(24)
-    is_secure_cookie = os.environ.get("ENVIRONMENT") == "production" and (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
+    is_secure_cookie = (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production" and (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
     response.set_cookie(
         key="csrf_token",
         value=token,

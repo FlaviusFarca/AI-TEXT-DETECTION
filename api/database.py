@@ -64,6 +64,10 @@ def init_db():
         _migrate_columns()
     except Exception as e:
         if not is_sqlite:
+            environment = os.environ.get("ENVIRONMENT", "development").strip().lower()
+            if environment == "production":
+                logger.critical("Database connection failed in production (%s). Aborting without SQLite fallback.", e)
+                raise RuntimeError(f"Database connection failed in production: {e}") from e
             logger.warning("PostgreSQL unreachable (%s). Falling back to local SQLite database: %s", e, DEFAULT_SQLITE_PATH)
             sqlite_url = f"sqlite:///{DEFAULT_SQLITE_PATH}"
             engine = create_engine(sqlite_url, connect_args={"check_same_thread": False})

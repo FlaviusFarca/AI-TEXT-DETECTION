@@ -23,12 +23,31 @@ test_engine = create_engine(
 )
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
 
+# Redirect global database engine & sessionmaker so lifespan and init_db never touch disk
+database.engine = test_engine
+database.SessionLocal = TestingSessionLocal
+database.is_sqlite = True
+
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_database():
     """Create fresh schema once per test session."""
     models_db.Base.metadata.create_all(bind=test_engine)
     yield
     models_db.Base.metadata.drop_all(bind=test_engine)
+
+@pytest.fixture(autouse=True)
+def isolate_guest_quota_and_rate_limits():
+    """Ensure in-memory rate limiters and guest quota maps are cleanly reset before and after every test."""
+    from main import guest_quota_limiter, rate_limiter
+    if hasattr(guest_quota_limiter, "in_memory") and hasattr(guest_quota_limiter.in_memory, "usage"):
+        guest_quota_limiter.in_memory.usage.clear()
+    if hasattr(rate_limiter, "in_memory") and hasattr(rate_limiter.in_memory, "requests"):
+        rate_limiter.in_memory.requests.clear()
+    yield
+    if hasattr(guest_quota_limiter, "in_memory") and hasattr(guest_quota_limiter.in_memory, "usage"):
+        guest_quota_limiter.in_memory.usage.clear()
+    if hasattr(rate_limiter, "in_memory") and hasattr(rate_limiter.in_memory, "requests"):
+        rate_limiter.in_memory.requests.clear()
 
 @pytest.fixture
 def db_session():

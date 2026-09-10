@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { ToastProvider } from "./components/Toast";
+import { AuthProvider } from "./context/AuthContext";
 import { LanguageProvider } from "./context/LanguageContext";
 import { QuotaProvider } from "./context/QuotaContext";
 import { ServiceWorkerRegister } from "./components/pwa/ServiceWorkerRegister";
@@ -106,12 +107,14 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-[#F9FAFB] text-[#0F172A] font-sans antialiased selection:bg-[#4F46E5] selection:text-white">
         <ToastProvider>
-          <LanguageProvider>
-            <QuotaProvider>
-              <ServiceWorkerRegister />
-              {children}
-            </QuotaProvider>
-          </LanguageProvider>
+          <AuthProvider>
+            <LanguageProvider>
+              <QuotaProvider>
+                <ServiceWorkerRegister />
+                {children}
+              </QuotaProvider>
+            </LanguageProvider>
+          </AuthProvider>
         </ToastProvider>
       </body>
     </html>

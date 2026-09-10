@@ -167,7 +167,15 @@ export function WorkbenchInspector({
                         {item.textSnippet}
                       </p>
                       <span className="font-mono text-[10px] text-slate-400">
-                        {item.timestamp}
+                        {(() => {
+                          try {
+                            const d = new Date(item.timestamp);
+                            if (isNaN(d.getTime())) return item.timestamp;
+                            return `${d.toLocaleDateString([], { month: "short", day: "numeric" })} · ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+                          } catch {
+                            return item.timestamp;
+                          }
+                        })()}
                       </span>
                     </div>
                     <span
@@ -241,6 +249,7 @@ export function WorkbenchInspector({
                 threshold={threshold}
                 onDownloadPDF={() => onDownloadPDF(topResult)}
                 onShare={() => onShare(topResult)}
+                linguistics={linguistics}
               />
             ) : (
               <div className="flex flex-col gap-4">
@@ -250,6 +259,7 @@ export function WorkbenchInspector({
                     result={r}
                     modelLabel={r.model || r.model_key}
                     onDownloadPDF={() => onDownloadPDF(r)}
+                    linguistics={linguistics}
                   />
                 ))}
               </div>

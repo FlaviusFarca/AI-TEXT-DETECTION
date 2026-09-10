@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Download, Check, FileText, Code, Share2 } from "lucide-react";
-import type { DetectionResult } from "../../types";
+import type { DetectionResult, LinguisticsData } from "../../types";
 import { calculateConfidence } from "../../utils/confidence";
 import { getVerdictStyles } from "../../utils/semanticColors";
 import { useLanguage } from "../../context/LanguageContext";
@@ -10,6 +10,7 @@ interface SingleResultCardProps {
   threshold: number;
   onDownloadPDF?: () => void;
   onShare?: () => void;
+  linguistics?: LinguisticsData;
 }
 
 export function SingleResultCard({
@@ -17,6 +18,7 @@ export function SingleResultCard({
   threshold,
   onDownloadPDF,
   onShare,
+  linguistics,
 }: SingleResultCardProps) {
   const { t } = useLanguage();
   const [copiedType, setCopiedType] = useState<"json" | "md" | null>(null);
@@ -73,6 +75,17 @@ export function SingleResultCard({
     setTimeout(() => setCopiedType(null), 2000);
   };
 
+  const isNonEnglish =
+    linguistics?.language_info?.is_english === false ||
+    result.language_info?.is_english === false ||
+    Boolean(result.language_warning) ||
+    Boolean(linguistics?.language_info?.warning);
+
+  const langWarningText =
+    linguistics?.language_info?.warning ||
+    result.language_warning ||
+    (linguistics?.language_info?.language ? `Detected: ${linguistics.language_info.language}.` : "Model trained primarily on English text.");
+
   return (
     <div className={`bg-white border border-slate-200/80 ${leftBorderClass} rounded-2xl p-5 flex flex-col gap-4 shadow-sm`}>
       {/* Top: Model key + status chip */}
@@ -84,6 +97,20 @@ export function SingleResultCard({
           {verdictLabel}
         </span>
       </div>
+
+      {/* Language guardrail warning badge */}
+      {isNonEnglish && (
+        <div
+          data-testid="language-warning-badge"
+          className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50/90 border border-amber-200 text-amber-900 text-xs"
+        >
+          <span className="text-sm shrink-0">⚠️</span>
+          <div className="leading-tight">
+            <span className="font-semibold">Non-English Language Detected:</span>{" "}
+            <span>{langWarningText} Accuracy may be reduced.</span>
+          </div>
+        </div>
+      )}
 
       {/* Primary metric — Circular SVG Donut Gauge Chart */}
       <div className="flex flex-col sm:flex-row items-center justify-center gap-5 py-2">

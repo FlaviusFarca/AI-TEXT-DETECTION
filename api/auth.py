@@ -11,24 +11,37 @@ import models_db
 
 logger = logging.getLogger("textscan.auth")
 
-JWT_SECRET = os.environ.get("JWT_SECRET")
 JWT_ALGORITHM = os.environ.get("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))  # 24 hours
-ENVIRONMENT = os.environ.get("ENVIRONMENT", "development").lower()
 
-if not JWT_SECRET:
-    raise RuntimeError(
-        "FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable is not defined. "
-        "Server startup halted. Please define JWT_SECRET in .env or system environment."
-    )
+def get_jwt_secret() -> str:
+    secret = os.environ.get("JWT_SECRET")
+    if not secret:
+        env = (os.environ.get("ENVIRONMENT") or "development").strip().lower()
+        if env in ("testing", "development"):
+            return "textscan-dev-insecure-test-jwt-secret-key-32chars-min-2026!"
+        raise RuntimeError("FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable is not defined.")
+    return secret
 
-if len(JWT_SECRET) < 32:
-    if ENVIRONMENT == "production":
-        raise RuntimeError(
-            "FATAL SECURITY CONFIGURATION: JWT_SECRET must be at least 32 characters long in production to resist brute-force cryptographic attacks."
-        )
-    else:
-        logger.warning("Security Notice: JWT_SECRET should be at least 32 characters long.")
+def validate_auth_config():
+    """Validated during application lifespan startup rather than at module import time."""
+    secret = os.environ.get("JWT_SECRET")
+    env = (os.environ.get("ENVIRONMENT") or "development").strip().lower()
+    if not secret:
+        if env == "production":
+            raise RuntimeError(
+                "FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable is not defined. "
+                "Server startup halted. Please define JWT_SECRET in .env or system environment."
+            )
+        else:
+            logger.warning("Security Warning: JWT_SECRET environment variable is not defined. Using development fallback.")
+    elif len(secret) < 32:
+        if env == "production":
+            raise RuntimeError(
+                "FATAL SECURITY CONFIGURATION: JWT_SECRET must be at least 32 characters long in production to resist brute-force cryptographic attacks."
+            )
+        else:
+            logger.warning("Security Notice: JWT_SECRET should be at least 32 characters long.")
 
 def hash_password(password: str) -> str:
     """Hash a plaintext password using bcrypt with a salt."""
@@ -52,12 +65,12 @@ def create_access_token(data: dict, expires_delta: Optional[datetime.timedelta] 
     else:
         expire = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
+    return jwt.encode(to_encode, get_jwt_secret(), algorithm=JWT_ALGORITHM)
 
 def decode_access_token(token: str) -> Optional[dict]:
     """Decode and validate a JWT access token."""
     try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        payload = jwt.decode(token, get_jwt_secret(), algorithms=[JWT_ALGORITHM])
         return payload
     except jwt.PyJWTError:
         return None
@@ -103,11 +116,15 @@ def get_optional_current_user(
                 detail="Invalid API key provided.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-        api_key_record.last_used = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-        try:
-            db.commit()
-        except Exception:
-            db.rollback()
+        # Sampled/throttled last_used audit: update DB at most once per 5 minutes per key
+        now_utc = datetime.datetime.now(datetime.timezone.utc)
+        now_str = now_utc.strftime("%Y-%m-%d %H:%M UTC")
+        if not api_key_record.last_used or api_key_record.last_used == "Never" or api_key_record.last_used[:14] != now_str[:14]:
+            api_key_record.last_used = now_str
+            try:
+                db.commit()
+            except Exception:
+                db.rollback()
         return api_key_record.user
 
     # 3. Check httpOnly cookie ('access_token')

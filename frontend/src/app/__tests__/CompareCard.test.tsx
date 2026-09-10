@@ -99,4 +99,28 @@ describe('CompareCard Component', () => {
     fireEvent.click(exportBtn);
     expect(onDownload).toHaveBeenCalledTimes(1);
   });
+
+  it('renders non-English language warning badge when linguistics indicates non-English text', () => {
+    const nonEnglishLinguistics = {
+      language_info: {
+        language: 'French',
+        is_english: false,
+        warning: 'Detected French text.',
+      },
+    };
+
+    render(
+      <CompareCard
+        result={mockAiResult}
+        modelLabel="RoBERTa v2 (Multi-model)"
+        onDownloadPDF={() => {}}
+        linguistics={nonEnglishLinguistics}
+      />
+    );
+
+    const warningBadge = screen.getByTestId('language-warning-badge');
+    expect(warningBadge).toBeInTheDocument();
+    expect(screen.getByText(/Non-English:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Detected French text/i)).toBeInTheDocument();
+  });
 });
