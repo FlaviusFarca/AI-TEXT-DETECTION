@@ -88,12 +88,6 @@ export function WorkbenchInspector({
               Enter or paste content in the editor and click Detect to view AI probability, sentence breakdown, and stylometrics.
             </p>
           </div>
-          <div className="pt-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 bg-slate-50 border border-slate-200/70 px-2.5 py-1 rounded-md">
-              <span>Shortcut:</span>
-              <kbd className="font-mono text-slate-600 font-medium">⌘ + ↵</kbd>
-            </span>
-          </div>
         </div>
 
         {/* Recent Verifications list */}
