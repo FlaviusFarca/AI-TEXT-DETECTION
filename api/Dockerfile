@@ -19,6 +19,16 @@ COPY . .
 # Ensure calibrated stylometric Random Forest model is pre-baked into image
 RUN python -c "import os; from train_stylometric import train_and_save_stylometric_model; os.path.exists('stylometric_rf.joblib') or train_and_save_stylometric_model()"
 
+# Pre-cache RoBERTa model weights from Hugging Face into image cache for offline deployment
+ENV HF_HOME=/app/.cache/huggingface
+RUN python -c "\
+from transformers import RobertaTokenizer, RobertaForSequenceClassification; \
+RobertaTokenizer.from_pretrained('FlaviusA/roberta-v1-ai-detector'); \
+RobertaForSequenceClassification.from_pretrained('FlaviusA/roberta-v1-ai-detector'); \
+RobertaTokenizer.from_pretrained('FlaviusA/roberta-v2-ai-detector'); \
+RobertaForSequenceClassification.from_pretrained('FlaviusA/roberta-v2-ai-detector'); \
+" || echo "HF download deferred or local weights mounted"
+
 # Create non-root user and switch for production security
 RUN adduser --disabled-password --gecos "" appuser && chown -R appuser:appuser /app
 USER appuser

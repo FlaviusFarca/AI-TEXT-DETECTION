@@ -90,25 +90,29 @@ def get_optional_current_user(
     """
     # 1. Check Bearer Token in Authorization header
     if authorization and authorization.startswith("Bearer "):
-        token = authorization.split(" ")[1]
-        payload = decode_access_token(token)
-        if not payload or "sub" not in payload:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Authentication token is expired or invalid. Please sign in again.",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-        email = payload["sub"]
-        user = db.query(models_db.User).filter(models_db.User.email == email).first()
-        if not user:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="User account associated with this token no longer exists.",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-        return user
+        token = authorization.split(" ")[1].strip()
+        if token.startswith("sk_live_"):
+            # Seamlessly support API keys passed via standard Authorization: Bearer sk_live_... header
+            x_api_key = token
+        else:
+            payload = decode_access_token(token)
+            if not payload or "sub" not in payload:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Authentication token is expired or invalid. Please sign in again.",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+            email = payload["sub"]
+            user = db.query(models_db.User).filter(models_db.User.email == email).first()
+            if not user:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="User account associated with this token no longer exists.",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+            return user
 
-    # 2. Check X-API-Key
+    # 2. Check X-API-Key (or Bearer sk_live_...)
     if x_api_key:
         cleaned_key = x_api_key.strip()
         k_hash = hashlib.sha256(cleaned_key.encode("utf-8")).hexdigest()
@@ -121,10 +125,13 @@ def get_optional_current_user(
                 detail="Invalid API key provided.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-        # Backfill key_hash and key_prefix for legacy records
-        if not api_key_record.key_hash:
-            api_key_record.key_hash = k_hash
-            api_key_record.key_prefix = cleaned_key[:12]
+        # Backfill key_hash and key_prefix for legacy records, and null out plaintext key
+        if not api_key_record.key_hash or api_key_record.key is not None:
+            if not api_key_record.key_hash:
+                api_key_record.key_hash = k_hash
+            if not api_key_record.key_prefix:
+                api_key_record.key_prefix = cleaned_key[:12]
+            api_key_record.key = None  # Zero out plaintext in database
             try:
                 db.commit()
             except Exception:

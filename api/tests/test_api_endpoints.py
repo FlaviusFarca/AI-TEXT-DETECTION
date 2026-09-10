@@ -204,9 +204,12 @@ def test_saas_keys_lifecycle(client):
     assert new_key["name"] == "Test Integration Key"
     assert new_key["key"].startswith("sk_live_")
 
-    # Confirm key exists in list
+    # Confirm key exists in list and is masked
     after_res = client.get("/api/saas/keys", headers=auth_headers)
     assert len(after_res.json()["keys"]) == init_count + 1
+    created_in_list = [k for k in after_res.json()["keys"] if k["id"] == new_key["id"]][0]
+    assert "••••••••••••••••" in created_in_list["key"]
+    assert created_in_list["key"] != new_key["key"]
 
 def test_saas_verify_hash(client):
     dummy_hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"

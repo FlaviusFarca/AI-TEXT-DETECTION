@@ -42,6 +42,7 @@ yarn-error.log*
 /*.pdf
 /*.txt
 !requirements.txt
+!Farca_Flavius_Aplicatie_Practica_Spec_Licenta.txt
 /*.bat
 /*.ps1
 /*.json

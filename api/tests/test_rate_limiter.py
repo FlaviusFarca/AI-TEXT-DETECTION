@@ -126,6 +126,18 @@ class TestGuestQuotaLimiter:
         assert limiter.check_and_increment("192.168.1.50", 200) is False
         mock_redis.eval.assert_called_once()
 
+    def test_redis_eval_exception_falls_back_to_incrby(self):
+        limiter = GuestQuotaLimiter(daily_word_limit=1500)
+        mock_redis = MagicMock()
+        mock_redis.eval.side_effect = Exception("Lua script execution error")
+        mock_redis.incrby.return_value = 350
+        limiter.redis_client = mock_redis
+
+        assert limiter.check_and_increment("192.168.1.75", 350) is True
+        mock_redis.eval.assert_called_once()
+        mock_redis.incrby.assert_called_once_with("guest_quota:192.168.1.75", 350)
+        mock_redis.expire.assert_called_once_with("guest_quota:192.168.1.75", 86400)
+
     def test_redis_fallback_first_increment_sets_24h_expiration(self):
         limiter = GuestQuotaLimiter(daily_word_limit=1500)
         mock_redis = MagicMock(spec=["incrby", "decrby", "expire", "get"])

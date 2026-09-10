@@ -1,0 +1,43 @@
+PROIECT DE LICENȚĂ: DETECȚIA TEXTULUI GENERAT DE AI PRIN FINE-TUNING ROBERTA 
+================================================
+
+1. ADRESA REPOSITORY-ULUI (COD SURSĂ)
+------------------------------------------------
+Codul sursă complet al aplicației, reprezentând ultima versiune funcțională, este găzduit pe GitHub la următoarea adresă:
+URL: https://github.com/FlaviusFarca/AI-TEXT-DETECTION.git
+
+2. PAȘII DE COMPILARE
+------------------------------------------------
+Aplicația este dezvoltată utilizând limbajul Python, care este un limbaj interpretat. Din acest motiv, nu există un proces tradițional de "compilare" în cod mașină înainte de rulare. Codul sursă este interpretat și executat direct de către interpretorul Python, iar modelele de Machine Learning sunt încărcate dinamic în memorie.
+
+3. PAȘII DE INSTALARE A APLICAȚIEI
+------------------------------------------------
+Pentru a pregăti mediul de rulare, trebuie parcurși următorii pași într-un terminal (Command Prompt / PowerShell pe Windows sau Terminal pe macOS/Linux):
+
+A. Verificarea prezenței Python:
+   - Asigurați-vă că aveți instalat Python (se recomandă versiunea 3.9 - 3.12).
+   - Comandă: python --version
+
+B. Obținerea codului sursă:
+   git clone https://github.com/FlaviusFarca/AI-TEXT-DETECTION.git
+   cd AI-TEXT-DETECTION/AI_Detector_App
+
+C. Crearea și activarea unui mediu virtual (Recomandat):
+   python -m venv venv
+   - Pentru Windows: venv\Scripts\activate
+   - Pentru Linux/Mac: source venv/bin/activate
+
+D. Instalarea dependențelor software:
+   - Rulați comanda pentru instalarea bibliotecilor necesare (precum streamlit, transformers, torch, pymupdf etc.):
+   pip install -r requirements.txt
+   
+   * Notă importantă: Ponderile rețelelor neuronale RoBERTa (versiunea 1 și 2) necesare pentru detecția de text generat de AI vor fi descărcate și stocate automat în cache-ul local la prima lansare a aplicației.
+
+4. PAȘII DE LANSARE A APLICAȚIEI
+------------------------------------------------
+După ce dependențele au fost instalate cu succes, aplicația web poate fi lansată rulând următoarea comandă în terminal:
+
+streamlit run app.py
+
+În câteva secunde, framework-ul Streamlit va inițializa serverul local, iar interfața grafică se va deschide automat în browserul dumneavoastră web prestabilit. Dacă nu se deschide automat, puteți accesa manual adresa:
+http://localhost:8501

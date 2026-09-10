@@ -29,8 +29,26 @@ def test_database_api_key_lifecycle(db_session):
     assert retrieved.name == "Automated Test Key"
     assert retrieved.key == "sk_live_test1234567890"
 
-    # Clean up test key
+    # Also test zero-plaintext storage
+    hashed_key = models_db.ApiKey(
+        id="test_key_hash_only",
+        user_id=user.id,
+        name="Hash Only Key",
+        key=None,
+        key_hash="fakehash123",
+        key_prefix="sk_live_1234",
+        last_used="Never",
+    )
+    db_session.add(hashed_key)
+    db_session.commit()
+    retrieved_h = db_session.query(models_db.ApiKey).filter(models_db.ApiKey.id == "test_key_hash_only").first()
+    assert retrieved_h is not None
+    assert retrieved_h.key is None
+    assert retrieved_h.key_hash == "fakehash123"
+
+    # Clean up test keys
     db_session.delete(retrieved)
+    db_session.delete(retrieved_h)
     db_session.commit()
 
 def test_database_scan_record_insertion_and_sha256(db_session):

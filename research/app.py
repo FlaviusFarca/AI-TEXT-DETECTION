@@ -19,6 +19,14 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+# ── Session State Initialisation ──────────────────────────────────────────────
+if "last_compare" not in st.session_state:
+    st.session_state["last_compare"] = None
+if "last_result" not in st.session_state:
+    st.session_state["last_result"] = None
+if "text_input" not in st.session_state:
+    st.session_state["text_input"] = ""
+
 # ── Constante ─────────────────────────────────────────────────────────────────
 MAX_TOKENS          = 128           # Max tokens per chunk (RoBERTa limit)
 DEFAULT_THRESHOLD   = 0.5          # Default decision threshold (50%)
@@ -632,7 +640,7 @@ def is_technical_data(text: str) -> bool:
     digit_ratio = digits / len(chars)
     alpha_ratio = alphas / len(chars)
     
-    if digit_ratio > 0.10:
+    if digit_ratio > 0.40:
         return True
     if alpha_ratio < 0.60:
         return True
@@ -997,9 +1005,22 @@ def generate_pdf_report(r, original_pdf_bytes=None):
     from fpdf import FPDF
     import html as html_lib
 
+    font_name = "Helvetica"
+    font_candidates = [
+        ("C:\\Windows\\Fonts\\arial.ttf", "C:\\Windows\\Fonts\\arialbd.ttf"),
+        ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+        ("/usr/share/fonts/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"),
+    ]
+    custom_font_files = None
+    for reg, bold in font_candidates:
+        if os.path.exists(reg) and os.path.exists(bold):
+            custom_font_files = (reg, bold)
+            font_name = "CustomSans"
+            break
+
     class PDF(FPDF):
         def header(self):
-            self.set_font("Arial", "B", 15)
+            self.set_font(font_name, "B", 15)
             self.cell(
                 0,
                 10,
@@ -1011,11 +1032,17 @@ def generate_pdf_report(r, original_pdf_bytes=None):
             self.ln(5)
 
     pdf = PDF()
-    pdf.add_font("Arial", "", "C:\\Windows\\Fonts\\arial.ttf")
-    pdf.add_font("Arial", "B", "C:\\Windows\\Fonts\\arialbd.ttf")
+    if custom_font_files:
+        try:
+            pdf.add_font(font_name, "", custom_font_files[0])
+            pdf.add_font(font_name, "B", custom_font_files[1])
+        except Exception:
+            font_name = "Helvetica"
+    else:
+        font_name = "Helvetica"
 
     pdf.add_page()
-    pdf.set_font("Arial", size=11)
+    pdf.set_font(font_name, size=11)
     pdf.cell(0, 8, f"Timestamp: {timestamp}", new_x="LMARGIN", new_y="NEXT")
     pdf.cell(
         0,
@@ -1034,7 +1061,7 @@ def generate_pdf_report(r, original_pdf_bytes=None):
     )
     pdf.ln(10)
 
-    pdf.set_font("Arial", "B", 12)
+    pdf.set_font(font_name, "B", 12)
     pdf.cell(
         0,
         10,
@@ -1053,23 +1080,23 @@ def generate_pdf_report(r, original_pdf_bytes=None):
         else:
             html_text += f"{safe_text} "
 
-    pdf.set_font("Arial", size=11)
+    pdf.set_font(font_name, size=11)
     pdf.write_html(html_text)
 
     pdf.add_page()
-    pdf.set_font("Arial", "B", 16)
+    pdf.set_font(font_name, "B", 16)
     pdf.set_text_color(0, 0, 0)
     pdf.cell(0, 10, "TEXTSCAN - FORENSIC AUDIT TRAIL", new_x="LMARGIN", new_y="NEXT", align="L")
     pdf.ln(5)
     
-    pdf.set_font("Arial", "", 11)
+    pdf.set_font(font_name, "", 11)
     pdf.set_text_color(50, 50, 50)
     pdf.cell(0, 8, f"Source File: {fname}", new_x="LMARGIN", new_y="NEXT")
     pdf.cell(0, 8, f"SHA-256 Hash: {file_hash}", new_x="LMARGIN", new_y="NEXT")
     pdf.cell(0, 8, f"Analysis Timestamp: {timestamp}", new_x="LMARGIN", new_y="NEXT")
     pdf.cell(0, 8, f"AI Detection Model: {model_used}", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(8)
-    pdf.set_font("Arial", "B", 10)
+    pdf.set_font(font_name, "B", 10)
     pdf.set_text_color(100, 100, 100)
     pdf.cell(0, 8, "This report is cryptographically verifiable and mathematically reproducible.", new_x="LMARGIN", new_y="NEXT")
 

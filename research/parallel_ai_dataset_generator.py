@@ -9,10 +9,16 @@ from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding='utf-8')
 
+# DISCLAIMER: This script was created strictly for academic research and experimental dataset
+# benchmarking for the Bachelor's thesis (Licență Farca Flavius).
+# Use solely in accordance with respective AI platform Terms of Service.
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 # Fișiere de stare și salvare
-STATE_FILENAME = "progress_state.json"
-DATASET_CSV = "dataset_generated.csv"
-INPUT_QUESTIONS_CSV = "hc3_dataset.csv"
+STATE_FILENAME = os.path.join(BASE_DIR, "progress_state.json")
+DATASET_CSV = os.path.join(BASE_DIR, "dataset_generated.csv")
+INPUT_QUESTIONS_CSV = os.path.join(BASE_DIR, "hc3_dataset.csv")
 
 # 5 Intervale de lungime rotite ciclic
 LENGTH_BUCKETS = [

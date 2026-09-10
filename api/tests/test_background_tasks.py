@@ -128,6 +128,16 @@ def test_distributed_task_store_with_mock_redis():
     store.update(test_id, {"progress": 100, "status": "completed"})
     assert json.loads(storage[f"task:{test_id}"])["progress"] == 100
 
+    # Test keys() with Redis client
+    mock_redis.keys.return_value = ["task:test-task-123", "task:test-task-456"]
+    assert store.keys() == ["test-task-123", "test-task-456"]
+    mock_redis.keys.assert_called_with("task:*")
+
+    # Test keys() with in-memory store
+    mem_store = DistributedTaskStore(redis_client=None)
+    mem_store["in-mem-1"] = {"status": "ok"}
+    assert mem_store.keys() == ["in-mem-1"]
+
     # Test pop
     store.pop(test_id)
     assert f"task:{test_id}" not in storage

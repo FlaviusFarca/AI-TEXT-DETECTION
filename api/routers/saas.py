@@ -63,7 +63,7 @@ async def list_saas_keys(
             {
                 "id": k.id,
                 "name": k.name,
-                "key": k.key,
+                "key": f"{k.key_prefix or (k.key[:12] if k.key else 'sk_live_')}••••••••••••••••",
                 "created_at": k.created_at.strftime("%Y-%m-%d") if hasattr(k.created_at, "strftime") and k.created_at else "Recently",
                 "last_used": k.last_used,
             }
@@ -85,7 +85,7 @@ async def create_saas_key(
         id=key_id,
         user_id=user.id,
         name=req.name.strip() if req.name else "Default API Key",
-        key=new_token,
+        key=None,  # Zero-plaintext storage in database
         key_hash=k_hash,
         key_prefix=k_prefix,
         last_used="Never",
@@ -99,7 +99,7 @@ async def create_saas_key(
     return {
         "id": new_key.id,
         "name": new_key.name,
-        "key": new_key.key,
+        "key": new_token,  # Plaintext returned exactly once upon creation
         "created_at": now_iso,
         "last_used": "Never",
     }

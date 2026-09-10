@@ -204,13 +204,16 @@ class GuestQuotaLimiter:
             try:
                 r_key = f"guest_quota:{ip}"
                 if hasattr(self.redis_client, "eval"):
-                    res = self.redis_client.eval(LUA_ATOMIC_GUEST_QUOTA, 1, r_key, words_count, self.daily_limit, 86400)
-                    if res:
-                        # Shadow-sync into in-memory to prevent quota bypass if Redis goes down
-                        val = self.redis_client.get(r_key)
-                        if val:
-                            self.in_memory.usage[ip] = {"words": int(val), "reset_at": time.time() + 86400}
-                    return bool(res)
+                    try:
+                        res = self.redis_client.eval(LUA_ATOMIC_GUEST_QUOTA, 1, r_key, words_count, self.daily_limit, 86400)
+                        if res:
+                            # Shadow-sync into in-memory to prevent quota bypass if Redis goes down
+                            val = self.redis_client.get(r_key)
+                            if val:
+                                self.in_memory.usage[ip] = {"words": int(val), "reset_at": time.time() + 86400}
+                        return bool(res)
+                    except Exception as lua_err:
+                        logger.warning("Redis Lua script failed (%s), falling back to incrby pipeline", lua_err)
                 current = self.redis_client.incrby(r_key, words_count)
                 if current == words_count:
                     self.redis_client.expire(r_key, 86400)
@@ -506,8 +509,9 @@ class TaskDict(dict):
             self._store._sync_task(self._task_id, dict(self))
 
 class DistributedTaskStore:
-    def __init__(self, redis_client=None, default_ttl: int = 3600):
+    def __init__(self, redis_client=None, default_ttl: int = 3600, prefix: str = "task"):
         self.default_ttl = default_ttl
+        self.prefix = prefix
         self.in_memory: Dict[str, Dict[str, Any]] = {}
         self.redis_client = redis_client
 
@@ -525,7 +529,7 @@ class DistributedTaskStore:
                     self.redis_client = None
 
     def _redis_key(self, task_id: str) -> str:
-        return f"task:{task_id}"
+        return f"{self.prefix}:{task_id}"
 
     def _sync_task(self, task_id: str, data: Dict[str, Any]) -> None:
         self.in_memory[task_id] = data

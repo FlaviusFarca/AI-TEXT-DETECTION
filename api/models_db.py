@@ -26,7 +26,7 @@ class ApiKey(Base):
     id = Column(String(50), primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     name = Column(String(255), nullable=False)
-    key = Column(String(255), unique=True, index=True, nullable=False)
+    key = Column(String(255), index=True, nullable=True)
     key_hash = Column(String(64), unique=True, index=True, nullable=True)
     key_prefix = Column(String(20), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))

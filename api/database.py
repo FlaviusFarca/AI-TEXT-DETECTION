@@ -127,7 +127,7 @@ def init_db():
                 id="key_dev_default",
                 user_id=user.id,
                 name="Development Integration Key",
-                key=random_dev_key,
+                key=None,
                 key_hash=k_hash,
                 key_prefix=k_prefix,
                 created_at=user.created_at,

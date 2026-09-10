@@ -108,26 +108,41 @@ def client(db_session):
         yield test_client
     app.dependency_overrides.clear()
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def mock_neural_inference(monkeypatch):
     """
     Fast mock for RoBERTa neural models to accelerate test suites and CI runs.
+    Automatically active for all tests to prevent slow transformer downloads or GPU inference.
     """
     from model_engine import engine
     
     def fake_predict(model_key: str, text: str, threshold: float = 0.5):
         clean_text = text.strip()
         tokens = clean_text.split()
+        if not clean_text:
+            return {
+                "prob_human": 0.0,
+                "prob_ai": 0.0,
+                "num_chunks": 0,
+                "high_ai_segments": [],
+                "all_segments": [],
+                "ai_percentage": 0.0,
+                "label": "Human-Written",
+                "model_key": model_key,
+            }
+        prob_ai = 85.0
+        prob_human = 15.0
+        label = "AI-Generated" if prob_ai >= (threshold * 100) else "Human-Written"
         return {
-            "prob_human": 15.0,
-            "prob_ai": 85.0,
+            "prob_human": prob_human,
+            "prob_ai": prob_ai,
             "num_chunks": 1,
             "high_ai_segments": [
                 {
                     "text": clean_text,
                     "num_tokens": len(tokens),
-                    "human_prob": 15.0,
-                    "ai_prob": 85.0,
+                    "human_prob": prob_human,
+                    "ai_prob": prob_ai,
                     "is_data": False,
                 }
             ],
@@ -135,13 +150,13 @@ def mock_neural_inference(monkeypatch):
                 {
                     "text": clean_text,
                     "num_tokens": len(tokens),
-                    "human_prob": 15.0,
-                    "ai_prob": 85.0,
+                    "human_prob": prob_human,
+                    "ai_prob": prob_ai,
                     "is_data": False,
                 }
             ],
-            "ai_percentage": 85.0,
-            "label": "AI-Generated",
+            "ai_percentage": prob_ai,
+            "label": label,
             "model_key": model_key,
         }
     
