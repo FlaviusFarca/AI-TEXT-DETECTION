@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import { X, Copy, Check, KeyRound, Plus, Terminal, ExternalLink, Code2, Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
 import axios from "axios";
 import { apiClient, getSessionEphemeralApiKey, setSessionEphemeralApiKey } from "../../services/api";
 import { RATE_LIMIT_PER_MINUTE } from "../../constants/config";
+import { ASSET_PATHS } from "../../utils/assets";
 
 interface ApiKeyItem {
   id: string;
@@ -168,9 +170,15 @@ print(response.json())`;
         </button>
 
         {/* Header */}
-        <div className="flex items-start sm:items-center gap-3 mb-5 pr-10">
-          <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 border border-slate-200 shadow-2xs">
-            <KeyRound size={20} />
+        <div className="flex items-start sm:items-center gap-3.5 mb-5 pr-10">
+          <div className="w-11 h-11 rounded-2xl bg-slate-100 p-1 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 border border-slate-200/80 shadow-2xs overflow-hidden">
+            <Image
+              src={ASSET_PATHS.apiKeyMark}
+              alt="API Key Vault"
+              width={44}
+              height={44}
+              className="w-full h-full object-contain"
+            />
           </div>
           <div>
             <h2 className="font-display text-lg sm:text-xl font-bold text-[#0F172A] leading-tight">Developer API &amp; Webhooks</h2>

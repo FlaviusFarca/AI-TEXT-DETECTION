@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { X, Lock, Mail, User, Loader2, ArrowRight } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
+import { ASSET_PATHS } from "../../utils/assets";
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -59,9 +61,15 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
           <X size={18} />
         </button>
 
-        <div className="flex items-center gap-2.5 mb-5">
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[#4F46E5]">
-            <Lock size={20} />
+        <div className="flex items-center gap-3 mb-5">
+          <div className="w-11 h-11 rounded-xl bg-white border border-slate-200/90 flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-2xs">
+            <Image
+              src={ASSET_PATHS.authVault}
+              alt="Security Vault"
+              width={44}
+              height={44}
+              className="w-full h-full object-contain"
+            />
           </div>
           <div>
             <h2 id="auth-modal-title" className="text-lg font-bold text-[#0F172A]">

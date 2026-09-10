@@ -12,6 +12,9 @@ export function getAssetPath(path: string): string {
 export const ASSET_PATHS = {
   icon: getAssetPath("/brand/icon.png"),
   verificationSeal: getAssetPath("/brand/verification_seal.png"),
+  inspectorEmpty: getAssetPath("/brand/inspector_empty.png"),
+  authVault: getAssetPath("/brand/auth_vault.png"),
+  apiKeyMark: getAssetPath("/brand/api_key_mark.png"),
   models: {
     v2: getAssetPath("/brand/model_v2.png"),
     v1: getAssetPath("/brand/model_v1.png"),

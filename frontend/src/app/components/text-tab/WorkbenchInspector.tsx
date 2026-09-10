@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import {
   Clock,
   ArrowRight,
@@ -6,7 +7,6 @@ import {
   AlignLeft,
   Activity,
   ScanText,
-  FileText,
 } from "lucide-react";
 import { SingleResultCard } from "./SingleResultCard";
 import { CompareCard } from "./CompareCard";
@@ -14,6 +14,7 @@ import { HighlightedText } from "./HighlightedText";
 import { LinguisticsPanel } from "./LinguisticsPanel";
 import type { DetectionResult, LinguisticsData, HistoryEntry } from "../../types";
 import { useMounted } from "../../hooks/useMounted";
+import { ASSET_PATHS } from "../../utils/assets";
 
 export interface WorkbenchInspectorProps {
   hasDetected: boolean;
@@ -78,13 +79,20 @@ export function WorkbenchInspector({
         </div>
 
         {/* Empty state core prompt */}
-        <div className="py-8 my-auto text-center space-y-3">
-          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
-            <FileText size={18} />
+        <div className="py-6 my-auto text-center space-y-3">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-2xl p-1 shrink-0 flex items-center justify-center">
+            <Image
+              src={ASSET_PATHS.inspectorEmpty}
+              alt="Analysis Inspector"
+              width={96}
+              height={96}
+              className="w-full h-full object-contain"
+              priority
+            />
           </div>
-          <div className="space-y-1">
+          <div className="space-y-1 max-w-sm mx-auto">
             <h4 className="text-sm font-semibold text-slate-900">No text evaluated yet</h4>
-            <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">
+            <p className="text-xs text-slate-500 leading-relaxed">
               Enter or paste content in the editor and click Detect to view AI probability, sentence breakdown, and stylometrics.
             </p>
           </div>
