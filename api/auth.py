@@ -15,10 +15,17 @@ logger = logging.getLogger("textscan.auth")
 JWT_ALGORITHM = os.environ.get("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))  # 24 hours
 
+KNOWN_INSECURE_SECRETS = {
+    "replace-with-a-cryptographically-secure-random-32char-secret-key-here",
+    "textscan-dev-insecure-test-jwt-secret-key-32chars-min-2026!",
+    "textscan-super-secret-jwt-local-dev-key-2026!",
+    "your-secret-key-here-must-be-at-least-32-characters-long",
+}
+
 def get_jwt_secret() -> str:
     secret = os.environ.get("JWT_SECRET")
     if not secret:
-        env = (os.environ.get("ENVIRONMENT") or "development").strip().lower()
+        env = (os.environ.get("ENVIRONMENT") or "").strip().lower()
         if env in ("testing", "development"):
             return "textscan-dev-insecure-test-jwt-secret-key-32chars-min-2026!"
         raise RuntimeError("FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable is not defined.")
@@ -27,9 +34,9 @@ def get_jwt_secret() -> str:
 def validate_auth_config():
     """Validated during application lifespan startup rather than at module import time."""
     secret = os.environ.get("JWT_SECRET")
-    env = (os.environ.get("ENVIRONMENT") or "development").strip().lower()
+    env = (os.environ.get("ENVIRONMENT") or "").strip().lower()
     if not secret:
-        if env == "production":
+        if env == "production" or env not in ("testing", "development"):
             raise RuntimeError(
                 "FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable is not defined. "
                 "Server startup halted. Please define JWT_SECRET in .env or system environment."
@@ -43,6 +50,12 @@ def validate_auth_config():
             )
         else:
             logger.warning("Security Notice: JWT_SECRET should be at least 32 characters long.")
+    elif env == "production":
+        if secret in KNOWN_INSECURE_SECRETS or "replace-with" in secret.lower():
+            raise RuntimeError(
+                "FATAL SECURITY CONFIGURATION: JWT_SECRET is configured with a known default placeholder value. "
+                "Please generate a random cryptographic secret for production."
+            )
 
 def hash_password(password: str) -> str:
     """Hash a plaintext password using bcrypt with a salt."""

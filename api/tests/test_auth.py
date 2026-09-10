@@ -111,14 +111,16 @@ def test_optional_user_invalid_or_expired_token_rejected_401(client: TestClient)
 
 def test_reset_password_flow(client: TestClient):
     import auth
+    import secrets
     # 1. Request reset for valid user
     res = client.post("/api/auth/reset-password-request", json={"email": "developer@textscan.ai"})
     assert res.status_code == 200
     assert "instructions have been dispatched" in res.json()["message"]
 
-    # 2. Generate valid reset token
+    # 2. Generate valid reset token with unique JTI
+    reset_jti = secrets.token_hex(16)
     valid_token = auth.create_access_token(
-        {"sub": "developer@textscan.ai", "id": 1, "type": "password_reset"}
+        {"sub": "developer@textscan.ai", "id": 1, "type": "password_reset", "jti": reset_jti}
     )
 
     # 3. Confirm with valid token and new password
@@ -129,14 +131,22 @@ def test_reset_password_flow(client: TestClient):
     assert res_confirm.status_code == 200
     assert "successfully updated" in res_confirm.json()["message"]
 
-    # 4. Verify login succeeds with new password
+    # 4. Verify that re-using the exact same consumed token fails (Single-use token invalidation)
+    res_reuse = client.post("/api/auth/reset-password-confirm", json={
+        "token": valid_token,
+        "new_password": "AnotherNewPassword2026!"
+    })
+    assert res_reuse.status_code == 400
+    assert "used" in res_reuse.json()["detail"].lower() or "invalid" in res_reuse.json()["detail"].lower()
+
+    # 5. Verify login succeeds with new password
     login_res = client.post("/api/auth/login", json={
         "email": "developer@textscan.ai",
         "password": "NewSecurePassword2026!"
     })
     assert login_res.status_code == 200
 
-    # 5. Invalid token returns 400
+    # 6. Invalid token returns 400
     res_bad = client.post("/api/auth/reset-password-confirm", json={
         "token": "invalid_or_expired_jwt_token",
         "new_password": "AnotherPassword123!"

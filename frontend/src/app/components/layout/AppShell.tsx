@@ -69,7 +69,28 @@ export function AppShell({
 
   const handleSelectPlan = async (plan: string) => {
     try {
-      const paymentToken = plan === "Free Starter" ? undefined : `pay_sandbox_${Date.now()}`;
+      if (plan === "Free Starter") {
+        await apiClient.post("/api/saas/update-plan", { plan });
+        onShowToast("Plan successfully updated to Free Starter.", "success");
+        setShowPricingModal(false);
+        return;
+      }
+
+      try {
+        const checkoutRes = await apiClient.post<{ checkout_url?: string; status?: string }>("/api/saas/create-checkout-session", {
+          plan,
+          success_url: `${window.location.origin}?checkout=success&plan=${encodeURIComponent(plan)}`,
+          cancel_url: `${window.location.origin}?checkout=cancelled`,
+        });
+        if (checkoutRes.data?.checkout_url) {
+          window.location.href = checkoutRes.data.checkout_url;
+          return;
+        }
+      } catch {
+        // Proceed with sandbox token fallback
+      }
+
+      const paymentToken = `pay_sandbox_${Date.now()}`;
       await apiClient.post("/api/saas/update-plan", { plan, payment_token: paymentToken });
       onShowToast(`Plan successfully updated to ${plan}.`, "success");
     } catch (err: any) {

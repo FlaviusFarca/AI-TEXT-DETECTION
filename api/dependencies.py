@@ -45,14 +45,21 @@ def get_client_ip(request: Request) -> str:
     direct_host = request.client.host if request.client else "127.0.0.1"
 
     if is_trusted_proxy(direct_host):
+        # 1. Prioritize canonical X-Real-IP set by Nginx ($remote_addr cannot be forged by client)
+        real_ip = request.headers.get("X-Real-IP")
+        if real_ip and real_ip.strip():
+            return real_ip.strip()
+
+        # 2. If parsing X-Forwarded-For, traverse right-to-left to find the last untrusted IP
+        # (Client-forged IPs are prepended at parts[0], while legitimate proxies append)
         forwarded = request.headers.get("X-Forwarded-For")
         if forwarded:
             parts = [p.strip() for p in forwarded.split(",") if p.strip()]
             if parts:
-                return parts[0]
-        real_ip = request.headers.get("X-Real-IP")
-        if real_ip and real_ip.strip():
-            return real_ip.strip()
+                for ip in reversed(parts):
+                    if not is_trusted_proxy(ip):
+                        return ip
+                return parts[-1]
 
     return direct_host
 

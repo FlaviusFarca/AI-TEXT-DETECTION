@@ -98,53 +98,53 @@ class ModelEngine:
 
         # Adaptive batch sizing: smaller batches for heavy inputs to limit peak memory
         BATCH_SIZE = 8 if len(valid_inputs) > 24 else 16
-        current_device = device
 
-        for i in range(0, len(valid_inputs), BATCH_SIZE):
-            batch = valid_inputs[i : i + BATCH_SIZE]
-            max_batch_len = max(len(item["input_ids"]) for item in batch)
+        with self._device_lock:
+            current_device = self.loader.device
+            for i in range(0, len(valid_inputs), BATCH_SIZE):
+                batch = valid_inputs[i : i + BATCH_SIZE]
+                max_batch_len = max(len(item["input_ids"]) for item in batch)
 
-            batch_input_ids = []
-            batch_attention_mask = []
-            for item in batch:
-                pad_len = max_batch_len - len(item["input_ids"])
-                batch_input_ids.append(item["input_ids"] + [tokenizer.pad_token_id] * pad_len)
-                batch_attention_mask.append(item["attention_mask"] + [0] * pad_len)
+                batch_input_ids = []
+                batch_attention_mask = []
+                for item in batch:
+                    pad_len = max_batch_len - len(item["input_ids"])
+                    batch_input_ids.append(item["input_ids"] + [tokenizer.pad_token_id] * pad_len)
+                    batch_attention_mask.append(item["attention_mask"] + [0] * pad_len)
 
-            try:
-                b_input_ids = torch.tensor(batch_input_ids).to(current_device)
-                b_att_mask = torch.tensor(batch_attention_mask).to(current_device)
-
-                with torch.no_grad():
-                    logits = model(input_ids=b_input_ids, attention_mask=b_att_mask).logits
-                    probs = torch.softmax(logits, dim=-1).cpu().tolist()
-            except RuntimeError as e:
-                if "out of memory" in str(e).lower() or "cuda" in str(e).lower():
-                    # Clear GPU memory and switch permanently to CPU for remaining batches in this request
-                    with self._device_lock:
-                        self.loader.clear_gpu_cache()
-                        current_device = torch.device("cpu")
-                        model = model.to(current_device)
+                try:
                     b_input_ids = torch.tensor(batch_input_ids).to(current_device)
                     b_att_mask = torch.tensor(batch_attention_mask).to(current_device)
+
                     with torch.no_grad():
                         logits = model(input_ids=b_input_ids, attention_mask=b_att_mask).logits
                         probs = torch.softmax(logits, dim=-1).cpu().tolist()
-                else:
-                    raise e
+                except RuntimeError as e:
+                    if "out of memory" in str(e).lower() or "cuda" in str(e).lower():
+                        # Clear GPU memory and switch permanently to CPU for remaining batches in this request
+                        self.loader.clear_gpu_cache()
+                        current_device = torch.device("cpu")
+                        model = model.to(current_device)
+                        b_input_ids = torch.tensor(batch_input_ids).to(current_device)
+                        b_att_mask = torch.tensor(batch_attention_mask).to(current_device)
+                        with torch.no_grad():
+                            logits = model(input_ids=b_input_ids, attention_mask=b_att_mask).logits
+                            probs = torch.softmax(logits, dim=-1).cpu().tolist()
+                    else:
+                        raise e
 
-            for j, prob in enumerate(probs):
-                w = valid_weights[i + j]
-                human_probs.append(prob[0])
-                ai_probs.append(prob[1])
-                chunk_weights.append(w)
-                chunk_details.append({
-                    "text": valid_texts[i + j],
-                    "ai_prob": prob[1] * 100.0,
-                    "is_data": False,
-                    "idx": chunk_order_map[i + j],
-                    "num_tokens": w
-                })
+                for j, prob in enumerate(probs):
+                    w = valid_weights[i + j]
+                    human_probs.append(prob[0])
+                    ai_probs.append(prob[1])
+                    chunk_weights.append(w)
+                    chunk_details.append({
+                        "text": valid_texts[i + j],
+                        "ai_prob": prob[1] * 100.0,
+                        "is_data": False,
+                        "idx": chunk_order_map[i + j],
+                        "num_tokens": w
+                    })
 
         chunk_details.sort(key=lambda x: x["idx"])
         for c in chunk_details:

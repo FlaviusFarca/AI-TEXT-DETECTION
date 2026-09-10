@@ -349,7 +349,11 @@ export function TextEditorPanel({
             <>
               <Loader2 size={16} className="animate-spin shrink-0 text-white" />
               <span className="truncate text-xs sm:text-sm font-semibold text-white">
-                {t(`loading.stage_${loadingStepIdx}`) || LOADING_STAGES[loadingStepIdx]}
+                {(() => {
+                  const stageKey = `loading.stage_${loadingStepIdx}`;
+                  const translated = t(stageKey);
+                  return translated !== stageKey ? translated : LOADING_STAGES[loadingStepIdx] || LOADING_STAGES[0];
+                })()}
               </span>
             </>
           ) : (

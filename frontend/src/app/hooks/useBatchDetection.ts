@@ -127,11 +127,19 @@ export function useBatchDetection({ selectedModels, onShowToast }: UseBatchDetec
     if (batchResults.length === 0) return;
     let url: string | null = null;
     try {
+      const sanitizeCsvCell = (val: string): string => {
+        let str = (val || "").replace(/"/g, '""');
+        if (/^[=+\-@\t\r]/.test(str)) {
+          str = "'" + str;
+        }
+        return str;
+      };
+
       let csv = "Filename,AI_Probability,Human_Probability,Verdict,Model,Chunks_Analyzed\n";
       batchResults.forEach((r) => {
-        const safeFname = (r.source_filename || "").replace(/"/g, '""');
-        const safeVerdict = (r.label || "").replace(/"/g, '""');
-        const safeModel = (r.model || "").replace(/"/g, '""');
+        const safeFname = sanitizeCsvCell(r.source_filename || "");
+        const safeVerdict = sanitizeCsvCell(r.label || "");
+        const safeModel = sanitizeCsvCell(r.model || "");
         csv += `"${safeFname}",${r.prob_ai.toFixed(2)},${r.prob_human.toFixed(2)},"${safeVerdict}","${safeModel}",${r.num_chunks}\n`;
       });
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });

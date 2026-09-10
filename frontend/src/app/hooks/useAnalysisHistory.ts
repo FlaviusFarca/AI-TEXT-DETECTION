@@ -80,8 +80,8 @@ export function useAnalysisHistory() {
           : `hist_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
         timestamp: new Date().toISOString(),
         textSnippet: inputText.trim().slice(0, 65) + (inputText.trim().length > 65 ? "..." : ""),
-        // Client-only ephemeral buffer: capped to 5,000 characters and isolated to sessionStorage (never sent to backend)
-        fullText: inputText.slice(0, 5000),
+        // Client-only ephemeral buffer: capped to 150,000 characters and isolated to sessionStorage (never sent to backend)
+        fullText: inputText.slice(0, 150000),
         response: result,
       };
 

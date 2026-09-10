@@ -25,8 +25,14 @@ self.addEventListener('install', (event) => {
     return;
   }
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS);
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.allSettled(
+        STATIC_ASSETS.map((url) =>
+          cache.add(url).catch((err) => {
+            console.warn('[PWA] Optional static asset skipped:', url, err);
+          })
+        )
+      );
     }).then(() => self.skipWaiting())
   );
 });

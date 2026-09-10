@@ -192,11 +192,39 @@ def change_password(
     return {"status": "success", "message": "Password successfully updated."}
 
 class ResetPasswordRequest(BaseModel):
-    email: str
+    email: EmailStr
 
 class ResetPasswordConfirm(BaseModel):
     token: str
     new_password: str
+
+# In-memory store for used reset token JTIs: jti -> expiry_timestamp
+_used_reset_jtis: dict[str, float] = {}
+
+def _is_jti_used(jti: str) -> bool:
+    try:
+        from main import redis_client
+        if redis_client:
+            return bool(redis_client.exists(f"used_jti:{jti}"))
+    except Exception:
+        pass
+
+    import time
+    now = time.time()
+    for k in list(_used_reset_jtis.keys()):
+        if _used_reset_jtis[k] < now:
+            _used_reset_jtis.pop(k, None)
+    return jti in _used_reset_jtis
+
+def _mark_jti_used(jti: str, ttl_seconds: int = 1800) -> None:
+    try:
+        from main import redis_client
+        if redis_client:
+            redis_client.setex(f"used_jti:{jti}", ttl_seconds, "1")
+    except Exception:
+        pass
+    import time
+    _used_reset_jtis[jti] = time.time() + ttl_seconds
 
 @router.post("/reset-password-request")
 def reset_password_request(
@@ -208,13 +236,28 @@ def reset_password_request(
     rate_key = f"reset_{get_client_ip(request)}"
     if not rate_limiter.check(rate_key):
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many password reset requests. Please wait before retrying.")
-    email_clean = req.email.strip().lower()
+    email_clean = str(req.email).strip().lower()
     user = db.query(models_db.User).filter(models_db.User.email == email_clean).first()
     if user:
+        jti = secrets.token_hex(16)
+        now_dt = datetime.datetime.now(datetime.timezone.utc)
         reset_token = auth.create_access_token(
-            {"sub": user.email, "id": user.id, "type": "password_reset"},
+            {
+                "sub": user.email,
+                "id": user.id,
+                "type": "password_reset",
+                "jti": jti,
+                "iat": int(now_dt.timestamp()),
+            },
             expires_delta=datetime.timedelta(minutes=30)
         )
+        # Dispatch transactional email via SMTP if configured
+        try:
+            from services.email import send_password_reset_email
+            send_password_reset_email(to_email=user.email, reset_token=reset_token)
+        except Exception as mail_err:
+            logger.error("Could not dispatch password reset email: %s", mail_err)
+
         env = (os.environ.get("ENVIRONMENT") or "development").strip().lower()
         if env != "production":
             logger.info("DEV MODE: Password reset token for %s: %s", email_clean, reset_token)
@@ -239,15 +282,28 @@ def reset_password_confirm(
     if not payload or payload.get("type") != "password_reset" or "sub" not in payload:
         raise HTTPException(status_code=400, detail="Invalid or expired reset token.")
 
+    jti = payload.get("jti")
+    if not jti or _is_jti_used(jti):
+        raise HTTPException(status_code=400, detail="Invalid, expired, or already used reset token.")
+
     email = payload.get("sub")
     user = db.query(models_db.User).filter(models_db.User.email == email).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
 
+    token_iat = payload.get("iat")
+    if token_iat and getattr(user, "password_changed_at", None):
+        pw_changed = user.password_changed_at
+        changed_ts = pw_changed.replace(tzinfo=datetime.timezone.utc).timestamp() if pw_changed.tzinfo is None else pw_changed.timestamp()
+        if changed_ts > (token_iat + 1):
+            raise HTTPException(status_code=400, detail="Invalid, expired, or already used reset token.")
+
     if len(req.new_password.strip()) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
 
     user.password_hash = auth.hash_password(req.new_password)
+    user.password_changed_at = datetime.datetime.now(datetime.timezone.utc)
+    _mark_jti_used(jti, ttl_seconds=1800)
     db.commit()
     logger.info("Password successfully reset via token for user: %s", email)
     return {"status": "success", "message": "Password has been successfully updated. You may now log in with your new credentials."}

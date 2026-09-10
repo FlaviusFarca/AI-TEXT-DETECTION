@@ -96,6 +96,7 @@ def test_init_db_in_production_does_not_seed_developer_user(monkeypatch, tmp_pat
     ProdSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=prod_engine)
     
     monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("ALLOW_SQLITE_IN_PRODUCTION", "true")
     monkeypatch.setattr(database, "engine", prod_engine)
     monkeypatch.setattr(database, "SessionLocal", ProdSessionLocal)
     monkeypatch.setattr(database, "DATABASE_URL", prod_db_url)
@@ -111,6 +112,26 @@ def test_init_db_in_production_does_not_seed_developer_user(monkeypatch, tmp_pat
         assert len(keys) == 0
     finally:
         session.close()
+
+def test_production_rejects_sqlite_without_override(monkeypatch, tmp_path):
+    import database
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    test_db_file = tmp_path / "prod_reject.db"
+    prod_db_url = f"sqlite:///{test_db_file}"
+    prod_engine = create_engine(prod_db_url, connect_args={"check_same_thread": False})
+    ProdSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=prod_engine)
+
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.delenv("ALLOW_SQLITE_IN_PRODUCTION", raising=False)
+    monkeypatch.setattr(database, "engine", prod_engine)
+    monkeypatch.setattr(database, "SessionLocal", ProdSessionLocal)
+    monkeypatch.setattr(database, "DATABASE_URL", prod_db_url)
+    monkeypatch.setattr(database, "is_sqlite", True)
+
+    with pytest.raises(RuntimeError, match="FATAL CONFIGURATION: SQLite is not permitted in production"):
+        database.init_db()
 
 def test_init_db_in_development_seeds_developer_user(monkeypatch, tmp_path):
     import database

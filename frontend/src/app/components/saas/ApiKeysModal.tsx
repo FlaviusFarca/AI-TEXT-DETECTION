@@ -131,7 +131,13 @@ export function ApiKeysModal({
       ? process.env.NEXT_PUBLIC_API_URL || window.location.origin
       : "http://localhost:8000");
 
-  const primaryKey = keys.length > 0 ? keys[0].key : "sk_live_...";
+  const isMaskedKey = (keyStr: string) => !keyStr || keyStr.includes("•") || keyStr.endsWith("...");
+
+  const primaryKey =
+    (activeEphemeralKey && !isMaskedKey(activeEphemeralKey) && activeEphemeralKey) ||
+    keys.find((k) => !isMaskedKey(k.key))?.key ||
+    "YOUR_SECRET_API_KEY";
+
   const curlSnippet = `curl -X POST "${effectiveApiBaseUrl}/api/detect" \\
   -H "Authorization: Bearer ${primaryKey}" \\
   -H "Content-Type: application/json" \\
@@ -313,16 +319,22 @@ print(response.json())`;
                           <button
                             type="button"
                             onClick={() => {
+                              if (isMaskedKey(k.key)) {
+                                if (onToast) onToast("Full secret key is not stored for security. Enter your key in the custom field below.", "info");
+                                return;
+                              }
                               setSessionEphemeralApiKey(k.key);
                               setActiveEphemeralKey(k.key);
                               if (onToast) onToast(`Applied "${k.name}" as active session key.`, "success");
                             }}
-                            title="Use as in-memory session key"
+                            title={isMaskedKey(k.key) ? "Full plaintext key is only shown once at creation. Paste your saved key below to use as session key." : "Use as in-memory session key"}
                             aria-label={`Use ${k.name} as active session key`}
-                            className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-slate-900 ${
-                              activeEphemeralKey === k.key
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-300"
-                                : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                            className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-slate-900 ${
+                              isMaskedKey(k.key)
+                                ? "border-slate-200 text-slate-400 bg-slate-50 cursor-not-allowed opacity-75"
+                                : activeEphemeralKey === k.key
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-300 cursor-pointer"
+                                : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
                             }`}
                           >
                             {activeEphemeralKey === k.key ? (

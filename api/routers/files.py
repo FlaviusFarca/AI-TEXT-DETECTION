@@ -14,6 +14,7 @@ router = APIRouter(prefix="/api", tags=["Files"])
 MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024  # 25 MB per single file
 MAX_FILES_PER_REQUEST = 20               # Maximum 20 files per upload batch
 MAX_CUMULATIVE_BATCH_BYTES = 50 * 1024 * 1024  # 50 MB cumulative payload ceiling
+MAX_CUMULATIVE_WORDS = 50000              # Cap cumulative parsed words to prevent resource exhaustion
 MAX_PDF_PAGES = 100                      # Cap PDF page processing to prevent CPU starvation / DoS
 
 @router.post("/parse-files")
@@ -41,6 +42,7 @@ async def parse_files(
 
     parsed_files = []
     total_batch_bytes = 0
+    total_batch_words = 0
 
     for file in files:
         fname = file.filename or "uploaded_file"
@@ -156,6 +158,22 @@ async def parse_files(
             error = f"Failed to extract text: {str(e)}"
 
         final_text = extracted_text.strip() if extracted_text else ""
+        if final_text and not error:
+            words = final_text.split()
+            word_count = len(words)
+            if total_batch_words + word_count > MAX_CUMULATIVE_WORDS:
+                allowed_words = max(0, MAX_CUMULATIVE_WORDS - total_batch_words)
+                if allowed_words > 0:
+                    final_text = " ".join(words[:allowed_words]) + f"\n\n[Note: Batch processing capped at {MAX_CUMULATIVE_WORDS} cumulative words]"
+                    total_batch_words = MAX_CUMULATIVE_WORDS
+                    truncated = True
+                else:
+                    final_text = ""
+                    error = f"Cumulative batch word limit ({MAX_CUMULATIVE_WORDS} words) reached. Content omitted."
+                    truncated = True
+            else:
+                total_batch_words += word_count
+
         item_dict = {
             "filename": fname,
             "text": final_text,

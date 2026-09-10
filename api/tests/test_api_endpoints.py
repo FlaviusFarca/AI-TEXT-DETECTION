@@ -398,11 +398,18 @@ def test_untrusted_direct_client_spoofed_forwarded_for_rejected():
     req.headers = {"X-Forwarded-For": "1.2.3.4, 5.6.7.8"}
     assert get_client_ip(req) == "198.51.100.77"
 
-    # Trusted proxy sending X-Forwarded-For should have the original client IP extracted
+    # Trusted proxy sending X-Forwarded-For should have the outermost untrusted client IP extracted (right-to-left traversal)
     trusted_req = MagicMock()
     trusted_req.client.host = "172.18.0.2"
-    trusted_req.headers = {"X-Forwarded-For": "203.0.113.88, 172.18.0.2"}
+    # Attacker prepended "1.2.3.4", real client is "203.0.113.88", internal proxy appended "172.18.0.3"
+    trusted_req.headers = {"X-Forwarded-For": "1.2.3.4, 203.0.113.88, 172.18.0.3"}
     assert get_client_ip(trusted_req) == "203.0.113.88"
+
+    # X-Real-IP takes precedence when sent by trusted proxy
+    real_ip_req = MagicMock()
+    real_ip_req.client.host = "127.0.0.1"
+    real_ip_req.headers = {"X-Real-IP": "198.51.100.99", "X-Forwarded-For": "1.2.3.4"}
+    assert get_client_ip(real_ip_req) == "198.51.100.99"
 
 def test_invalid_model_returns_400(client):
     res = client.post("/api/detect", json={"text": "A valid test text.", "models": ["nonexistent_model"]})

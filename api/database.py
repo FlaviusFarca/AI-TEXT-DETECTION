@@ -1,5 +1,4 @@
 import os
-import sqlite3
 import logging
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import declarative_base, sessionmaker
@@ -55,6 +54,8 @@ def _migrate_columns():
                 if "is_active" not in existing_cols:
                     default_val = "1" if is_sqlite else "TRUE"
                     conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_not_exists}is_active BOOLEAN DEFAULT {default_val}"))
+                if "password_changed_at" not in existing_cols:
+                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_not_exists}password_changed_at TIMESTAMP"))
                 conn.commit()
             if "api_keys" in table_names:
                 existing_key_cols = {col["name"] for col in inspector.get_columns("api_keys")}
@@ -89,7 +90,16 @@ def init_db():
         else:
             raise
 
-    environment = os.environ.get("ENVIRONMENT", "development").lower()
+    environment = os.environ.get("ENVIRONMENT", "development").strip().lower()
+    if environment == "production" and is_sqlite:
+        allow_sqlite = os.environ.get("ALLOW_SQLITE_IN_PRODUCTION", "false").strip().lower() in ("true", "1")
+        if not allow_sqlite:
+            logger.critical("FATAL CONFIGURATION: SQLite is not permitted in production. Configure DATABASE_URL for PostgreSQL.")
+            raise RuntimeError(
+                "FATAL CONFIGURATION: SQLite is not permitted in production environment. "
+                "Please configure DATABASE_URL for PostgreSQL (postgresql://...) or set ALLOW_SQLITE_IN_PRODUCTION=true."
+            )
+
     if environment == "production":
         logger.info("Production environment active: skipping automatic developer account and API key seeding.")
         return

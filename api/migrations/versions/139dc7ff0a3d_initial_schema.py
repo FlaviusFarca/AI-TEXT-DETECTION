@@ -31,6 +31,7 @@ def upgrade() -> None:
         sa.Column('words_used', sa.Integer(), server_default='0'),
         sa.Column('words_limit', sa.Integer(), server_default='5000'),
         sa.Column('created_at', sa.DateTime(), nullable=True),
+        sa.Column('password_changed_at', sa.DateTime(), nullable=True),
     )
     op.create_index(op.f('ix_users_email'), 'users', ['email'], unique=True)
     op.create_index(op.f('ix_users_id'), 'users', ['id'], unique=False)

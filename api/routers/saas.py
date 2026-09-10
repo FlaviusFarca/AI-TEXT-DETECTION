@@ -252,14 +252,26 @@ def update_saas_plan(
                 if token.startswith("pm_"):
                     stripe.PaymentMethod.retrieve(token)
                 elif token.startswith("pi_"):
-                    stripe.PaymentIntent.retrieve(token)
+                    intent = stripe.PaymentIntent.retrieve(token)
+                    if getattr(intent, "status", "") != "succeeded":
+                        raise HTTPException(status_code=402, detail="Payment has not succeeded.")
+                    PLAN_PRICES_CENTS = {"Pro Researcher": 1900, "Institutional & Lab": 9900}
+                    required_cents = PLAN_PRICES_CENTS.get(plan_name)
+                    if required_cents and getattr(intent, "amount", 0) < required_cents:
+                        raise HTTPException(
+                            status_code=402,
+                            detail=f"Payment amount (${intent.amount/100:.2f}) is less than required plan price (${required_cents/100:.2f})."
+                        )
                 else:
                     stripe.Token.retrieve(token)
+            except HTTPException:
+                raise
             except Exception as s_err:
                 logger.warning("Stripe payment verification failed for user %s: %s", user.email, s_err)
                 raise HTTPException(status_code=402, detail="Payment gateway verification failed: card or token was declined.")
         elif allow_mock:
             # Explicit test flag for CI / automated tests
+            logger.warning("ALLOW_TEST_PAYMENT_TOKENS active for user %s (plan=%s)", user.email, plan_name)
             valid_test_tokens = {"tok_visa", "tok_mastercard", "tok_amex", "tok_visa_valid_test_token", "pm_card_visa"}
             if token not in valid_test_tokens:
                 logger.warning("Unrecognized test payment token rejected: %s", token)
@@ -288,3 +300,53 @@ def update_saas_plan(
         "words_limit": user.words_limit,
         "words_used": user.words_used,
     }
+
+class CheckoutSessionRequest(BaseModel):
+    plan: str
+    success_url: Optional[str] = None
+    cancel_url: Optional[str] = None
+
+@router.post("/create-checkout-session")
+def create_checkout_session(
+    req: CheckoutSessionRequest,
+    user: models_db.User = Depends(auth.get_current_user),
+):
+    raw_plan = req.plan.strip()
+    plan_name = PLAN_ALIASES.get(raw_plan.lower(), raw_plan)
+    if plan_name not in PLAN_LIMITS or plan_name == "Free Starter":
+        raise HTTPException(status_code=400, detail="Invalid plan selected for checkout.")
+
+    stripe_key = os.environ.get("STRIPE_SECRET_KEY")
+    if not stripe_key:
+        return {
+            "status": "sandbox",
+            "message": "Stripe gateway unconfigured in development/sandbox mode.",
+            "checkout_url": None,
+        }
+
+    try:
+        import stripe
+        stripe.api_key = stripe_key
+        PLAN_PRICES_CENTS = {"Pro Researcher": 1900, "Institutional & Lab": 9900}
+        amount = PLAN_PRICES_CENTS.get(plan_name, 1900)
+        domain = os.environ.get("CORS_ORIGINS", "https://textscan.ai").split(",")[0].strip()
+        session = stripe.checkout.Session.create(
+            payment_method_types=["card"],
+            line_items=[{
+                "price_data": {
+                    "currency": "usd",
+                    "product_data": {"name": f"TextScan Studio - {plan_name}"},
+                    "unit_amount": amount,
+                },
+                "quantity": 1,
+            }],
+            mode="payment",
+            client_reference_id=str(user.id),
+            customer_email=user.email,
+            success_url=req.success_url or f"{domain}?checkout=success&plan={plan_name}",
+            cancel_url=req.cancel_url or f"{domain}?checkout=cancelled",
+        )
+        return {"status": "success", "checkout_url": session.url, "session_id": session.id}
+    except Exception as err:
+        logger.error("Failed to create Stripe Checkout session for user %s: %s", user.email, err)
+        raise HTTPException(status_code=500, detail=f"Failed to initialize payment gateway: {err}")
