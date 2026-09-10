@@ -8,29 +8,52 @@ export function ServiceWorkerRegister() {
   const [wasOffline, setWasOffline] = useState(false);
 
   useEffect(() => {
-    // Register Service Worker in production / supported environments
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("/sw.js")
-        .then((reg) => {
-          // Check for worker updates
-          reg.onupdatefound = () => {
-            const installingWorker = reg.installing;
-            if (installingWorker) {
-              installingWorker.onstatechange = () => {
-                if (installingWorker.state === "installed" && navigator.serviceWorker.controller) {
-                  // New version available - force activation by sending SKIP_WAITING
-                  console.info("[TextScan PWA] New update available; sending SKIP_WAITING.");
-                  installingWorker.postMessage({ action: "SKIP_WAITING" });
-                }
-              };
-            }
-          };
-        })
-        .catch((err) => {
-          console.warn("[TextScan PWA] Service Worker registration failed:", err);
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+
+    const isDev =
+      process.env.NODE_ENV !== "production" ||
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
+
+    if (isDev) {
+      // In development, unregister any active service worker and purge caches
+      // to prevent stale chunk poisoning and Webpack runtime errors.
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        for (const registration of registrations) {
+          registration.unregister();
+        }
+      });
+      if ("caches" in window) {
+        caches.keys().then((keys) => {
+          for (const key of keys) {
+            caches.delete(key);
+          }
         });
+      }
+      return;
     }
+
+    // Register Service Worker in production
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then((reg) => {
+        // Check for worker updates
+        reg.onupdatefound = () => {
+          const installingWorker = reg.installing;
+          if (installingWorker) {
+            installingWorker.onstatechange = () => {
+              if (installingWorker.state === "installed" && navigator.serviceWorker.controller) {
+                // New version available - force activation by sending SKIP_WAITING
+                console.info("[TextScan PWA] New update available; sending SKIP_WAITING.");
+                installingWorker.postMessage({ action: "SKIP_WAITING" });
+              }
+            };
+          }
+        };
+      })
+      .catch((err) => {
+        console.warn("[TextScan PWA] Service Worker registration failed:", err);
+      });
 
     const handleOffline = () => {
       setIsOffline(true);

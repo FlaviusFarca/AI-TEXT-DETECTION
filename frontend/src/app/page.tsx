@@ -7,24 +7,12 @@ import { useDetection } from "./hooks/useDetection";
 import { useBatchDetection } from "./hooks/useBatchDetection";
 import { DetectionResult, HistoryEntry } from "./types";
 
-import dynamic from "next/dynamic";
 import { AppShell } from "./components/layout/AppShell";
 import { type TabKey } from "./components/NavigationTabs";
 import { TextWorkbenchTab } from "./components/text-tab/TextWorkbenchTab";
 import { FileUploadTab } from "./components/file-tab/FileUploadTab";
 import { ModelGuideTab } from "./components/guide-tab/ModelGuideTab";
-
-const BenchmarkMetricsTab = dynamic(
-  () => import("./components/metrics-tab/BenchmarkMetricsTab").then((mod) => mod.BenchmarkMetricsTab),
-  {
-    loading: () => (
-      <div className="flex items-center justify-center p-16 text-slate-400 text-sm">
-        Loading performance telemetry...
-      </div>
-    ),
-    ssr: false,
-  }
-);
+import { BenchmarkMetricsTab } from "./components/metrics-tab/BenchmarkMetricsTab";
 
 export default function Home() {
   const { addToast } = useToast();
