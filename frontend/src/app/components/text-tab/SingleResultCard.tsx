@@ -83,9 +83,11 @@ export function SingleResultCard({
         </div>
       </div>
 
-      {/* Progress bar with mono labels */}
+      {/* Progress bar with mono labels & 50% midpoint boundary */}
       <div className="space-y-1.5">
-        <div className="relative h-2.5 sm:h-3 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-black/[0.04]">
+        <div className="relative h-2.5 sm:h-3 w-full bg-slate-100/90 rounded-full overflow-hidden p-0.5 border border-slate-200/60 shadow-inner">
+          {/* Subtle 50% decision boundary notch */}
+          <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-slate-300/80 z-10 pointer-events-none" />
           <div
             className={`h-full rounded-full transition-all duration-700 ease-out shadow-xs ${progressBarClass}`}
             style={{ width: `${Math.max(0, Math.min(100, probAi))}%` }}
@@ -93,6 +95,7 @@ export function SingleResultCard({
         </div>
         <div className="flex justify-between items-center text-xs font-mono tabular-nums text-slate-500">
           <span>AI <span className="text-slate-900 font-semibold">{probAi.toFixed(1)}%</span></span>
+          <span className="text-[10px] text-slate-400 select-none">50% BOUNDARY</span>
           <span>Human <span className="text-slate-900 font-semibold">{probHuman.toFixed(1)}%</span></span>
         </div>
       </div>

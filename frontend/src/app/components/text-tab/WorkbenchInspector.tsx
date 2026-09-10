@@ -1,5 +1,16 @@
 import React, { useState } from "react";
-import { ArrowRight, Clock, ChevronDown, ShieldCheck, Sparkles, FileText, CheckCircle2 } from "lucide-react";
+import {
+  ArrowRight,
+  Clock,
+  ChevronDown,
+  ShieldCheck,
+  Cpu,
+  Layers,
+  AlignLeft,
+  Activity,
+  Database,
+  Sliders,
+} from "lucide-react";
 import { SingleResultCard } from "./SingleResultCard";
 import { CompareCard } from "./CompareCard";
 import { HighlightedText } from "./HighlightedText";
@@ -58,68 +69,123 @@ export function WorkbenchInspector({
   const [isRecentOpen, setIsRecentOpen] = useState(false);
 
   if (!hasDetected) {
-    /* Idle State (Studio Workspace Guide + On-Demand Collapsible Recent Verifications) */
+    /* ── High-End Diagnostic HUD (Idle State) ── */
     return (
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_4px_16px_rgba(0,0,0,0.04)] p-6 flex flex-col justify-between min-h-[380px] transition-all">
-        {/* Studio Ready Header & Feature Highlights */}
-        <div className="space-y-5">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.02),0_6px_24px_rgba(0,0,0,0.04)] p-5 sm:p-6 flex flex-col justify-between min-h-[420px] transition-all relative overflow-hidden">
+        {/* Subtle decorative ambient backdrop */}
+        <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-indigo-50/40 via-purple-50/20 to-transparent rounded-full blur-2xl pointer-events-none -mr-20 -mt-20" />
+
+        <div className="space-y-5 relative z-10">
+          {/* Header & Live Status Badge */}
           <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[#4F46E5]">
-                <ShieldCheck size={18} />
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-xs border border-slate-800">
+                <ShieldCheck size={18} className="text-indigo-400" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900 tracking-tight">Forensic Analysis Studio</h3>
-                <p className="text-[11px] text-slate-400">Multi-Model AI Text Verification</p>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-slate-900 tracking-tight">Forensic Analysis Studio</h3>
+                  <span className="font-mono text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold border border-slate-200/60">
+                    Engine v2.1
+                  </span>
+                </div>
+                <p className="text-[11.5px] text-slate-500 font-normal">Multi-Model AI Text Verification &amp; Forensics</p>
               </div>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Studio Ready
-            </span>
+
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70 shadow-2xs">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              </span>
+              <span className="font-medium">Studio Ready</span>
+            </div>
           </div>
 
-          <div className="space-y-2.5">
-            <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 flex items-start gap-3">
-              <div className="w-6 h-6 rounded-md bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 shrink-0 mt-0.5 shadow-2xs">
-                <Sparkles size={13} className="text-[#4F46E5]" />
+          {/* Model & Diagnostic Capabilities Deck */}
+          <div className="grid grid-cols-1 gap-2.5">
+            {/* Capability 1: Multi-Model Neural Ensembles */}
+            <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/70 hover:border-slate-300 hover:bg-slate-50 transition-all flex items-start gap-3">
+              <div className="w-7 h-7 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-indigo-600 shrink-0 mt-0.5 shadow-2xs">
+                <Cpu size={14} />
               </div>
-              <div>
-                <h4 className="text-xs font-semibold text-slate-800">Neural Transformer Classification</h4>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-xs font-semibold text-slate-900">Neural RoBERTa Ensembles</h4>
+                  <span className="font-mono text-[9px] text-indigo-600 font-semibold bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded">
+                    V1 · V2 Loaded
+                  </span>
+                </div>
                 <p className="text-[11.5px] text-slate-500 leading-relaxed mt-0.5">
-                  Calibrated RoBERTa architectures fine-tuned on diverse human and synthetic writing.
+                  Dual transformer models calibrated across ChatGPT, Claude, LLaMA, Gemini, and human corpora.
                 </p>
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 flex items-start gap-3">
-              <div className="w-6 h-6 rounded-md bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 shrink-0 mt-0.5 shadow-2xs">
-                <FileText size={13} className="text-[#2563EB]" />
+            {/* Capability 2: Stylometric & Linguistic Forensics */}
+            <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/70 hover:border-slate-300 hover:bg-slate-50 transition-all flex items-start gap-3">
+              <div className="w-7 h-7 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-blue-600 shrink-0 mt-0.5 shadow-2xs">
+                <Activity size={14} />
               </div>
-              <div>
-                <h4 className="text-xs font-semibold text-slate-800">Token-Level Sentence Forensics</h4>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-xs font-semibold text-slate-900">Stylometric Random Forest</h4>
+                  <span className="font-mono text-[9px] text-blue-600 font-semibold bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded">
+                    18 Vector Metrics
+                  </span>
+                </div>
                 <p className="text-[11.5px] text-slate-500 leading-relaxed mt-0.5">
-                  Deep sentence chunking with per-token attribution heatmap and synthetic density scoring.
+                  Explainable AI scoring sentence burstiness, vocabulary repetition (TTR), and syntactic readability (ARI).
                 </p>
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 flex items-start gap-3">
-              <div className="w-6 h-6 rounded-md bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 shrink-0 mt-0.5 shadow-2xs">
-                <CheckCircle2 size={13} className="text-emerald-600" />
+            {/* Capability 3: Zero-Retention Privacy */}
+            <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/70 hover:border-slate-300 hover:bg-slate-50 transition-all flex items-start gap-3">
+              <div className="w-7 h-7 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-emerald-600 shrink-0 mt-0.5 shadow-2xs">
+                <Database size={14} />
               </div>
-              <div>
-                <h4 className="text-xs font-semibold text-slate-800">Zero Retention & Privacy Guarantee</h4>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-xs font-semibold text-slate-900">Zero Retention Ephemeral RAM</h4>
+                  <span className="font-mono text-[9px] text-emerald-700 font-semibold bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 rounded">
+                    GDPR Art. 13
+                  </span>
+                </div>
                 <p className="text-[11.5px] text-slate-500 leading-relaxed mt-0.5">
-                  Evaluated in volatile RAM. No raw documents or sensitive manuscripts are permanently stored.
+                  Evaluated in volatile memory. Full text is never persisted; only SHA-256 cryptographic hashes are recorded.
                 </p>
               </div>
+            </div>
+          </div>
+
+          {/* Decision Boundary Spectrum Bar */}
+          <div className="p-3 rounded-xl bg-slate-50/50 border border-slate-200/60 space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-medium">
+              <span className="text-slate-600 flex items-center gap-1.5">
+                <Sliders size={12} className="text-slate-400" />
+                <span>Forensic Decision Spectrum</span>
+              </span>
+              <span className="font-mono text-[10px] text-slate-500">Threshold: {threshold}%</span>
+            </div>
+            <div className="relative h-2 w-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 rounded-full shadow-inner opacity-80">
+              {/* Midpoint marker */}
+              <div
+                className="absolute top-1/2 -translate-y-1/2 w-3 h-3 bg-white border-2 border-slate-800 rounded-full shadow-xs"
+                style={{ left: `calc(${threshold}% - 6px)` }}
+                title={`Configured decision threshold: ${threshold}%`}
+              />
+            </div>
+            <div className="flex justify-between items-center text-[10px] font-mono text-slate-400">
+              <span>0% Human Prose</span>
+              <span className="text-amber-600 font-medium">Mixed Origin</span>
+              <span>100% Synthetic AI</span>
             </div>
           </div>
         </div>
 
-        {/* On-Demand Collapsible Recent Verifications (Opens only when clicked) */}
-        <div className="mt-5 pt-4 border-t border-slate-100">
+        {/* On-Demand Collapsible Recent Verifications Tray */}
+        <div className="mt-5 pt-4 border-t border-slate-100 relative z-10">
           {isMounted && recentHistory.length > 0 ? (
             <div className="border border-slate-200/90 rounded-xl bg-slate-50/60 overflow-hidden transition-all">
               <button
@@ -141,13 +207,13 @@ export function WorkbenchInspector({
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500">
-                      {isRecentOpen ? "Click to collapse" : "Click to view recent scans"}
+                      {isRecentOpen ? "Click to collapse audit records" : "Click to view recent scans"}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-                  <span>{isRecentOpen ? "Close" : "Open"}</span>
+                  <span>{isRecentOpen ? "Close" : "View"}</span>
                   <ChevronDown
                     size={15}
                     className={`text-slate-400 transition-transform duration-200 ${isRecentOpen ? "rotate-180" : ""}`}
@@ -222,37 +288,38 @@ export function WorkbenchInspector({
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_4px_16px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col">
-      {/* Inspector Dock Tabs Header */}
-      <div className="px-4 pt-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-        <div role="tablist" aria-label="Inspection panels" className="flex items-center gap-1 -mb-px">
+    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.02),0_6px_24px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col">
+      {/* Segmented Inspector Dock Tabs Header */}
+      <div className="px-4 py-2.5 border-b border-slate-100/90 flex items-center justify-between bg-slate-50/70">
+        <div role="tablist" aria-label="Inspection panels" className="flex items-center gap-1 p-1 bg-slate-200/60 rounded-xl">
           {[
-            { key: "overview", label: "Overview" },
-            { key: "sentences", label: "Sentences" },
-            { key: "linguistics", label: "Linguistics" },
-          ].map(({ key, label }) => {
+            { key: "overview", label: "Overview", icon: Layers },
+            { key: "sentences", label: "Sentences", icon: AlignLeft },
+            { key: "linguistics", label: "Linguistics", icon: Activity },
+          ].map(({ key, label, icon: Icon }) => {
             const isActive = activeInspectorTab === key;
             return (
               <button
                 key={key}
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => setActiveInspectorTab(key as any)}
-                className={`px-3 py-2 text-xs font-semibold rounded-t-lg transition-all cursor-pointer ${
+                onClick={() => setActiveInspectorTab(key as "overview" | "sentences" | "linguistics" | "progression")}
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 cursor-pointer ${
                   isActive
-                    ? "bg-white text-[#0F172A] border-t-2 border-t-[#4F46E5] border-x border-slate-200/80 -mb-px shadow-xs"
-                    : "text-slate-500 hover:text-slate-800 hover:bg-slate-100/60 border-t-2 border-t-transparent"
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
                 }`}
               >
-                {label}
+                <Icon size={13} className={isActive ? "text-[#4F46E5]" : "text-slate-400"} />
+                <span>{label}</span>
               </button>
             );
           })}
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-mono text-slate-400 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
-            Live
+          <span className="text-[10px] font-mono font-semibold text-slate-500 uppercase tracking-wider bg-white border border-slate-200/80 px-2 py-0.5 rounded-md shadow-2xs">
+            {topResult?.model ? topResult.model.split(" ")[0].toUpperCase() : "ROBERTA"} · LIVE
           </span>
         </div>
       </div>

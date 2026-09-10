@@ -40,18 +40,18 @@ const SegmentSpan = memo(function SegmentSpan({
   onLeave,
 }: SegmentSpanProps) {
   const prob = seg.ai_prob;
-  let bg = "#bbf7d0";
-  let border = "#86efac";
+  let bg = "rgba(16, 185, 129, 0.12)";
+  let border = "rgba(16, 185, 129, 0.5)";
 
   if (seg.is_data) {
-    bg = "#e5e7eb";
-    border = "#d1d5db";
+    bg = "rgba(148, 163, 184, 0.14)";
+    border = "rgba(148, 163, 184, 0.4)";
   } else if (prob >= threshold) {
-    bg = "#fca5a5";
-    border = "#f87171";
+    bg = "rgba(244, 63, 94, 0.14)";
+    border = "rgba(244, 63, 94, 0.6)";
   } else if (prob >= threshold * BORDERLINE_THRESHOLD_RATIO) {
-    bg = "#fde68a";
-    border = "#fbbf24";
+    bg = "rgba(245, 158, 11, 0.14)";
+    border = "rgba(245, 158, 11, 0.6)";
   }
 
   return (
@@ -74,7 +74,7 @@ const SegmentSpan = memo(function SegmentSpan({
         borderBottom: isHovered ? "2px solid #4F46E5" : `2px solid ${border}`,
       }}
       className={`px-1.5 py-0.5 rounded-md mx-0.5 cursor-pointer transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#4F46E5] ${
-        isHovered ? "ring-2 ring-[#4F46E5] scale-[1.01]" : "hover:brightness-95"
+        isHovered ? "ring-2 ring-[#4F46E5] shadow-xs scale-[1.01]" : "hover:brightness-95"
       }`}
     >
       {seg.text}{" "}
@@ -141,13 +141,13 @@ export function HighlightedText({
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-medium">
         <div className="flex flex-wrap gap-2.5">
           {[
-            { bg: "#bbf7d0", border: "#86efac", label: `Human (< ${borderlineThreshold}%)` },
-            { bg: "#fde68a", border: "#fbbf24", label: `Borderline (${borderlineThreshold}–${threshold}%)` },
-            { bg: "#fca5a5", border: "#f87171", label: `AI (≥ ${threshold}%)` },
-            { bg: "#e5e7eb", border: "#d1d5db", label: "Data / Table" },
+            { bg: "rgba(16, 185, 129, 0.15)", border: "#10b981", label: `Human (< ${borderlineThreshold}%)` },
+            { bg: "rgba(245, 158, 11, 0.18)", border: "#f59e0b", label: `Borderline (${borderlineThreshold}–${threshold}%)` },
+            { bg: "rgba(244, 63, 94, 0.18)", border: "#f43f5e", label: `AI (≥ ${threshold}%)` },
+            { bg: "rgba(148, 163, 184, 0.15)", border: "#94a3b8", label: "Data / Table" },
           ].map(({ bg, border, label }) => (
             <span key={label} className="flex items-center gap-1.5 text-slate-600">
-              <span className="w-3 h-3 rounded border" style={{ backgroundColor: bg, borderColor: border }} />
+              <span className="w-3 h-2.5 rounded-sm border" style={{ backgroundColor: bg, borderColor: border }} />
               {label}
             </span>
           ))}
@@ -174,10 +174,10 @@ export function HighlightedText({
       </div>
 
       {/* Interactive Fragment Inspector Bar (Directional Left Accent Border) */}
-      <div className="bg-[#F8FAFC] border-y border-r border-slate-200/80 border-l-4 border-l-[#4F46E5] rounded-r-xl px-3.5 py-2 text-xs min-h-[40px] flex items-center justify-between">
+      <div className="bg-slate-50/90 border border-slate-200/80 border-l-4 border-l-[#4F46E5] rounded-xl px-4 py-2.5 text-xs min-h-[44px] flex items-center justify-between shadow-2xs">
         {hoveredSegment ? (
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-mono font-bold text-[10.5px] bg-indigo-50 text-[#4F46E5] border border-indigo-100 px-2 py-0.5 rounded">
+            <span className="font-mono font-bold text-[10.5px] bg-indigo-50 text-[#4F46E5] border border-indigo-100 px-2 py-0.5 rounded shadow-2xs">
               Segment #{hoveredSegment.idx + 1}
             </span>
             {hoveredSegment.is_data ? (
@@ -197,13 +197,13 @@ export function HighlightedText({
                 Human-Written: {hoveredSegment.prob.toFixed(1)}% AI
               </span>
             )}
-            <span className="text-slate-500 truncate max-w-[280px] italic hidden md:inline">
+            <span className="text-slate-500 truncate max-w-[320px] italic hidden md:inline">
               &ldquo;{hoveredSegment.text}&rdquo;
             </span>
           </div>
         ) : (
-          <div className="text-[11.5px] text-slate-500 flex items-center gap-1.5">
-            <Info size={13} className="text-[#4F46E5] shrink-0" />
+          <div className="text-[11.5px] text-slate-500 flex items-center gap-2">
+            <Info size={14} className="text-[#4F46E5] shrink-0" />
             <span>Hover over any highlighted sentence to inspect its exact score.</span>
           </div>
         )}
