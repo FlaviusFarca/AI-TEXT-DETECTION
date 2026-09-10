@@ -75,10 +75,13 @@ export function useAnalysisHistory() {
   const addEntry = useCallback(
     (inputText: string, result: DetectionResponse) => {
       const entry: HistoryEntry = {
-        id: Date.now(),
+        id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" 
+          ? crypto.randomUUID() 
+          : `hist_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
         timestamp: new Date().toISOString(),
         textSnippet: inputText.trim().slice(0, 65) + (inputText.trim().length > 65 ? "..." : ""),
-        fullText: inputText,
+        // Client-only ephemeral buffer: capped to 5,000 characters and isolated to sessionStorage (never sent to backend)
+        fullText: inputText.slice(0, 5000),
         response: result,
       };
 

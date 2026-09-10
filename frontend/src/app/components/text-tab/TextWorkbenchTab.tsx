@@ -3,7 +3,7 @@
 import React from "react";
 import { TextEditorPanel } from "./TextEditorPanel";
 import { WorkbenchInspector } from "./WorkbenchInspector";
-import { DetectionResult, LinguisticsData, HistoryEntry } from "../../types";
+import { DetectionResult, LinguisticsData, HistoryEntry, InspectorTab } from "../../types";
 
 export interface TextWorkbenchTabProps {
   text: string;
@@ -19,9 +19,7 @@ export interface TextWorkbenchTabProps {
   charsCount: number;
   readTime: number;
   tokensCount: number;
-  numChunks: number;
   historyCount: number;
-  onSetSample: (type: "ai" | "human" | "hybrid") => void;
   onOpenHistory: () => void;
   onDetect: () => void;
   onClear: () => void;
@@ -30,8 +28,8 @@ export interface TextWorkbenchTabProps {
   results: DetectionResult[];
   mode: "single" | "compare";
   linguistics?: LinguisticsData;
-  activeInspectorTab: "overview" | "sentences" | "linguistics" | "progression";
-  setActiveInspectorTab: (tab: "overview" | "sentences" | "linguistics" | "progression") => void;
+  activeInspectorTab: InspectorTab;
+  setActiveInspectorTab: (tab: InspectorTab) => void;
   hoveredSegment: {
     text: string;
     prob: number;

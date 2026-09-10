@@ -37,17 +37,21 @@ def setup_test_database():
 
 @pytest.fixture(autouse=True)
 def isolate_guest_quota_and_rate_limits():
-    """Ensure in-memory rate limiters and guest quota maps are cleanly reset before and after every test."""
-    from main import guest_quota_limiter, rate_limiter
+    """Ensure in-memory rate limiters, guest quota maps, and task stores are cleanly reset before and after every test."""
+    from main import guest_quota_limiter, rate_limiter, task_store
     if hasattr(guest_quota_limiter, "in_memory") and hasattr(guest_quota_limiter.in_memory, "usage"):
         guest_quota_limiter.in_memory.usage.clear()
     if hasattr(rate_limiter, "in_memory") and hasattr(rate_limiter.in_memory, "requests"):
         rate_limiter.in_memory.requests.clear()
+    if hasattr(task_store, "in_memory") and hasattr(task_store.in_memory, "clear"):
+        task_store.in_memory.clear()
     yield
     if hasattr(guest_quota_limiter, "in_memory") and hasattr(guest_quota_limiter.in_memory, "usage"):
         guest_quota_limiter.in_memory.usage.clear()
     if hasattr(rate_limiter, "in_memory") and hasattr(rate_limiter.in_memory, "requests"):
         rate_limiter.in_memory.requests.clear()
+    if hasattr(task_store, "in_memory") and hasattr(task_store.in_memory, "clear"):
+        task_store.in_memory.clear()
 
 @pytest.fixture
 def db_session():

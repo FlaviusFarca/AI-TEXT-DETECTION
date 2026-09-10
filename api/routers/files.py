@@ -74,6 +74,7 @@ async def parse_files(
         error = None
         is_csv = False
         csv_cols = []
+        truncated = False
 
         try:
             if ext == "pdf":
@@ -86,6 +87,7 @@ async def parse_files(
                     if pt.strip():
                         pages_text.append(pt.strip())
                 if total_pages > MAX_PDF_PAGES:
+                    truncated = True
                     pages_text.append(f"\n[Note: Document sampling capped at first {MAX_PDF_PAGES} pages of {total_pages}]")
                 extracted_text = "\n\n".join(pages_text)
                 if not extracted_text.strip():
@@ -124,12 +126,19 @@ async def parse_files(
                         if rows:
                             csv_cols = rows[0]
                             csv_rows = rows[1:]
-                            default_col_idx = 0
-                            for ci, c in enumerate(csv_cols):
-                                if "text" in c.lower() or "content" in c.lower() or "body" in c.lower():
-                                    default_col_idx = ci
-                                    break
-                            parts = [f"Row {ri+1}: {r[default_col_idx].strip()}" for ri, r in enumerate(csv_rows) if len(r) > default_col_idx and r[default_col_idx].strip()]
+                            # Check if specific text columns exist, or concatenate all valid text columns
+                            text_col_indices = [
+                                ci for ci, c in enumerate(csv_cols)
+                                if any(k in c.lower() for k in ["text", "content", "body", "message", "comment", "review", "input"])
+                            ]
+                            if not text_col_indices:
+                                text_col_indices = list(range(len(csv_cols)))
+                            
+                            parts = []
+                            for ri, r in enumerate(csv_rows):
+                                row_cells = [r[ci].strip() for ci in text_col_indices if len(r) > ci and r[ci].strip()]
+                                if row_cells:
+                                    parts.append(f"Row {ri+1}: {' | '.join(row_cells)}")
                             extracted_text = "\n\n".join(parts)
                     else:
                         extracted_text = decoded
@@ -146,7 +155,8 @@ async def parse_files(
             "text": final_text,
             "char_count": len(final_text),
             "is_csv": is_csv,
-            "csv_cols": csv_cols
+            "csv_cols": csv_cols,
+            "truncated": truncated
         }
         if error:
             item_dict["error"] = error

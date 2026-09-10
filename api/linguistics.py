@@ -31,9 +31,14 @@ def compute_text_linguistics(text: str):
     formal_words = len([w for w in words if re.search(r'(tion|ment|ance|ence|ive|al|ized)s?$|(ity|ities)$', w.lower())])
     formal_pct = (formal_words / num_words) * 100
 
-    # Sentiment analysis
-    blob = TextBlob(text)
-    polarity = blob.sentiment.polarity
+    # Sentiment analysis (sampled to 5,000 characters for high-throughput performance)
+    sentiment_sample = text[:5000] if len(text) > 5000 else text
+    try:
+        blob = TextBlob(sentiment_sample)
+        polarity = blob.sentiment.polarity
+    except Exception:
+        polarity = 0.0
+
     if polarity > 0.1:
         sentiment = "Positive"
     elif polarity < -0.1:

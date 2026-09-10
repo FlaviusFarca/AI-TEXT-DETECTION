@@ -198,15 +198,22 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>("en");
 
   useEffect(() => {
-    const saved = localStorage.getItem("textscan_language") as Language;
-    if (saved === "en" || saved === "ro") {
-      setLanguageState(saved);
-    }
+    try {
+      const saved = localStorage.getItem("textscan_language") as Language;
+      if (saved === "en" || saved === "ro") {
+        setLanguageState(saved);
+      }
+    } catch {}
   }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("textscan_language", language);
+    } catch {}
+  }, [language]);
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
-    localStorage.setItem("textscan_language", lang);
   };
 
   const t = (key: string): string => {

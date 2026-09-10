@@ -15,7 +15,7 @@ import { RECOMMENDED_MIN_WORDS, SHORT_TEXT_WORD_THRESHOLD } from "../../constant
 import { SAMPLES } from "../../constants/samples";
 import { useMounted } from "../../hooks/useMounted";
 import { useLanguage } from "../../context/LanguageContext";
-import { useAuth } from "../../hooks/useAuth";
+import { useAuth } from "../../context/AuthContext";
 
 const LOADING_STAGES = [
   "Partitioning sliding text chunks...",

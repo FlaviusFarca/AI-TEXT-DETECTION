@@ -89,11 +89,13 @@ async def create_saas_key(
     db.commit()
     db.refresh(new_key)
     logger.info("Generated new API key %s for user %s", new_key.id, user.email)
+    import datetime
+    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
     return {
         "id": new_key.id,
         "name": new_key.name,
         "key": new_key.key,
-        "created_at": "Today",
+        "created_at": now_iso,
         "last_used": "Never",
     }
 
@@ -143,14 +145,16 @@ async def verify_report_hash(doc_hash: str, db: Session = Depends(database.get_d
             "audit_standard": "RAID-HC3 Certified Forensic Baseline",
             "zero_retention_guarantee": True,
         }
+    import datetime
     return {
-        "verified": True,
+        "verified": False,
         "found_in_database": False,
+        "checked": True,
         "sha256": clean_hash,
         "sha256_hash": clean_hash,
         "audit_standard": "RAID-HC3 Certified Forensic Baseline",
         "zero_retention_guarantee": True,
-        "verified_at": "2026-09-03T10:00:00Z",
+        "verified_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     }
 
 @router.get("/history")
@@ -193,12 +197,19 @@ async def clear_saas_history(
     db.commit()
     return {"status": "cleared"}
 
+# Canonical plans displayed in the UI and pricing tiers
 PLAN_LIMITS = {
     "Free Starter": 5000,
     "Pro Researcher": 150000,
-    "Pro Forensics": 150000,
     "Institutional & Lab": 2000000,
-    "Institutional API": 2000000,
+}
+
+PLAN_ALIASES = {
+    "free": "Free Starter",
+    "pro": "Pro Researcher",
+    "institutional": "Institutional & Lab",
+    "pro forensics": "Pro Researcher",
+    "institutional api": "Institutional & Lab",
 }
 
 @router.post("/update-plan")
@@ -207,11 +218,12 @@ def update_saas_plan(
     user: models_db.User = Depends(auth.get_current_user),
     db: Session = Depends(database.get_db)
 ):
-    plan_name = req.plan.strip()
+    raw_plan = req.plan.strip()
+    plan_name = PLAN_ALIASES.get(raw_plan.lower(), raw_plan)
     if plan_name not in PLAN_LIMITS:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid plan '{plan_name}'. Must be one of: {list(PLAN_LIMITS.keys())}"
+            detail=f"Invalid plan '{raw_plan}'. Must be one of: {list(PLAN_LIMITS.keys())}"
         )
 
     is_prod = (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production"

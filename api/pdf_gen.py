@@ -46,9 +46,6 @@ def clean_latin_fallback(text: str) -> str:
     normalized = "".join(c for c in unicodedata.normalize('NFKD', text) if not unicodedata.combining(c))
     return normalized.encode('latin-1', 'replace').decode('latin-1')
 
-# Backwards compatibility alias
-clean_latin = clean_latin_fallback
-
 def sanitize_text(text: str, has_unicode_font: bool) -> str:
     """
     Preserves all Unicode characters (Romanian ș, ț, ă, î, â, accents, umlauts) when TTF font is active.
@@ -69,16 +66,17 @@ def sanitize_text(text: str, has_unicode_font: bool) -> str:
         text = text.replace(k, v)
     return text
 
-def generate_pdf_report(r, original_pdf_bytes=None):
+def generate_pdf_report(r: dict) -> bytes:
     """
     Generates cryptographically verifiable PDF forensic report with full Unicode support.
+    Prioritizes pre-computed sha256_hash if present, otherwise computes from input segments.
     """
     reg_font, bold_font = get_unicode_font_paths()
     has_unicode = reg_font is not None
     font_name = "TextScanFont" if has_unicode else "Helvetica"
 
-    if original_pdf_bytes is not None:
-        file_hash = hashlib.sha256(original_pdf_bytes).hexdigest()
+    if r.get("sha256_hash"):
+        file_hash = str(r.get("sha256_hash"))
     else:
         raw_text = "".join(seg.get("text", "") for seg in r.get("all_segments", []))
         file_hash = hashlib.sha256(raw_text.encode("utf-8")).hexdigest()

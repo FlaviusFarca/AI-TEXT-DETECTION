@@ -26,11 +26,12 @@ class LoginRequest(BaseModel):
 @router.post("/register")
 def register(req: RegisterRequest, request: Request, response: Response, db: Session = Depends(database.get_db)):
     from main import rate_limiter
-    rate_key = f"auth_{get_client_ip(request)}"
-    if not rate_limiter.check(rate_key):
+    email_clean = req.email.strip().lower()
+    ip_key = f"auth_{get_client_ip(request)}"
+    email_key = f"auth_email_{email_clean}"
+    if not rate_limiter.check(ip_key) or not rate_limiter.check(email_key):
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many registration attempts. Please wait before retrying.")
 
-    email_clean = req.email.strip().lower()
     if not email_clean or "@" not in email_clean:
         raise HTTPException(status_code=400, detail="Invalid email address.")
     if len(req.password.strip()) < 8:
@@ -92,11 +93,12 @@ def register(req: RegisterRequest, request: Request, response: Response, db: Ses
 @router.post("/login")
 def login(req: LoginRequest, request: Request, response: Response, db: Session = Depends(database.get_db)):
     from main import rate_limiter
-    rate_key = f"auth_{get_client_ip(request)}"
-    if not rate_limiter.check(rate_key):
+    email_clean = req.email.strip().lower()
+    ip_key = f"auth_{get_client_ip(request)}"
+    email_key = f"auth_email_{email_clean}"
+    if not rate_limiter.check(ip_key) or not rate_limiter.check(email_key):
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many authentication attempts. Please wait before retrying.")
 
-    email_clean = req.email.strip().lower()
     user = db.query(models_db.User).filter(models_db.User.email == email_clean).first()
     if not user or not auth.verify_password(req.password, user.password_hash or ""):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
@@ -167,4 +169,45 @@ def get_me(user: models_db.User = Depends(auth.get_current_user)):
         "words_used": user.words_used,
         "words_limit": user.words_limit,
         "created_at": user.created_at.isoformat() if hasattr(user.created_at, "isoformat") else str(user.created_at),
+    }
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+@router.post("/change-password")
+def change_password(
+    req: ChangePasswordRequest,
+    user: models_db.User = Depends(auth.get_current_user),
+    db: Session = Depends(database.get_db)
+):
+    if not auth.verify_password(req.current_password, user.password_hash or ""):
+        raise HTTPException(status_code=400, detail="Current password is incorrect.")
+    if len(req.new_password.strip()) < 8:
+        raise HTTPException(status_code=400, detail="New password must be at least 8 characters.")
+    user.password_hash = auth.hash_password(req.new_password)
+    db.commit()
+    logger.info("Password changed for user %s", user.email)
+    return {"status": "success", "message": "Password successfully updated."}
+
+class ResetPasswordRequest(BaseModel):
+    email: str
+
+@router.post("/reset-password-request")
+def reset_password_request(
+    req: ResetPasswordRequest,
+    request: Request,
+    db: Session = Depends(database.get_db)
+):
+    from main import rate_limiter
+    rate_key = f"reset_{get_client_ip(request)}"
+    if not rate_limiter.check(rate_key):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many password reset requests. Please wait before retrying.")
+    email_clean = req.email.strip().lower()
+    user = db.query(models_db.User).filter(models_db.User.email == email_clean).first()
+    if user:
+        logger.info("Password reset requested for user: %s", email_clean)
+    return {
+        "status": "success",
+        "message": "If this email address is registered, password reset instructions have been dispatched."
     }

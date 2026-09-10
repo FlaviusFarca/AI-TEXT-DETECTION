@@ -85,8 +85,10 @@ export interface LoadedFile {
   csv_cols?: string[];
 }
 
+export type InspectorTab = "overview" | "sentences" | "linguistics";
+
 export interface HistoryEntry {
-  id: number;
+  id: string | number;
   timestamp: string;
   textSnippet: string;
   fullText?: string;

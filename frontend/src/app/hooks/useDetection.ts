@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
-import { DetectionResult, DetectionResponse, LinguisticsData } from "../types";
+import { DetectionResult, DetectionResponse, LinguisticsData, InspectorTab } from "../types";
 import { apiClient, extractErrorMessage } from "../services/api";
 import { useQuota } from "../context/QuotaContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -46,7 +46,7 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
   const [results, setResults] = useState<DetectionResult[]>([]);
   const [mode, setMode] = useState<"single" | "compare">("single");
   const [linguistics, setLinguistics] = useState<LinguisticsData | undefined>(undefined);
-  const [activeInspectorTab, setActiveInspectorTab] = useState<"overview" | "sentences" | "linguistics" | "progression">("overview");
+  const [activeInspectorTab, setActiveInspectorTab] = useState<InspectorTab>("overview");
   const [loading, setLoading] = useState<boolean>(false);
   const [isPollingTask, setIsPollingTask] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -179,15 +179,24 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
           data = res.data;
         }
       } else {
-        setProgress(25); // Stage 1: Document tokenization & preprocessing
-        setProgress(50); // Stage 2: Neural transformer inference & attention extraction
-        const res = await apiClient.post("/api/detect", {
-          text: trimmed,
-          models: selectedModels.length > 0 ? selectedModels : ["v2"],
-          threshold: threshold / 100,
-        });
-        setProgress(85); // Stage 3: Statistical calibration & stylometric synthesis
-        data = res.data;
+        // Dynamic simulated progression during network flight
+        setProgress(20);
+        const progressTimer = setInterval(() => {
+          setProgress((prev) => (prev < 85 ? Math.min(85, prev + Math.floor(Math.random() * 10 + 4)) : prev));
+        }, 150);
+        try {
+          const res = await apiClient.post("/api/detect", {
+            text: trimmed,
+            models: selectedModels.length > 0 ? selectedModels : ["v2"],
+            threshold: threshold / 100,
+          });
+          clearInterval(progressTimer);
+          setProgress(90);
+          data = res.data;
+        } catch (e) {
+          clearInterval(progressTimer);
+          throw e;
+        }
       }
 
       setResults(data.results || []);

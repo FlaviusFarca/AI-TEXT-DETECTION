@@ -5,7 +5,6 @@ import { useToast } from "./components/Toast";
 import { useAnalysisHistory } from "./hooks/useAnalysisHistory";
 import { useDetection } from "./hooks/useDetection";
 import { useBatchDetection } from "./hooks/useBatchDetection";
-import { SAMPLES } from "./constants/samples";
 import { DetectionResult, HistoryEntry } from "./types";
 
 import dynamic from "next/dynamic";
@@ -61,7 +60,6 @@ export default function Home() {
     charsCount,
     readTime,
     tokensCount,
-    numChunks,
     handleDetect,
     handleClear,
     restoreAnalysis,
@@ -126,10 +124,6 @@ export default function Home() {
     setShowShareModal(true);
   };
 
-  const handleSetSample = (type: "ai" | "human" | "hybrid") => {
-    setText(SAMPLES[type] || "");
-  };
-
   return (
     <AppShell
       activeTab={activeTab}
@@ -143,6 +137,7 @@ export default function Home() {
       showHistoryDrawer={showHistoryDrawer}
       setShowHistoryDrawer={setShowHistoryDrawer}
       onShowToast={addToast}
+      threshold={threshold}
     >
       <div className={activeTab === "text" ? "block" : "hidden"}>
         <TextWorkbenchTab
@@ -159,9 +154,7 @@ export default function Home() {
           charsCount={charsCount}
           readTime={readTime}
           tokensCount={tokensCount}
-          numChunks={numChunks}
           historyCount={history.length}
-          onSetSample={handleSetSample}
           onOpenHistory={() => setShowHistoryDrawer(true)}
           onDetect={handleDetect}
           onClear={handleClear}

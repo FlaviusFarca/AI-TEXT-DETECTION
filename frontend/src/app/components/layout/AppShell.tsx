@@ -25,6 +25,7 @@ interface AppShellProps {
   showHistoryDrawer: boolean;
   setShowHistoryDrawer: (open: boolean) => void;
   onShowToast: (msg: string, type: "success" | "error" | "info") => void;
+  threshold?: number;
   children: ReactNode;
 }
 
@@ -40,6 +41,7 @@ export function AppShell({
   showHistoryDrawer,
   setShowHistoryDrawer,
   onShowToast,
+  threshold,
   children,
 }: AppShellProps) {
   const [showPricingModal, setShowPricingModal] = useState(false);
@@ -124,6 +126,7 @@ export function AppShell({
         history={history}
         clearHistory={clearHistory}
         onRestore={onRestoreHistory}
+        threshold={threshold}
       />
 
       {/* ── FOOTER: SYSTEM STATUS & LEGAL LINKS ── */}

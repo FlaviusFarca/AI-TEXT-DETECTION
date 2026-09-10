@@ -9,6 +9,7 @@ interface HistoryDrawerProps {
   history: HistoryEntry[];
   clearHistory: () => void;
   onRestore: (entry: HistoryEntry) => void;
+  threshold?: number;
 }
 
 export function HistoryDrawer({
@@ -17,6 +18,7 @@ export function HistoryDrawer({
   history,
   clearHistory,
   onRestore,
+  threshold = 50,
 }: HistoryDrawerProps) {
   const [confirmDelete, setConfirmDelete] = React.useState(false);
 
@@ -78,7 +80,7 @@ export function HistoryDrawer({
                 const { verdictLabel, badgeClass } = getVerdictStyles(
                   primary?.label || "",
                   aiPct,
-                  50
+                  threshold
                 );
 
                 return (

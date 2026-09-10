@@ -4,6 +4,8 @@ const STATIC_ASSETS = [
   '/',
   '/manifest.json',
   '/brand/icon.png',
+  '/brand/icon-192.png',
+  '/brand/icon-512.png',
   '/brand/favicon.png',
   '/brand/tab_text.png',
   '/brand/tab_upload.png',
@@ -67,8 +69,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static brand assets: cache-first with network background revalidation
-  if (url.pathname.startsWith('/brand/') || url.pathname.endsWith('.png') || url.pathname.endsWith('.ico')) {
+  // Static brand assets & Next.js optimized images: cache-first with network background revalidation
+  if (
+    url.pathname.startsWith('/brand/') ||
+    url.pathname.startsWith('/_next/image') ||
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.endsWith('.png') ||
+    url.pathname.endsWith('.ico') ||
+    url.pathname.endsWith('.svg')
+  ) {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;

@@ -39,22 +39,24 @@ def get_db():
         db.close()
 
 def _migrate_columns():
-    """Ensure any newly added columns exist in older SQLite databases without data loss."""
+    """Ensure any newly added columns exist in older SQLite or PostgreSQL databases without data loss."""
     with engine.connect() as conn:
-        if is_sqlite:
-            # Check users table columns
-            try:
-                res = conn.execute(text("PRAGMA table_info(users)"))
-                existing_cols = {row[1] for row in res.fetchall()}
+        try:
+            from sqlalchemy import inspect
+            inspector = inspect(conn)
+            table_names = inspector.get_table_names()
+            if "users" in table_names:
+                existing_cols = {col["name"] for col in inspector.get_columns("users")}
                 if "password_hash" not in existing_cols:
                     conn.execute(text("ALTER TABLE users ADD COLUMN password_hash VARCHAR(255)"))
                 if "role" not in existing_cols:
                     conn.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(50) DEFAULT 'user'"))
                 if "is_active" not in existing_cols:
-                    conn.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT 1"))
+                    default_val = "1" if is_sqlite else "TRUE"
+                    conn.execute(text(f"ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT {default_val}"))
                 conn.commit()
-            except Exception as e:
-                logger.info("[DB Migration Note]: %s", e)
+        except Exception as e:
+            logger.info("[DB Migration Note]: %s", e)
 
 def init_db():
     import models_db  # Ensure models are loaded into Base metadata

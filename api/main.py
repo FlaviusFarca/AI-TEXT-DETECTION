@@ -19,20 +19,6 @@ from dotenv import load_dotenv
 load_dotenv()
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
-# ── Optional Sentry APM Error Monitoring ────────────────────────────────────
-sentry_dsn = os.environ.get("SENTRY_DSN")
-if sentry_dsn:
-    try:
-        import sentry_sdk
-        sentry_sdk.init(
-            dsn=sentry_dsn,
-            traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.1")),
-            profiles_sample_rate=float(os.environ.get("SENTRY_PROFILES_SAMPLE_RATE", "0.1")),
-            environment=os.environ.get("ENVIRONMENT", "development"),
-        )
-    except Exception as exc:
-        logging.warning("Could not initialize Sentry SDK: %s", exc)
-
 from fastapi import FastAPI, HTTPException, Request, Depends, status, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -214,6 +200,11 @@ class GuestQuotaLimiter:
                 r_key = f"guest_quota:{ip}"
                 if hasattr(self.redis_client, "eval"):
                     res = self.redis_client.eval(LUA_ATOMIC_GUEST_QUOTA, 1, r_key, words_count, self.daily_limit, 86400)
+                    if res:
+                        # Shadow-sync into in-memory to prevent quota bypass if Redis goes down
+                        val = self.redis_client.get(r_key)
+                        if val:
+                            self.in_memory.usage[ip] = (int(val), time.time())
                     return bool(res)
                 current = self.redis_client.incrby(r_key, words_count)
                 if current == words_count:
@@ -221,6 +212,7 @@ class GuestQuotaLimiter:
                 if current > self.daily_limit:
                     self.redis_client.decrby(r_key, words_count)
                     return False
+                self.in_memory.usage[ip] = (current, time.time())
                 return True
             except Exception as e:
                 logger.warning("Redis guest quota check error (%s), using in-memory fallback", e)
@@ -233,6 +225,7 @@ class GuestQuotaLimiter:
                 r_key = f"guest_quota:{ip}"
                 val = self.redis_client.get(r_key)
                 used = int(val) if val else 0
+                self.in_memory.usage[ip] = (used, time.time())
                 return max(0, self.daily_limit - used)
             except Exception as e:
                 logger.warning("Redis guest quota get_remaining error (%s), using in-memory fallback", e)
@@ -322,10 +315,19 @@ async def csrf_protection_middleware(request: Request, call_next):
                 
                 is_valid_origin = False
                 if origin:
-                    for allowed in allow_origins:
-                        if origin.startswith(allowed.rstrip("/")):
-                            is_valid_origin = True
-                            break
+                    from urllib.parse import urlparse
+                    try:
+                        parsed_origin = urlparse(origin)
+                        origin_netloc = parsed_origin.netloc.lower()
+                        origin_scheme = parsed_origin.scheme.lower()
+                        for allowed in allow_origins:
+                            parsed_allowed = urlparse(allowed)
+                            if (parsed_allowed.netloc.lower() == origin_netloc and 
+                                parsed_allowed.scheme.lower() == origin_scheme):
+                                is_valid_origin = True
+                                break
+                    except Exception:
+                        is_valid_origin = False
                 else:
                     host = request.headers.get("host", "")
                     if "testserver" in host or request.url.hostname in ("testserver", "localhost", "127.0.0.1"):
@@ -567,6 +569,13 @@ class DistributedTaskStore:
     def keys(self):
         return list(self.in_memory.keys())
 
+    def cleanup_expired(self) -> None:
+        now_ts = time.time()
+        for tid in list(self.in_memory.keys()):
+            t = self.in_memory.get(tid)
+            if t and (now_ts - t.get("timestamp", 0) > self.default_ttl):
+                self.in_memory.pop(tid, None)
+
     def pop(self, task_id: str, default=None):
         if self.redis_client:
             try:
@@ -640,21 +649,26 @@ app.include_router(pdf_router)
 from fastapi import APIRouter
 v1_router = APIRouter(prefix="/api/v1")
 
+registered_v1_paths = set()
 for r in [auth_router, detect_router, saas_router, files_router, pdf_router]:
     for route in r.routes:
         if hasattr(route, "path") and route.path.startswith("/api/"):
             subpath = route.path[len("/api"):]
-            v1_router.add_api_route(
-                subpath,
-                route.endpoint,
-                methods=route.methods,
-                response_model=getattr(route, "response_model", None),
-                status_code=getattr(route, "status_code", 200),
-                tags=route.tags,
-                dependencies=route.dependencies,
-                summary=getattr(route, "summary", None),
-                description=getattr(route, "description", None),
-            )
+            route_methods = tuple(sorted(route.methods or []))
+            route_key = (subpath, route_methods)
+            if not subpath.startswith("/v1") and route_key not in registered_v1_paths:
+                registered_v1_paths.add(route_key)
+                v1_router.add_api_route(
+                    subpath,
+                    route.endpoint,
+                    methods=route.methods,
+                    response_model=getattr(route, "response_model", None),
+                    status_code=getattr(route, "status_code", 200),
+                    tags=route.tags,
+                    dependencies=route.dependencies,
+                    summary=getattr(route, "summary", None),
+                    description=getattr(route, "description", None),
+                )
 
 app.include_router(v1_router)
 

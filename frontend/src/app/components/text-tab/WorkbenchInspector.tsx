@@ -13,7 +13,7 @@ import { SingleResultCard } from "./SingleResultCard";
 import { CompareCard } from "./CompareCard";
 import { HighlightedText } from "./HighlightedText";
 import { LinguisticsPanel } from "./LinguisticsPanel";
-import type { DetectionResult, LinguisticsData, HistoryEntry } from "../../types";
+import type { DetectionResult, LinguisticsData, HistoryEntry, InspectorTab } from "../../types";
 import { useMounted } from "../../hooks/useMounted";
 import { ASSET_PATHS } from "../../utils/assets";
 
@@ -24,8 +24,8 @@ export interface WorkbenchInspectorProps {
   mode: "single" | "compare";
   threshold: number;
   linguistics?: LinguisticsData;
-  activeInspectorTab: "overview" | "sentences" | "linguistics" | "progression";
-  setActiveInspectorTab: (tab: "overview" | "sentences" | "linguistics" | "progression") => void;
+  activeInspectorTab: InspectorTab;
+  setActiveInspectorTab: (tab: InspectorTab) => void;
   hoveredSegment: {
     text: string;
     prob: number;
@@ -220,7 +220,7 @@ export function WorkbenchInspector({
                 key={key}
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => setActiveInspectorTab(key as "overview" | "sentences" | "linguistics" | "progression")}
+                onClick={() => setActiveInspectorTab(key as InspectorTab)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer ${
                   isActive
                     ? "bg-white text-[#4F46E5] font-semibold shadow-xs"

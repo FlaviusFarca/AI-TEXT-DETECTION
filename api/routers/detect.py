@@ -229,31 +229,34 @@ def batch_detect(
     results = []
     target_models = req.models if (req.models and len(req.models) > 0) else ([req.model] if req.model != "compare" else ["v1", "v2"])
     
+    items_data = []
     for item in req.items:
         fname = item.filename or "Document"
         text = item.text
         if not text.strip():
             continue
         
+        doc_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        w_cnt = len(text.strip().split())
+        c_cnt = len(text)
+        
         for m_key in target_models:
             res = run_model_inference(m_key, text, req.threshold)
             suffix = f" [{m_key.upper()}]" if len(target_models) > 1 else ""
             res["source_filename"] = f"{fname}{suffix}"
+            res["sha256_hash"] = doc_hash
             results.append(res)
+            items_data.append((res, doc_hash, text[:120], w_cnt, c_cnt))
 
     try:
-        # Quota was already atomically consumed in check_and_consume_quota (line 221)
-
-        for res in results:
-            doc_hash = hashlib.sha256(
-                (res.get("source_filename", "") + str(res.get("prob_ai", 0))).encode("utf-8")
-            ).hexdigest()
+        # Quota was already atomically consumed in check_and_consume_quota
+        for res, doc_hash, snippet, w_cnt, c_cnt in items_data:
             scan_record = models_db.ScanRecord(
                 user_id=target_user_id,
                 source_filename=res.get("source_filename", "Batch Document"),
-                text_snippet=res.get("source_filename", "Batch Document"),
-                word_count=0,
-                char_count=0,
+                text_snippet=snippet,
+                word_count=w_cnt,
+                char_count=c_cnt,
                 prob_ai=float(res.get("prob_ai", 0.0)),
                 prob_human=float(res.get("prob_human", 0.0)),
                 verdict=str(res.get("label", "Unknown")),

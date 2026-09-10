@@ -19,6 +19,10 @@ COPY . .
 # Ensure calibrated stylometric Random Forest model is pre-baked into image
 RUN python -c "import os; from train_stylometric import train_and_save_stylometric_model; os.path.exists('stylometric_rf.joblib') or train_and_save_stylometric_model()"
 
+# Create non-root user and switch for production security
+RUN adduser --disabled-password --gecos "" appuser && chown -R appuser:appuser /app
+USER appuser
+
 # Expose port
 EXPOSE 8000
 

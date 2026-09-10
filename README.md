@@ -2,7 +2,7 @@
 
 [![CI Pipeline](https://github.com/FlaviusFarca/AI-TEXT-DETECTION/actions/workflows/ci.yml/badge.svg)](https://github.com/FlaviusFarca/AI-TEXT-DETECTION/actions)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110.0-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com)
-[![Next.js](https://img.shields.io/badge/Next.js-16.3.1-black.svg?logo=next.js)](https://nextjs.org)
+[![Next.js](https://img.shields.io/badge/Next.js-15-black.svg?logo=next.js)](https://nextjs.org)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.2+-EE4C2C.svg?logo=pytorch)](https://pytorch.org)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791.svg?logo=postgresql)](https://www.postgresql.org)
 [![Redis](https://img.shields.io/badge/Redis-7-DC382D.svg?logo=redis)](https://redis.io)
@@ -18,7 +18,7 @@ graph TD
     Client[Web Browser / API Client] -->|HTTPS :443| Nginx[Nginx Reverse Proxy & SSL Offloader]
     
     subgraph Frontend Tier
-        Nginx -->|/| NextApp[Next.js 16 App Router
+        Nginx -->|/| NextApp[Next.js 15 App Router
 TypeScript + Tailwind CSS]
         NextApp --> AppShell[AppShell Architecture]
         AppShell --> Hooks[Custom Hooks: useDetection, useBatch, useAuth]
@@ -50,8 +50,8 @@ TypeScript + Tailwind CSS]
 ## ✨ Key Forensic Capabilities
 
 1. **Multi-Model Neural Consensus**:
-   - **RoBERTa v1 (Base)**: Fast, memory-efficient neural classification.
-   - **RoBERTa v2 (Large)**: Calibrated against standardized **RAID** and **HC3** forensic benchmarks for subtle paraphrasing and mixed-origin text.
+   - **RoBERTa v1 (ChatGPT-Specialized)**: Fine-tuned specifically on ChatGPT outputs for maximum in-domain accuracy.
+   - **RoBERTa v2 (Multi-Model Corpus)**: Fine-tuned on a diverse 5-generator synthetic corpus (ChatGPT, Claude, Gemini, Mistral, LLaMA) and calibrated against standardized **RAID** and **HC3** forensic benchmarks for subtle paraphrasing, cross-generator generalization, and mixed-origin text.
    - **Weighted Token Aggregation**: Handles documents of up to 150,000 characters with non-linear length-weighted chunk scoring.
 2. **Stylometric Machine Learning**:
    - Random Forest model trained on 12 linguistic forensic markers: Type-Token Ratio (TTR), Hapax Legomena frequency, Automated Readability Index (ARI), Flesch Reading Ease, sentence length variance, and punctuation entropy.
@@ -169,7 +169,7 @@ python train_stylometric.py
 ```
 *Extracts 12 multi-domain linguistic forensic markers from academic, journalistic, technical, creative, and AI corpora. Employs 5-fold cross-validation (0.97+ ROC-AUC) and saves calibrated weights to `stylometric_rf.joblib`. Automatically pre-baked in Docker builds.*
 
-### Backend Unit & Integration Tests (Pytest — 72 Tests)
+### Backend Unit & Integration Tests (Pytest — 84 Tests)
 ```bash
 cd api
 pytest tests -v
@@ -183,7 +183,7 @@ Covers:
 - Distributed Redis guest quota and rate limiter sliding window
 - Quota gate enforcement (HTTP 402) and SaaS plan updates (`/api/saas/update-plan`)
 
-### Frontend Component & Hook Tests (Vitest — 28 Tests)
+### Frontend Component & Hook Tests (Vitest — 55 Tests)
 ```bash
 cd frontend
 npm test -- --run

@@ -213,7 +213,9 @@ def test_saas_verify_hash(client):
     response = client.get(f"/api/saas/verify/{dummy_hash}")
     assert response.status_code == 200
     data = response.json()
-    assert data["verified"] is True
+    assert data["verified"] is False
+    assert data["checked"] is True
+    assert data["found_in_database"] is False
     assert data["sha256"] == dummy_hash
     assert data["zero_retention_guarantee"] is True
 

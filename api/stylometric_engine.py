@@ -20,6 +20,8 @@ class StylometricEngine:
         self.load()
 
     def load(self):
+        if self.model is not None:
+            return
         if os.path.exists(MODEL_PATH):
             bundle = joblib.load(MODEL_PATH)
             self.model = bundle.get("model")
@@ -30,16 +32,7 @@ class StylometricEngine:
             ])
             self.feature_importances = bundle.get("feature_importances", {})
         else:
-            logger.info("[StylometricEngine] Model not found at %s. Auto-generating baseline model...", MODEL_PATH)
-            try:
-                from train_stylometric import train_and_save_stylometric_model
-                train_and_save_stylometric_model(MODEL_PATH)
-                bundle = joblib.load(MODEL_PATH)
-                self.model = bundle.get("model")
-                self.features = bundle.get("features")
-                self.feature_importances = bundle.get("feature_importances", {})
-            except Exception as e:
-                logger.warning("[StylometricEngine Warning] Could not auto-train model: %s", e)
+            logger.warning("[StylometricEngine] Model not found at %s. Operating with fallback.", MODEL_PATH)
 
     def count_syllables(self, word: str) -> int:
         w = re.sub(r'(?:[^laeiouy]|ed|es|e)$', '', word.lower())
