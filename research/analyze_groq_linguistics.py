@@ -11,7 +11,8 @@ print("==================================================")
 print("  ANALIZĂ STILOMETRICĂ GROQ ANSWERS DATASET")
 print("==================================================")
 
-CSV_PATH = "d:/licenta_practica/AI_Detector_App/groq_answers_clean.csv"
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+CSV_PATH = os.path.join(BASE_DIR, "groq_answers_clean.csv")
 
 if not os.path.exists(CSV_PATH):
     print(f"[-] EROARE: Fișierul '{CSV_PATH}' nu există!")

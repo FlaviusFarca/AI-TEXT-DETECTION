@@ -1,7 +1,8 @@
+import os
 import sys
 import re
 
-file_path = "d:/licenta_practica/AI_Detector_App/app.py"
+file_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "app.py"))
 with open(file_path, 'r', encoding='utf-8') as f:
     content = f.read()
 

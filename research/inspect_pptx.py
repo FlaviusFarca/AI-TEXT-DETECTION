@@ -1,10 +1,12 @@
+import os
 import sys
 sys.stdout.reconfigure(encoding='utf-8')
 from pptx import Presentation
 from pptx.util import Pt
 from pptx.dml.color import RGBColor
 
-prs = Presentation('d:/licenta_practica/AI_Detector_App/Template prezentare (1).pptx')
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+prs = Presentation(os.path.join(BASE_DIR, "Template prezentare (1).pptx"))
 
 for si, sl in enumerate(prs.slides):
     print(f'\n=== Slide {si+1} ===')

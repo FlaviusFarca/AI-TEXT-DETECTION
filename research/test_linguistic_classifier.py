@@ -12,8 +12,9 @@ print("==================================================")
 print("  ANTRENARE CLASIFICATOR STILOMETRIC: GROQ AI VS HUMAN")
 print("==================================================")
 
-groq_path = "d:/licenta_practica/AI_Detector_App/groq_linguistic_analysis_report.csv"
-hc3_path = "d:/licenta_practica/AI_Detector_App/hc3_linguistic_analysis_report.csv"
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+groq_path = os.path.join(BASE_DIR, "groq_linguistic_analysis_report.csv")
+hc3_path = os.path.join(BASE_DIR, "hc3_linguistic_analysis_report.csv")
 
 df_groq = pd.read_csv(groq_path)
 df_hc3 = pd.read_csv(hc3_path)

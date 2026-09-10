@@ -16,7 +16,8 @@ print("  EXTRAGERE & EVALUARE AIGC-TEXT-BANK (DeepSeek / GPT-4o / Llama)")
 print("==================================================")
 
 DATASET_ID = "bmbgsj/AIGC-text-bank"
-OUTPUT_CSV = "d:/licenta_practica/AI_Detector_App/aigc_sample_dataset.csv"
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+OUTPUT_CSV = os.path.join(BASE_DIR, "aigc_sample_dataset.csv")
 TARGET_SAMPLES_PER_CLASS = 1500
 
 extracted_records = []

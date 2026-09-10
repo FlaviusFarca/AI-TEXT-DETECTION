@@ -32,6 +32,12 @@ class StylometricEngine:
             ])
             self.feature_importances = bundle.get("feature_importances", {})
         else:
+            is_prod = (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production"
+            if is_prod:
+                raise RuntimeError(
+                    f"Production startup error: Stylometric model not found at '{MODEL_PATH}'. "
+                    "Pre-compile model using 'python train_stylometric.py' before launching in production."
+                )
             logger.warning("[StylometricEngine] Model not found at %s. Operating with fallback.", MODEL_PATH)
 
     def count_syllables(self, word: str) -> int:

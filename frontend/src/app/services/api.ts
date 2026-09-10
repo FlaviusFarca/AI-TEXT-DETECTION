@@ -4,7 +4,7 @@ import { DEFAULT_API_TIMEOUT } from "../constants/config";
 const isServer = typeof window === "undefined";
 const API_BASE_URL = isServer && process.env.INTERNAL_BACKEND_URL
   ? process.env.INTERNAL_BACKEND_URL
-  : (process.env.NEXT_PUBLIC_API_URL !== undefined ? process.env.NEXT_PUBLIC_API_URL : "http://127.0.0.1:8000");
+  : (process.env.NEXT_PUBLIC_API_URL || "");
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -96,9 +96,29 @@ apiClient.interceptors.response.use(
 // Helper for extracting clean error messages from API or Network failures
 export function extractErrorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {
-    const axiosErr = err as AxiosError<{ detail?: string }>;
+    const axiosErr = err as AxiosError<{ detail?: any }>;
     if (axiosErr.response?.data?.detail) {
-      return axiosErr.response.data.detail;
+      const detail = axiosErr.response.data.detail;
+      if (typeof detail === "string") {
+        return detail;
+      }
+      if (Array.isArray(detail)) {
+        return detail
+          .map((item: any) => {
+            if (typeof item === "string") return item;
+            if (item && typeof item === "object") {
+              const field = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : item.loc || "";
+              const msg = item.msg || JSON.stringify(item);
+              return field ? `${field}: ${msg}` : msg;
+            }
+            return String(item);
+          })
+          .join("; ");
+      }
+      if (typeof detail === "object") {
+        return JSON.stringify(detail);
+      }
+      return String(detail);
     }
     if (axiosErr.code === "ECONNABORTED" || axiosErr.message.includes("timeout")) {
       return "Network timeout: The model inference took too long. Please try a shorter fragment or verify backend status.";

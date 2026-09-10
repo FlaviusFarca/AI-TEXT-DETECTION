@@ -14,7 +14,8 @@ print("==================================================")
 print("  EVALUARE MODEL STILOMETRIC PE 1,000 EXEMPLE / MODEL")
 print("==================================================")
 
-RAID_PATH = "d:/licenta_practica/AI_Detector_App/raid_dataset.csv"
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+RAID_PATH = os.path.join(BASE_DIR, "raid_dataset.csv")
 
 if not os.path.exists(RAID_PATH):
     print(f"[-] EROARE: Fișierul '{RAID_PATH}' nu există!")

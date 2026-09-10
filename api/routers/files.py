@@ -78,33 +78,39 @@ async def parse_files(
 
         try:
             if ext == "pdf":
-                from pypdf import PdfReader
-                reader = PdfReader(io.BytesIO(content))
-                pages_text = []
-                total_pages = len(reader.pages)
-                for idx, page in enumerate(reader.pages[:MAX_PDF_PAGES]):
-                    pt = page.extract_text() or ""
-                    if pt.strip():
-                        pages_text.append(pt.strip())
-                if total_pages > MAX_PDF_PAGES:
-                    truncated = True
-                    pages_text.append(f"\n[Note: Document sampling capped at first {MAX_PDF_PAGES} pages of {total_pages}]")
-                extracted_text = "\n\n".join(pages_text)
-                if not extracted_text.strip():
-                    error = "No readable text could be extracted from this PDF document."
+                if not content.startswith(b"%PDF"):
+                    error = "Invalid PDF file: Missing standard %PDF file signature."
+                else:
+                    from pypdf import PdfReader
+                    reader = PdfReader(io.BytesIO(content))
+                    pages_text = []
+                    total_pages = len(reader.pages)
+                    for idx, page in enumerate(reader.pages[:MAX_PDF_PAGES]):
+                        pt = page.extract_text() or ""
+                        if pt.strip():
+                            pages_text.append(pt.strip())
+                    if total_pages > MAX_PDF_PAGES:
+                        truncated = True
+                        pages_text.append(f"\n[Note: Document sampling capped at first {MAX_PDF_PAGES} pages of {total_pages}]")
+                    extracted_text = "\n\n".join(pages_text)
+                    if not extracted_text.strip():
+                        error = "No readable text could be extracted from this PDF document."
 
             elif ext == "docx":
-                import docx
-                doc = docx.Document(io.BytesIO(content))
-                paragraphs = [p.text for p in doc.paragraphs if p.text.strip()]
-                for table in doc.tables:
-                    for row in table.rows:
-                        row_text = " | ".join(cell.text.strip() for cell in row.cells if cell.text.strip())
-                        if row_text:
-                            paragraphs.append(row_text)
-                extracted_text = "\n\n".join(paragraphs)
-                if not extracted_text.strip():
-                    error = "No readable text could be extracted from this Word document."
+                if not content.startswith(b"PK\x03\x04"):
+                    error = "Invalid DOCX file: Missing standard Office Open XML file signature."
+                else:
+                    import docx
+                    doc = docx.Document(io.BytesIO(content))
+                    paragraphs = [p.text for p in doc.paragraphs if p.text.strip()]
+                    for table in doc.tables:
+                        for row in table.rows:
+                            row_text = " | ".join(cell.text.strip() for cell in row.cells if cell.text.strip())
+                            if row_text:
+                                paragraphs.append(row_text)
+                    extracted_text = "\n\n".join(paragraphs)
+                    if not extracted_text.strip():
+                        error = "No readable text could be extracted from this Word document."
 
             elif ext in ["txt", "csv", "md", "tsv"]:
                 decoded = None

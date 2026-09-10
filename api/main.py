@@ -79,11 +79,13 @@ class InMemoryRateLimiter:
     def __init__(self, requests_per_minute: int = 120):
         self.rpm = requests_per_minute
         self.requests = defaultdict(list)
+        self.last_cleanup = time.time()
         
     def check(self, key: str) -> bool:
         now = time.time()
         window = now - 60
-        if len(self.requests) > 1000:
+        if len(self.requests) > 1000 or (now - self.last_cleanup > 60):
+            self.last_cleanup = now
             dead_keys = [k for k, v in list(self.requests.items()) if not v or v[-1] <= window]
             for k in dead_keys:
                 self.requests.pop(k, None)
@@ -589,7 +591,10 @@ class DistributedTaskStore:
         if self.redis_client:
             try:
                 pattern = f"{self.prefix}:*"
-                r_keys = self.redis_client.keys(pattern)
+                if hasattr(self.redis_client, "scan_iter"):
+                    r_keys = list(self.redis_client.scan_iter(match=pattern, count=100))
+                else:
+                    r_keys = self.redis_client.keys(pattern)
                 return [k.replace(f"{self.prefix}:", "") for k in r_keys]
             except Exception as e:
                 logger.warning("Redis TaskStore keys error: %s", e)

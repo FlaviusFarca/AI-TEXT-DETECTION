@@ -40,12 +40,15 @@ def upgrade() -> None:
         sa.Column('id', sa.String(length=50), primary_key=True),
         sa.Column('user_id', sa.Integer(), sa.ForeignKey('users.id', ondelete='CASCADE'), nullable=False),
         sa.Column('name', sa.String(length=255), nullable=False),
-        sa.Column('key', sa.String(length=255), nullable=False, unique=True),
+        sa.Column('key', sa.String(length=255), nullable=True),
+        sa.Column('key_hash', sa.String(length=64), nullable=True),
+        sa.Column('key_prefix', sa.String(length=20), nullable=True),
         sa.Column('created_at', sa.DateTime(), nullable=True),
         sa.Column('last_used', sa.String(length=100), server_default='Never'),
     )
     op.create_index(op.f('ix_api_keys_id'), 'api_keys', ['id'], unique=False)
-    op.create_index(op.f('ix_api_keys_key'), 'api_keys', ['key'], unique=True)
+    op.create_index(op.f('ix_api_keys_key'), 'api_keys', ['key'], unique=False)
+    op.create_index(op.f('ix_api_keys_key_hash'), 'api_keys', ['key_hash'], unique=True)
 
     op.create_table(
         'scan_records',

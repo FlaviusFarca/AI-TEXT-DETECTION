@@ -451,3 +451,56 @@ def test_guest_task_snooping_forbidden_for_other_callers(client):
     assert res.status_code == 403
     assert "Access denied" in res.json()["detail"]
 
+
+def test_parse_files_invalid_magic_bytes(client):
+    # 1. Invalid PDF without %PDF header
+    bad_pdf = ("fake.pdf", b"This is not a real PDF document", "application/pdf")
+    res_pdf = client.post("/api/parse-files", files={"files": bad_pdf})
+    assert res_pdf.status_code == 200
+    pdf_info = res_pdf.json()["files"][0]
+    assert "Missing standard %PDF file signature" in pdf_info["error"]
+
+    # 2. Invalid DOCX without PK\x03\x04 zip header
+    bad_docx = ("fake.docx", b"This is not a real Word document", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    res_docx = client.post("/api/parse-files", files={"files": bad_docx})
+    assert res_docx.status_code == 200
+    docx_info = res_docx.json()["files"][0]
+    assert "Missing standard Office Open XML file signature" in docx_info["error"]
+
+
+def test_batch_detect_gdpr_zero_retention(client, db_session):
+    import models_db
+    payload = {
+        "items": [{"filename": "gdpr_test.txt", "text": "Confidential patient record text sample."}],
+        "models": ["v2"],
+        "threshold": 0.5
+    }
+    res = client.post("/api/batch-detect", json=payload)
+    assert res.status_code == 200
+
+    rec = db_session.query(models_db.ScanRecord).filter(models_db.ScanRecord.source_filename == "gdpr_test.txt").first()
+    assert rec is not None
+    assert "[Anonymous Evaluation" in rec.text_snippet
+    assert rec.full_text is None
+
+
+def test_generate_pdf_segment_limit_413(client):
+    too_many_segments = [
+        {"text": f"Segment {i}", "prob_ai": 0.1, "is_ai": False}
+        for i in range(2005)
+    ]
+    payload = {
+        "result": {
+            "text": "Overall document text.",
+            "prob_ai": 0.2,
+            "prob_human": 0.8,
+            "label": "Human-Written",
+            "model_key": "v2",
+            "all_segments": too_many_segments,
+        },
+        "filename": "test_doc"
+    }
+    res = client.post("/api/generate-pdf", json=payload)
+    assert res.status_code == 413
+    assert "limited to 2,000 segments" in res.json()["detail"]
+

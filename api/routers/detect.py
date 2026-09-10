@@ -248,7 +248,7 @@ def batch_detect(
                 res["source_filename"] = f"{fname}{suffix}"
                 res["sha256_hash"] = doc_hash
                 results.append(res)
-                items_data.append((res, doc_hash, text[:120], w_cnt, c_cnt, m_key))
+                items_data.append((res, doc_hash, text, w_cnt, c_cnt, m_key))
     except Exception as inf_err:
         refund_word_quota(request=request, user=user, words_count=total_batch_words, db=db)
         logger.exception("Batch detection inference failure: %s", inf_err)
@@ -256,11 +256,21 @@ def batch_detect(
 
     try:
         # Quota was already atomically consumed in check_and_consume_quota
-        for res, doc_hash, snippet, w_cnt, c_cnt, m_key in items_data:
+        store_full_text = os.environ.get("STORE_FULL_TEXT_ENABLED", "false").lower() == "true"
+        for res, doc_hash, text_content, w_cnt, c_cnt, m_key in items_data:
+            if target_user_id is None:
+                # Anonymous guest scans: strictly zero retention of text under GDPR
+                rec_snippet = f"[Anonymous Evaluation - {w_cnt} words]"
+                rec_full_text = None
+            else:
+                rec_snippet = text_content[:120]
+                rec_full_text = text_content if store_full_text else None
+
             scan_record = models_db.ScanRecord(
                 user_id=target_user_id,
                 source_filename=res.get("source_filename", "Batch Document"),
-                text_snippet=snippet,
+                text_snippet=rec_snippet,
+                full_text=rec_full_text,
                 word_count=w_cnt,
                 char_count=c_cnt,
                 prob_ai=float(res.get("prob_ai", 0.0)),

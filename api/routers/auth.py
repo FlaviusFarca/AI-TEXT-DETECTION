@@ -1,6 +1,7 @@
 import os
 import secrets
 import logging
+import datetime
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Depends, Request, Response, status
 from pydantic import BaseModel, EmailStr
@@ -193,6 +194,10 @@ def change_password(
 class ResetPasswordRequest(BaseModel):
     email: str
 
+class ResetPasswordConfirm(BaseModel):
+    token: str
+    new_password: str
+
 @router.post("/reset-password-request")
 def reset_password_request(
     req: ResetPasswordRequest,
@@ -206,8 +211,43 @@ def reset_password_request(
     email_clean = req.email.strip().lower()
     user = db.query(models_db.User).filter(models_db.User.email == email_clean).first()
     if user:
+        reset_token = auth.create_access_token(
+            {"sub": user.email, "id": user.id, "type": "password_reset"},
+            expires_delta=datetime.timedelta(minutes=30)
+        )
+        env = (os.environ.get("ENVIRONMENT") or "development").strip().lower()
+        if env != "production":
+            logger.info("DEV MODE: Password reset token for %s: %s", email_clean, reset_token)
         logger.info("Password reset requested for user: %s", email_clean)
     return {
         "status": "success",
         "message": "If this email address is registered, password reset instructions have been dispatched."
     }
+
+@router.post("/reset-password-confirm")
+def reset_password_confirm(
+    req: ResetPasswordConfirm,
+    request: Request,
+    db: Session = Depends(database.get_db)
+):
+    from main import rate_limiter
+    rate_key = f"reset_confirm_{get_client_ip(request)}"
+    if not rate_limiter.check(rate_key):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many password reset attempts. Please wait before retrying.")
+
+    payload = auth.decode_access_token(req.token)
+    if not payload or payload.get("type") != "password_reset" or "sub" not in payload:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset token.")
+
+    email = payload.get("sub")
+    user = db.query(models_db.User).filter(models_db.User.email == email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    if len(req.new_password.strip()) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
+
+    user.password_hash = auth.hash_password(req.new_password)
+    db.commit()
+    logger.info("Password successfully reset via token for user: %s", email)
+    return {"status": "success", "message": "Password has been successfully updated. You may now log in with your new credentials."}

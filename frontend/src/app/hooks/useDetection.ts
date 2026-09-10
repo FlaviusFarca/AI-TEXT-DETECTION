@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import { DetectionResult, DetectionResponse, LinguisticsData, InspectorTab } from "../types";
 import { apiClient, extractErrorMessage } from "../services/api";
 import { useQuota } from "../context/QuotaContext";
@@ -26,17 +26,23 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
     return "";
   });
 
+  const draftTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   const setText = useCallback((newText: string) => {
     setTextInternal(newText);
     if (typeof window !== "undefined") {
-      try {
-        if (newText) {
-          sessionStorage.setItem("textscan_draft_text", newText);
-        } else {
+      if (draftTimeoutRef.current) clearTimeout(draftTimeoutRef.current);
+      if (!newText) {
+        try {
           sessionStorage.removeItem("textscan_draft_text");
-        }
-      } catch {
-        // Ignore storage exceptions
+        } catch {}
+      } else {
+        // Debounce storage writes to avoid UI lag on massive (150,000 char) documents
+        draftTimeoutRef.current = setTimeout(() => {
+          try {
+            sessionStorage.setItem("textscan_draft_text", newText);
+          } catch {}
+        }, 300);
       }
     }
   }, []);
@@ -122,7 +128,7 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
         throw new Error(data.error || "Background detection task failed on server.");
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      await new Promise((resolve) => setTimeout(resolve, 500));
     }
     throw new Error("Background detection task timed out.");
   }, []);

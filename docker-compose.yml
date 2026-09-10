@@ -73,13 +73,13 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}
     container_name: textscan-frontend
     ports:
       - "127.0.0.1:3000:3000"
     environment:
-      # For browser clients: defaults to localhost:8000 (dev) or relative / (behind reverse proxy)
-      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      # For browser clients: defaults to relative / (behind reverse proxy or rewrites)
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-}
       # For internal container-to-container service networking:
       - INTERNAL_BACKEND_URL=http://backend:8000
     depends_on:

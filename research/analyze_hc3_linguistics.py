@@ -11,7 +11,8 @@ print("==================================================")
 print("  ANALIZĂ STILOMETRICĂ ȘI LINGVISTICĂ HC3 DATASET")
 print("==================================================")
 
-CSV_PATH = "d:/licenta_practica/AI_Detector_App/hc3_dataset.csv"
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+CSV_PATH = os.path.join(BASE_DIR, "hc3_dataset.csv")
 
 if not os.path.exists(CSV_PATH):
     print(f"[-] EROARE: Fișierul '{CSV_PATH}' nu există!")

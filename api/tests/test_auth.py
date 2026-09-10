@@ -107,3 +107,38 @@ def test_optional_user_invalid_or_expired_token_rejected_401(client: TestClient)
     assert res_cookie.status_code == 401
     assert "expired" in res_cookie.json()["detail"].lower()
     client.cookies.clear()
+
+
+def test_reset_password_flow(client: TestClient):
+    import auth
+    # 1. Request reset for valid user
+    res = client.post("/api/auth/reset-password-request", json={"email": "developer@textscan.ai"})
+    assert res.status_code == 200
+    assert "instructions have been dispatched" in res.json()["message"]
+
+    # 2. Generate valid reset token
+    valid_token = auth.create_access_token(
+        {"sub": "developer@textscan.ai", "id": 1, "type": "password_reset"}
+    )
+
+    # 3. Confirm with valid token and new password
+    res_confirm = client.post("/api/auth/reset-password-confirm", json={
+        "token": valid_token,
+        "new_password": "NewSecurePassword2026!"
+    })
+    assert res_confirm.status_code == 200
+    assert "successfully updated" in res_confirm.json()["message"]
+
+    # 4. Verify login succeeds with new password
+    login_res = client.post("/api/auth/login", json={
+        "email": "developer@textscan.ai",
+        "password": "NewSecurePassword2026!"
+    })
+    assert login_res.status_code == 200
+
+    # 5. Invalid token returns 400
+    res_bad = client.post("/api/auth/reset-password-confirm", json={
+        "token": "invalid_or_expired_jwt_token",
+        "new_password": "AnotherPassword123!"
+    })
+    assert res_bad.status_code == 400
