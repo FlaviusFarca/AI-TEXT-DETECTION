@@ -150,3 +150,15 @@ textarea::placeholder {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Hide Next.js Dev Indicator & Overlays ── */
+[data-nextjs-dev-tools-button],
+#nextjs-dev-tools,
+nextjs-portal,
+div[data-nextjs-toast] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+

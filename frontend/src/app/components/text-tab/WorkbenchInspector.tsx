@@ -7,6 +7,7 @@ import {
   AlignLeft,
   Activity,
   ScanText,
+  Sparkles,
 } from "lucide-react";
 import { SingleResultCard } from "./SingleResultCard";
 import { CompareCard } from "./CompareCard";
@@ -66,26 +67,28 @@ export function WorkbenchInspector({
   const isMounted = useMounted();
 
   if (!hasDetected) {
-    /* ── Clean, purposeful workspace empty state ── */
+    /* ── High-Craft Workspace Empty State with Skeleton Blueprint ── */
     return (
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-6 flex flex-col justify-between min-h-[440px] shadow-xs">
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 flex flex-col justify-between min-h-[460px] shadow-[0_1px_3px_rgba(0,0,0,0.03),0_6px_20px_rgba(0,0,0,0.03)] transition-all">
         {/* Header */}
         <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            <ScanText size={16} className="text-slate-500" />
+            <ScanText size={16} className="text-[#4F46E5]" />
             <h3 className="text-sm font-semibold text-slate-900">Analysis Inspector</h3>
           </div>
-          <span className="text-[11px] font-mono text-slate-400">Ready</span>
+          <span className="text-[11px] font-mono text-slate-400 bg-slate-50 border border-slate-200/60 px-2 py-0.5 rounded-md">
+            Ready
+          </span>
         </div>
 
         {/* Empty state core prompt */}
-        <div className="py-6 my-auto text-center space-y-3">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-2xl p-1 shrink-0 flex items-center justify-center">
+        <div className="py-5 text-center space-y-3">
+          <div className="w-24 h-24 sm:w-28 sm:h-28 mx-auto rounded-2xl p-1 shrink-0 flex items-center justify-center">
             <Image
               src={ASSET_PATHS.inspectorEmpty}
               alt="Analysis Inspector"
-              width={96}
-              height={96}
+              width={112}
+              height={112}
               className="w-full h-full object-contain"
               priority
             />
@@ -95,6 +98,37 @@ export function WorkbenchInspector({
             <p className="text-xs text-slate-500 leading-relaxed">
               Enter or paste content in the editor and click Detect to view AI probability, sentence breakdown, and stylometrics.
             </p>
+          </div>
+        </div>
+
+        {/* Forensic Skeleton Blueprint Preview */}
+        <div className="p-3.5 rounded-xl bg-slate-50/70 border border-dashed border-indigo-200/70 space-y-2.5">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-semibold text-slate-700 flex items-center gap-1.5">
+              <Sparkles size={12} className="text-[#4F46E5]" />
+              <span>Inspection Blueprint</span>
+            </span>
+            <span className="text-[10px] text-[#4F46E5] font-medium font-mono">Live Telemetry</span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {/* Skeleton circular gauge */}
+            <div className="w-12 h-12 rounded-full border-2 border-dashed border-indigo-300/80 bg-indigo-50/50 flex items-center justify-center shrink-0">
+              <span className="text-[9.5px] font-mono font-bold text-[#4F46E5]">AI %</span>
+            </div>
+
+            {/* Skeleton lines representing sentence & stylometric breakdowns */}
+            <div className="flex-1 space-y-1.5">
+              <div className="flex items-center gap-1.5">
+                <div className="h-2 rounded-full bg-emerald-200/80 flex-1" />
+                <div className="h-2 rounded-full bg-amber-200/80 w-1/4" />
+                <div className="h-2 rounded-full bg-rose-200/80 w-1/3" />
+              </div>
+              <div className="flex justify-between text-[10px] text-slate-400">
+                <span>Per-sentence attributions</span>
+                <span>18 stylometric features</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -109,7 +143,7 @@ export function WorkbenchInspector({
               <button
                 type="button"
                 onClick={onOpenHistory}
-                className="text-[11px] text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1 cursor-pointer"
+                className="text-[11px] text-[#4F46E5] hover:underline transition-colors flex items-center gap-1 cursor-pointer font-medium"
               >
                 <span>View all ({historyCount})</span>
                 <ArrowRight size={11} />
@@ -163,7 +197,7 @@ export function WorkbenchInspector({
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
+    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.03),0_6px_20px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col">
       {/* Clean Segmented Tab Switcher */}
       <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
         <div role="tablist" aria-label="Inspection panels" className="flex items-center gap-1 p-0.5 bg-slate-200/60 rounded-lg">
@@ -181,11 +215,11 @@ export function WorkbenchInspector({
                 onClick={() => setActiveInspectorTab(key as "overview" | "sentences" | "linguistics" | "progression")}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer ${
                   isActive
-                    ? "bg-white text-slate-900 font-semibold shadow-xs"
+                    ? "bg-white text-[#4F46E5] font-semibold shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <Icon size={13} className={isActive ? "text-slate-900" : "text-slate-400"} />
+                <Icon size={13} className={isActive ? "text-[#4F46E5]" : "text-slate-400"} />
                 <span>{label}</span>
               </button>
             );

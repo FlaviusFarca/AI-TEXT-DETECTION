@@ -48,9 +48,9 @@ export function NavigationTabs({ activeTab, onSelectTab }: NavigationTabsProps) 
           tabIndex={activeTab === key ? 0 : -1}
           onKeyDown={(e) => handleKeyDown(e, index)}
           onClick={() => onSelectTab(key)}
-          className={`group flex items-center justify-center gap-1.5 sm:gap-2.5 px-2 sm:px-4 py-2 sm:py-2.2 text-xs sm:text-sm transition-all duration-150 whitespace-nowrap cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
+          className={`group flex items-center justify-center gap-1.5 sm:gap-2.5 px-2 sm:px-4 py-2 sm:py-2.2 text-xs sm:text-sm transition-all duration-150 whitespace-nowrap cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
             activeTab === key
-              ? "bg-white text-slate-900 font-medium shadow-xs border border-black/[0.04]"
+              ? "bg-white text-[#4F46E5] font-semibold shadow-xs border border-[#4F46E5]/30 ring-1 ring-[#4F46E5]/15"
               : "text-slate-500 hover:text-slate-900 hover:bg-white/50 border border-transparent"
           }`}
         >

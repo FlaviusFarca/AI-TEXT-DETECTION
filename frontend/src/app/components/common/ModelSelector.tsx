@@ -93,9 +93,9 @@ export function ModelSelector({
                 }
               }}
               onClick={() => toggleModel(key)}
-              className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all duration-150 cursor-pointer select-none active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
+              className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all duration-150 cursor-pointer select-none active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
                 isChecked
-                  ? "bg-white border-slate-900 shadow-xs ring-1 ring-slate-900/10"
+                  ? "bg-white border-[#4F46E5] shadow-sm ring-1 ring-[#4F46E5]/25"
                   : "bg-slate-50/60 border-slate-200/80 hover:border-slate-300 hover:bg-white text-slate-600"
               }`}
             >
@@ -104,7 +104,7 @@ export function ModelSelector({
                 aria-hidden="true"
                 className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border transition-all duration-150 ${
                   isChecked
-                    ? "bg-slate-900 border-slate-900 text-white shadow-2xs"
+                    ? "bg-[#4F46E5] border-[#4F46E5] text-white shadow-2xs"
                     : "bg-white border-slate-300"
                 }`}
               >

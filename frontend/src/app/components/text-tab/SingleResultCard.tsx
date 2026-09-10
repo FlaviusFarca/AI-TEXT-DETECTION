@@ -38,6 +38,21 @@ export function SingleResultCard({
 
   const modelKey = result.model_key ? result.model_key.toUpperCase() : "V2";
 
+  // SVG Donut Chart parameters
+  const size = 120;
+  const strokeWidth = 10;
+  const radius = (size - strokeWidth) / 2; // 55
+  const circumference = 2 * Math.PI * radius; // ~345.575
+  const strokeDashoffset = circumference - (probAi / 100) * circumference;
+
+  // Gauge color based on verdict
+  const gaugeColor =
+    verdictLabel === "Human-Written" || probAi < threshold / 2
+      ? "#10B981" // emerald-500
+      : verdictLabel === "Mixed Origin" || (probAi >= threshold / 2 && probAi < threshold)
+      ? "#F59E0B" // amber-500
+      : "#EF4444"; // red-500
+
   const handleCopyJSON = () => {
     const jsonStr = JSON.stringify(result, null, 2);
     navigator.clipboard.writeText(jsonStr);
@@ -59,7 +74,7 @@ export function SingleResultCard({
   };
 
   return (
-    <div className={`bg-white border border-slate-200/80 ${leftBorderClass} rounded-xl p-5 flex flex-col gap-4 shadow-xs`}>
+    <div className={`bg-white border border-slate-200/80 ${leftBorderClass} rounded-2xl p-5 flex flex-col gap-4 shadow-sm`}>
       {/* Top: Model key + status chip */}
       <div className="flex justify-between items-center">
         <span className="text-xs font-medium text-slate-500">
@@ -70,27 +85,76 @@ export function SingleResultCard({
         </span>
       </div>
 
-      {/* Primary metric — Large neutral number centered */}
-      <div className="text-center py-1">
-        <div className="font-display text-5xl sm:text-6xl font-black text-slate-900 tracking-tight leading-none tabular-nums">
-          {probAi.toFixed(1)}<span className="text-3xl font-bold text-slate-400">%</span>
+      {/* Primary metric — Circular SVG Donut Gauge Chart */}
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-5 py-2">
+        {/* SVG Donut Chart */}
+        <div className="relative w-[116px] h-[116px] shrink-0 flex items-center justify-center">
+          <svg className="w-full h-full transform -rotate-90" viewBox="0 0 120 120">
+            {/* Track */}
+            <circle
+              cx="60"
+              cy="60"
+              r={radius}
+              stroke="#F1F5F9"
+              strokeWidth={strokeWidth}
+              fill="transparent"
+            />
+            {/* Progress */}
+            <circle
+              cx="60"
+              cy="60"
+              r={radius}
+              stroke={gaugeColor}
+              strokeWidth={strokeWidth}
+              strokeDasharray={circumference}
+              strokeDashoffset={strokeDashoffset}
+              strokeLinecap="round"
+              fill="transparent"
+              className="transition-all duration-700 ease-out"
+            />
+          </svg>
+          {/* Centered Score in Donut */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center select-none">
+            <span className="font-display text-2xl sm:text-3xl font-black text-slate-900 tracking-tight tabular-nums leading-none">
+              {probAi.toFixed(1)}<span className="text-sm font-bold text-slate-400">%</span>
+            </span>
+            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mt-1">
+              AI Index
+            </span>
+          </div>
         </div>
-        <div className="text-xs text-slate-500 font-medium mt-2 leading-tight">
-          {t("card.prob_ai_origin")} &nbsp;·&nbsp; <span className="text-slate-700 font-semibold">{confidence}</span>
-        </div>
-      </div>
 
-      {/* Progress bar */}
-      <div className="space-y-1.5">
-        <div className="relative h-2.5 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/40">
-          <div
-            className={`h-full rounded-full transition-all duration-500 shadow-xs ${progressBarClass}`}
-            style={{ width: `${Math.max(0, Math.min(100, probAi))}%` }}
-          />
-        </div>
-        <div className="flex justify-between items-center text-xs font-mono tabular-nums text-slate-500">
-          <span>AI <span className="text-slate-900 font-semibold">{probAi.toFixed(1)}%</span></span>
-          <span>Human <span className="text-slate-900 font-semibold">{probHuman.toFixed(1)}%</span></span>
+        {/* Telemetry Details */}
+        <div className="flex-1 min-w-0 space-y-2 text-center sm:text-left">
+          <div>
+            <div className="text-xs text-slate-500 font-medium">
+              {t("card.prob_ai_origin")} &nbsp;·&nbsp;{" "}
+              <span className="text-slate-800 font-semibold">{confidence}</span>
+            </div>
+            <div className="text-[11px] text-slate-400 mt-0.5">
+              Calibrated statistical certainty across chunks
+            </div>
+          </div>
+
+          {/* Linear Progress Bar for distribution */}
+          <div className="space-y-1">
+            <div className="relative h-2 w-full bg-slate-100 rounded-full overflow-hidden border border-slate-200/40">
+              <div
+                className={`h-full rounded-full transition-all duration-500 shadow-xs ${progressBarClass}`}
+                style={{ width: `${Math.max(0, Math.min(100, probAi))}%` }}
+              />
+            </div>
+            <div className="flex justify-between items-center text-[10.5px] font-mono tabular-nums text-slate-500">
+              <span className="flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                <span>AI <strong className="text-slate-900">{probAi.toFixed(1)}%</strong></span>
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>Human <strong className="text-slate-900">{probHuman.toFixed(1)}%</strong></span>
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -118,41 +182,39 @@ export function SingleResultCard({
           {onDownloadPDF && (
             <button
               onClick={onDownloadPDF}
-              className="flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white py-2.5 px-4 rounded-xl text-xs font-medium shadow-xs hover:shadow transition-all duration-150 cursor-pointer active:scale-[0.98] border border-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+              className="flex items-center justify-center gap-1.5 bg-[#4F46E5] hover:bg-[#4338CA] text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-xs hover:shadow transition-all cursor-pointer active:scale-[0.98]"
             >
-              <Download size={14} className="text-slate-300" />
-              <span>{t("action.download_pdf")}</span>
+              <Download size={13} />
+              <span>Download Signed PDF Report</span>
             </button>
           )}
 
           {onShare && (
             <button
               onClick={onShare}
-              className="flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 hover:border-slate-300 py-2.5 px-4 rounded-xl text-xs font-medium shadow-2xs transition-all duration-150 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+              className="flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-200/80 hover:border-slate-300 px-3.5 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer shadow-2xs active:scale-[0.98]"
             >
               <Share2 size={13} className="text-slate-500" />
-              <span>{t("action.share")}</span>
+              <span>Share Analysis</span>
             </button>
           )}
         </div>
 
-        {/* JSON / Markdown Export Row */}
-        <div className="flex items-center justify-center gap-2 pt-1">
+        {/* Academic / Raw export */}
+        <div className="flex items-center justify-center gap-4 pt-1 text-xs">
           <button
             onClick={handleCopyMarkdown}
-            className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#0F172A] py-1 px-2.5 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-colors cursor-pointer"
-            title="Copy report as formatted Markdown"
+            className="text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1 cursor-pointer"
           >
-            {copiedType === "md" ? <Check size={13} className="text-emerald-600" /> : <FileText size={13} />}
-            <span>{copiedType === "md" ? "Copied MD" : "Copy Markdown"}</span>
+            {copiedType === "md" ? <Check size={12} className="text-emerald-600" /> : <FileText size={12} />}
+            <span>{copiedType === "md" ? "Copied Markdown" : "Copy Markdown"}</span>
           </button>
-          <span className="text-slate-300">|</span>
+          <span className="text-slate-300">·</span>
           <button
             onClick={handleCopyJSON}
-            className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#0F172A] py-1 px-2.5 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-colors cursor-pointer"
-            title="Copy full forensic payload as JSON"
+            className="text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1 cursor-pointer"
           >
-            {copiedType === "json" ? <Check size={13} className="text-emerald-600" /> : <Code size={13} />}
+            {copiedType === "json" ? <Check size={12} className="text-emerald-600" /> : <Code size={12} />}
             <span>{copiedType === "json" ? "Copied JSON" : "Copy JSON"}</span>
           </button>
         </div>
