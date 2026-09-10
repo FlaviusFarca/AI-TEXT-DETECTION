@@ -57,7 +57,8 @@ export function ShareReportModal({
 
   if (!isOpen || !result) return null;
 
-  const publicUrl = `https://textscan.ai/verify/${reportHash}`;
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://textscan.ai";
+  const publicUrl = `${origin}/verify/${reportHash}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(publicUrl);

@@ -6,7 +6,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives import serialization
 
-certs_dir = r"d:\licenta_practica\AI_Detector_App\certs"
+certs_dir = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(certs_dir, exist_ok=True)
 
 # Generate private key

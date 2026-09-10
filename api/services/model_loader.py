@@ -11,12 +11,22 @@ HF_MODEL_V1 = "FlaviusA/roberta-v1-ai-detector"
 HF_MODEL_V2 = "FlaviusA/roberta-v2-ai-detector"
 
 def resolve_model_dir(folder_name: str, hf_fallback: str) -> str:
-    same_dir = os.path.join(BASE_DIR, folder_name)
-    parent_dir = os.path.join(BASE_DIR, "..", folder_name)
-    if os.path.exists(os.path.join(same_dir, "config.json")):
-        return same_dir
-    elif os.path.exists(os.path.join(parent_dir, "config.json")):
-        return parent_dir
+    env_var = "MODEL_V1_PATH" if "2" in folder_name else "MODEL_V2_PATH"
+    if os.environ.get(env_var) and os.path.exists(os.environ[env_var]):
+        return os.environ[env_var]
+
+    candidates = [
+        os.path.join(BASE_DIR, folder_name),
+        os.path.join(BASE_DIR, "..", folder_name),
+        os.path.join(BASE_DIR, "models", folder_name),
+        os.path.join(os.getcwd(), folder_name),
+        os.path.join(os.getcwd(), "models", folder_name),
+        f"/app/{folder_name}",
+        f"/app/models/{folder_name}",
+    ]
+    for c in candidates:
+        if os.path.exists(os.path.join(c, "config.json")):
+            return os.path.abspath(c)
     return hf_fallback
 
 MODEL_V1_DIR = resolve_model_dir("roberta2", HF_MODEL_V1)

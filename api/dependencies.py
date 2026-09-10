@@ -153,3 +153,40 @@ def check_and_consume_quota(
                 detail=detail,
             )
         return None
+
+def refund_word_quota(
+    request: Request,
+    user: Optional[models_db.User],
+    words_count: int,
+    db: Optional[Session] = None,
+    guest_quota_limiter=None,
+):
+    """
+    Refunds consumed word quota if analysis failed or model inference crashed.
+    """
+    try:
+        if user:
+            if db is not None:
+                from sqlalchemy import update
+                stmt = (
+                    update(models_db.User)
+                    .where(models_db.User.id == user.id)
+                    .values(words_used=models_db.User.words_used - words_count)
+                )
+                db.execute(stmt)
+                db.commit()
+                db.refresh(user)
+                if user.words_used < 0:
+                    user.words_used = 0
+                    db.commit()
+            else:
+                user.words_used = max(0, user.words_used - words_count)
+        else:
+            if guest_quota_limiter is None:
+                from main import guest_quota_limiter as gq
+                guest_quota_limiter = gq
+            client_ip = get_client_ip(request)
+            if hasattr(guest_quota_limiter, "refund"):
+                guest_quota_limiter.refund(client_ip, words_count)
+    except Exception as e:
+        logger.warning("Failed to refund word quota (%s words): %s", words_count, e)

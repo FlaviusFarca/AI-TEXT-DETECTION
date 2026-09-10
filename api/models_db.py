@@ -27,6 +27,8 @@ class ApiKey(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     name = Column(String(255), nullable=False)
     key = Column(String(255), unique=True, index=True, nullable=False)
+    key_hash = Column(String(64), unique=True, index=True, nullable=True)
+    key_prefix = Column(String(20), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
     last_used = Column(String(100), default="Never")
 

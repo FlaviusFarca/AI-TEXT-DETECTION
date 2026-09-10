@@ -1,5 +1,6 @@
 import os
 import datetime
+import hashlib
 import logging
 from typing import Optional
 import jwt
@@ -109,17 +110,41 @@ def get_optional_current_user(
 
     # 2. Check X-API-Key
     if x_api_key:
-        api_key_record = db.query(models_db.ApiKey).filter(models_db.ApiKey.key == x_api_key.strip()).first()
+        cleaned_key = x_api_key.strip()
+        k_hash = hashlib.sha256(cleaned_key.encode("utf-8")).hexdigest()
+        api_key_record = db.query(models_db.ApiKey).filter(
+            (models_db.ApiKey.key_hash == k_hash) | (models_db.ApiKey.key == cleaned_key)
+        ).first()
         if not api_key_record or not api_key_record.user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid API key provided.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
+        # Backfill key_hash and key_prefix for legacy records
+        if not api_key_record.key_hash:
+            api_key_record.key_hash = k_hash
+            api_key_record.key_prefix = cleaned_key[:12]
+            try:
+                db.commit()
+            except Exception:
+                db.rollback()
+
         # Sampled/throttled last_used audit: update DB at most once per 5 minutes per key
         now_utc = datetime.datetime.now(datetime.timezone.utc)
         now_str = now_utc.strftime("%Y-%m-%d %H:%M UTC")
-        if not api_key_record.last_used or api_key_record.last_used == "Never" or api_key_record.last_used[:14] != now_str[:14]:
+        update_needed = False
+        if not api_key_record.last_used or api_key_record.last_used == "Never":
+            update_needed = True
+        else:
+            try:
+                last_dt = datetime.datetime.strptime(api_key_record.last_used, "%Y-%m-%d %H:%M UTC").replace(tzinfo=datetime.timezone.utc)
+                if (now_utc - last_dt).total_seconds() >= 300:
+                    update_needed = True
+            except Exception:
+                update_needed = True
+
+        if update_needed:
             api_key_record.last_used = now_str
             try:
                 db.commit()

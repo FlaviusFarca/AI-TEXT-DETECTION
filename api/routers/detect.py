@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 import database
 import models_db
 import auth
-from dependencies import get_client_ip, get_rate_limit_key, check_and_consume_quota
+from dependencies import get_client_ip, get_rate_limit_key, check_and_consume_quota, refund_word_quota
 
 logger = logging.getLogger("textscan.routers.detect")
 router = APIRouter(tags=["Detection"])
@@ -22,7 +22,7 @@ class DetectRequest(BaseModel):
     text: str = Field(..., max_length=150_000)
     models: Optional[List[str]] = ["v2"]
     model: Optional[str] = "v2"
-    threshold: Optional[float] = 0.5
+    threshold: Optional[float] = Field(0.5, ge=0.0, le=1.0)
 
 class BatchItem(BaseModel):
     filename: str
@@ -32,7 +32,7 @@ class BatchDetectRequest(BaseModel):
     items: List[BatchItem] = Field(..., max_items=50)
     models: Optional[List[str]] = ["v2"]
     model: Optional[str] = "v2"
-    threshold: Optional[float] = 0.5
+    threshold: Optional[float] = Field(0.5, ge=0.0, le=1.0)
 
 @router.post("/api/detect")
 def detect(
@@ -63,7 +63,11 @@ def detect(
             user_id=target_user_id,
             db=db
         )
+    except HTTPException:
+        refund_word_quota(request=request, user=user, words_count=words_count, db=db)
+        raise
     except Exception as e:
+        refund_word_quota(request=request, user=user, words_count=words_count, db=db)
         logger.exception("Detection pipeline failure: %s", e)
         is_prod = os.environ.get("ENVIRONMENT", "development").lower() == "production"
         err_msg = "Internal server error during forensic text evaluation. Please retry." if is_prod else str(e)
@@ -184,7 +188,7 @@ def get_task_status(
         caller_ip = get_client_ip(request)
         loopback_set = {"127.0.0.1", "::1", "localhost", "testclient", "testserver"}
         is_same_caller = (caller_ip == task_client_ip) or (caller_ip in loopback_set and task_client_ip in loopback_set)
-        if not is_same_caller and not user:
+        if not is_same_caller:
             logger.warning("Ownership verification failed for guest task %s (task_ip=%s, caller_ip=%s)", task_id, task_client_ip, caller_ip)
             raise HTTPException(
                 status_code=403,
@@ -227,27 +231,32 @@ def batch_detect(
     target_models = req.models if (req.models and len(req.models) > 0) else ([req.model] if req.model != "compare" else ["v1", "v2"])
     
     items_data = []
-    for item in req.items:
-        fname = item.filename or "Document"
-        text = item.text
-        if not text.strip():
-            continue
-        
-        doc_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
-        w_cnt = len(text.strip().split())
-        c_cnt = len(text)
-        
-        for m_key in target_models:
-            res = run_model_inference(m_key, text, req.threshold)
-            suffix = f" [{m_key.upper()}]" if len(target_models) > 1 else ""
-            res["source_filename"] = f"{fname}{suffix}"
-            res["sha256_hash"] = doc_hash
-            results.append(res)
-            items_data.append((res, doc_hash, text[:120], w_cnt, c_cnt))
+    try:
+        for item in req.items:
+            fname = item.filename or "Document"
+            text = item.text
+            if not text.strip():
+                continue
+            
+            doc_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
+            w_cnt = len(text.strip().split())
+            c_cnt = len(text)
+            
+            for m_key in target_models:
+                res = run_model_inference(m_key, text, req.threshold)
+                suffix = f" [{m_key.upper()}]" if len(target_models) > 1 else ""
+                res["source_filename"] = f"{fname}{suffix}"
+                res["sha256_hash"] = doc_hash
+                results.append(res)
+                items_data.append((res, doc_hash, text[:120], w_cnt, c_cnt, m_key))
+    except Exception as inf_err:
+        refund_word_quota(request=request, user=user, words_count=total_batch_words, db=db)
+        logger.exception("Batch detection inference failure: %s", inf_err)
+        raise
 
     try:
         # Quota was already atomically consumed in check_and_consume_quota
-        for res, doc_hash, snippet, w_cnt, c_cnt in items_data:
+        for res, doc_hash, snippet, w_cnt, c_cnt, m_key in items_data:
             scan_record = models_db.ScanRecord(
                 user_id=target_user_id,
                 source_filename=res.get("source_filename", "Batch Document"),
@@ -257,7 +266,7 @@ def batch_detect(
                 prob_ai=float(res.get("prob_ai", 0.0)),
                 prob_human=float(res.get("prob_human", 0.0)),
                 verdict=str(res.get("label", "Unknown")),
-                model_key=str(res.get("model", "v2")),
+                model_key=str(res.get("model_key") or m_key or "v2"),
                 num_chunks=int(res.get("num_chunks", 1)),
                 sha256_hash=doc_hash,
             )

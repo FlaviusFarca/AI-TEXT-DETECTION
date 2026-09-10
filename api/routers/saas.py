@@ -1,5 +1,6 @@
 import os
 import secrets
+import hashlib
 import logging
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Depends, Request
@@ -78,11 +79,15 @@ async def create_saas_key(
 ):
     new_token = f"sk_live_{secrets.token_hex(12)}"
     key_id = f"key_{secrets.token_hex(4)}"
+    k_hash = hashlib.sha256(new_token.encode("utf-8")).hexdigest()
+    k_prefix = new_token[:12]
     new_key = models_db.ApiKey(
         id=key_id,
         user_id=user.id,
         name=req.name.strip() if req.name else "Default API Key",
         key=new_token,
+        key_hash=k_hash,
+        key_prefix=k_prefix,
         last_used="Never",
     )
     db.add(new_key)
@@ -239,6 +244,7 @@ def update_saas_plan(
             )
         
         stripe_key = os.environ.get("STRIPE_SECRET_KEY")
+        allow_mock = os.environ.get("ALLOW_TEST_PAYMENT_TOKENS", "").strip().lower() in ("true", "1")
         if stripe_key:
             try:
                 import stripe
@@ -252,18 +258,21 @@ def update_saas_plan(
             except Exception as s_err:
                 logger.warning("Stripe payment verification failed for user %s: %s", user.email, s_err)
                 raise HTTPException(status_code=402, detail="Payment gateway verification failed: card or token was declined.")
-        else:
-            # In production without gateway secret configured, only allow known gateway sandbox test tokens
-            valid_test_tokens = ("tok_visa", "tok_mastercard", "tok_amex", "tok_visa_valid_test_token", "pm_card_visa")
-            valid_payment_prefixes = ("tok_", "pm_", "cs_test_", "cs_live_", "pay_")
-            is_valid_format = any(token.startswith(prefix) for prefix in valid_payment_prefixes)
-            is_recognized = any(token.startswith(vt) for vt in valid_test_tokens) or token.startswith("cs_live_")
-            if not is_valid_format or not is_recognized:
-                logger.warning("Unverified forged payment token rejected in production for user %s: '%s'", user.email, token)
+        elif allow_mock:
+            # Explicit test flag for CI / automated tests
+            valid_test_tokens = {"tok_visa", "tok_mastercard", "tok_amex", "tok_visa_valid_test_token", "pm_card_visa"}
+            if token not in valid_test_tokens:
+                logger.warning("Unrecognized test payment token rejected: %s", token)
                 raise HTTPException(
                     status_code=402,
                     detail="Payment required: payment token could not be verified by the billing gateway."
                 )
+        else:
+            logger.critical("Payment gateway unconfigured in production: STRIPE_SECRET_KEY is missing.")
+            raise HTTPException(
+                status_code=503,
+                detail="Payment gateway is unconfigured: cannot process paid subscriptions in production."
+            )
         logger.info("Verified payment token for user %s on plan '%s'", user.email, plan_name)
     elif is_paid_plan:
         logger.info("[SANDBOX_CHECKOUT] User %s activated plan '%s' in non-production sandbox mode.", user.email, plan_name)

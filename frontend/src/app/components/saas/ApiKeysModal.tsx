@@ -28,7 +28,7 @@ interface ApiKeysModalProps {
 export function ApiKeysModal({
   isOpen,
   onClose,
-  apiBaseUrl = "http://127.0.0.1:8000",
+  apiBaseUrl,
   rateLimit = RATE_LIMIT_PER_MINUTE,
   onToast,
 }: ApiKeysModalProps) {
@@ -125,8 +125,14 @@ export function ApiKeysModal({
     if (onToast) onToast("Ephemeral session API key removed.", "info");
   };
 
+  const effectiveApiBaseUrl =
+    apiBaseUrl ||
+    (typeof window !== "undefined"
+      ? process.env.NEXT_PUBLIC_API_URL || window.location.origin
+      : "http://localhost:8000");
+
   const primaryKey = keys.length > 0 ? keys[0].key : "sk_live_...";
-  const curlSnippet = `curl -X POST "${apiBaseUrl}/api/detect" \\
+  const curlSnippet = `curl -X POST "${effectiveApiBaseUrl}/api/detect" \\
   -H "Authorization: Bearer ${primaryKey}" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -137,7 +143,7 @@ export function ApiKeysModal({
 
   const pythonSnippet = `import requests
 
-url = "${apiBaseUrl}/api/detect"
+url = "${effectiveApiBaseUrl}/api/detect"
 headers = {
     "Authorization": "Bearer ${primaryKey}",
     "Content-Type": "application/json"

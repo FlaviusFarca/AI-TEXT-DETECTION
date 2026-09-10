@@ -158,13 +158,18 @@ class InMemoryGuestQuotaLimiter:
             return self.daily_limit
         return max(0, self.daily_limit - data["words"])
 
+    def refund(self, ip: str, words_count: int):
+        data = self.usage[ip]
+        data["words"] = max(0, data["words"] - words_count)
+
 LUA_ATOMIC_GUEST_QUOTA = """
 local current = redis.call('GET', KEYS[1])
 local inc = tonumber(ARGV[1])
 local limit = tonumber(ARGV[2])
 local ttl = tonumber(ARGV[3])
 
-if current and (tonumber(current) + inc > limit) then
+local current_val = current and tonumber(current) or 0
+if current_val + inc > limit then
     return 0
 else
     local val = redis.call('INCRBY', KEYS[1], inc)
@@ -204,7 +209,7 @@ class GuestQuotaLimiter:
                         # Shadow-sync into in-memory to prevent quota bypass if Redis goes down
                         val = self.redis_client.get(r_key)
                         if val:
-                            self.in_memory.usage[ip] = (int(val), time.time())
+                            self.in_memory.usage[ip] = {"words": int(val), "reset_at": time.time() + 86400}
                     return bool(res)
                 current = self.redis_client.incrby(r_key, words_count)
                 if current == words_count:
@@ -212,7 +217,7 @@ class GuestQuotaLimiter:
                 if current > self.daily_limit:
                     self.redis_client.decrby(r_key, words_count)
                     return False
-                self.in_memory.usage[ip] = (current, time.time())
+                self.in_memory.usage[ip] = {"words": int(current), "reset_at": time.time() + 86400}
                 return True
             except Exception as e:
                 logger.warning("Redis guest quota check error (%s), using in-memory fallback", e)
@@ -225,12 +230,23 @@ class GuestQuotaLimiter:
                 r_key = f"guest_quota:{ip}"
                 val = self.redis_client.get(r_key)
                 used = int(val) if val else 0
-                self.in_memory.usage[ip] = (used, time.time())
+                self.in_memory.usage[ip] = {"words": used, "reset_at": time.time() + 86400}
                 return max(0, self.daily_limit - used)
             except Exception as e:
                 logger.warning("Redis guest quota get_remaining error (%s), using in-memory fallback", e)
                 return self.in_memory.get_remaining(ip)
         return self.in_memory.get_remaining(ip)
+
+    def refund(self, ip: str, words_count: int):
+        if self.redis_client:
+            try:
+                r_key = f"guest_quota:{ip}"
+                val = self.redis_client.decrby(r_key, words_count)
+                if val < 0:
+                    self.redis_client.set(r_key, 0)
+            except Exception as e:
+                logger.warning("Redis guest quota refund error (%s)", e)
+        self.in_memory.refund(ip, words_count)
 
 guest_quota_limiter = GuestQuotaLimiter(daily_word_limit=1500)
 
@@ -378,11 +394,10 @@ def run_model_inference(m_key: str, text: str, threshold: float) -> dict:
         res["threshold_pct"] = threshold * 100
         return res
     else:
-        res = engine.predict("v2", text, threshold)
-        res["model"] = "RoBERTa v2 — 5 AI models"
-        res["model_key"] = "v2"
-        res["threshold_pct"] = threshold * 100
-        return res
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid model '{m_key}'. Supported models: 'v1', 'v2', 'rf'."
+        )
 
 def execute_detection_pipeline(
     text: str,
@@ -567,6 +582,13 @@ class DistributedTaskStore:
         return task_id in self.in_memory
 
     def keys(self):
+        if self.redis_client:
+            try:
+                pattern = f"{self.prefix}:*"
+                r_keys = self.redis_client.keys(pattern)
+                return [k.replace(f"{self.prefix}:", "") for k in r_keys]
+            except Exception as e:
+                logger.warning("Redis TaskStore keys error: %s", e)
         return list(self.in_memory.keys())
 
     def cleanup_expired(self) -> None:
@@ -617,6 +639,29 @@ def process_detection_task(
             db.close()
     except Exception as exc:
         logger.error("Background task %s failed: %s", task_id, exc, exc_info=True)
+        # Automatic quota refund on inference crash
+        try:
+            words_count = len(text.strip().split())
+            t_data = task_store.get(task_id) or {}
+            c_ip = t_data.get("client_ip")
+            if user_id is not None:
+                r_db = database.SessionLocal()
+                try:
+                    from sqlalchemy import update
+                    stmt = (
+                        update(models_db.User)
+                        .where(models_db.User.id == user_id)
+                        .values(words_used=models_db.User.words_used - words_count)
+                    )
+                    r_db.execute(stmt)
+                    r_db.commit()
+                finally:
+                    r_db.close()
+            elif c_ip:
+                guest_quota_limiter.refund(c_ip, words_count)
+        except Exception as ref_err:
+            logger.warning("Failed to refund quota on background task %s failure: %s", task_id, ref_err)
+
         task_store.update(task_id, {
             "status": "failed",
             "progress": 0,

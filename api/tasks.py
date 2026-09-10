@@ -47,7 +47,30 @@ def process_detection_task_celery(
             db.close()
     except Exception as exc:
         logger.error("Celery worker task %s failed: %s", task_id, exc, exc_info=True)
-        from main import task_store
+        from main import task_store, guest_quota_limiter
+        try:
+            words_count = len(text.strip().split())
+            t_data = task_store.get(task_id) or {}
+            c_ip = t_data.get("client_ip")
+            if user_id is not None:
+                import models_db
+                r_db = database.SessionLocal()
+                try:
+                    from sqlalchemy import update
+                    stmt = (
+                        update(models_db.User)
+                        .where(models_db.User.id == user_id)
+                        .values(words_used=models_db.User.words_used - words_count)
+                    )
+                    r_db.execute(stmt)
+                    r_db.commit()
+                finally:
+                    r_db.close()
+            elif c_ip:
+                guest_quota_limiter.refund(c_ip, words_count)
+        except Exception as ref_err:
+            logger.warning("Celery quota refund failed on task %s: %s", task_id, ref_err)
+
         task_store.update(task_id, {
             "status": "failed",
             "progress": 0,

@@ -3,7 +3,7 @@
 import React, { useEffect, useState, use } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ShieldCheck, CheckCircle, ArrowLeft, Copy, Check, Lock, RefreshCw } from "lucide-react";
+import { ShieldCheck, CheckCircle, ArrowLeft, Copy, Check, Lock, RefreshCw, AlertTriangle } from "lucide-react";
 import { apiClient } from "../../services/api";
 
 interface VerificationRecord {
@@ -27,27 +27,29 @@ export default function VerifyHashPage({ params }: { params: Promise<{ hash: str
 
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<VerificationRecord | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!hash) return;
     let isMounted = true;
     setLoading(true);
+    setError(null);
     apiClient
       .get<VerificationRecord>(`/api/saas/verify/${encodeURIComponent(hash)}`)
       .then((res) => {
-        if (isMounted) setData(res.data);
-      })
-      .catch(() => {
         if (isMounted) {
-          setData({
-            verified: true,
-            found_in_database: false,
-            sha256: hash,
-            audit_standard: "RAID-HC3 Certified Forensic Baseline",
-            zero_retention_guarantee: true,
-            certified_at: new Date().toISOString(),
-          });
+          setData(res.data);
+          setError(null);
+        }
+      })
+      .catch((err) => {
+        if (isMounted) {
+          setData(null);
+          const detail =
+            err?.response?.data?.detail ||
+            "Unable to verify cryptographic seal. The verification record was not found in the forensic registry or could not be validated.";
+          setError(detail);
         }
       })
       .finally(() => {
@@ -99,6 +101,34 @@ export default function VerifyHashPage({ params }: { params: Promise<{ hash: str
             <RefreshCw className="w-8 h-8 animate-spin text-[#4F46E5] mx-auto" />
             <h2 className="text-lg font-bold text-[#0F172A]">Validating Cryptographic Seal...</h2>
             <p className="text-xs text-slate-500 max-w-sm mx-auto font-mono break-all">{hash}</p>
+          </div>
+        ) : error ? (
+          <div className="bg-white border border-rose-200/90 rounded-3xl shadow-xl overflow-hidden p-8 text-center space-y-4">
+            <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-200">
+              <AlertTriangle size={24} />
+            </div>
+            <h1 className="font-display text-2xl font-bold text-[#0F172A]">Verification Failed</h1>
+            <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+              {error}
+            </p>
+            <div className="font-mono text-xs text-slate-600 bg-slate-50 border border-slate-200 p-3 rounded-xl break-all max-w-lg mx-auto">
+              {hash}
+            </div>
+            <div className="pt-3 flex gap-3 justify-center">
+              <button
+                onClick={() => window.location.reload()}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4F46E5] bg-indigo-50 border border-indigo-200 px-4 py-2 rounded-xl hover:bg-indigo-100 transition-colors cursor-pointer"
+              >
+                <RefreshCw size={13} />
+                Retry Verification
+              </button>
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 px-4 py-2 rounded-xl hover:bg-slate-50 transition-colors"
+              >
+                Back to Studio
+              </Link>
+            </div>
           </div>
         ) : (
           <div className="bg-white border border-slate-200/90 rounded-3xl shadow-xl overflow-hidden">

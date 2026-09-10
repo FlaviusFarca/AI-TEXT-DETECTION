@@ -313,17 +313,36 @@ def test_parse_files_file_count_limit_400(client):
 def test_production_update_plan_requires_payment_token_402(client, monkeypatch):
     auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
     monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.delenv("STRIPE_SECRET_KEY", raising=False)
+    monkeypatch.delenv("ALLOW_TEST_PAYMENT_TOKENS", raising=False)
 
     # 1. Unverified paid plan upgrade without token is rejected with 402
     res_no_token = client.post("/api/saas/update-plan", json={"plan": "Pro Researcher"}, headers=auth_headers)
     assert res_no_token.status_code == 402
     assert "Payment required" in res_no_token.json()["detail"]
 
-    # 2. Downgrading to Free Starter never requires payment
+    # 2. In production without gateway secret or test mock, reject with 503
+    res_unconfigured = client.post(
+        "/api/saas/update-plan",
+        json={"plan": "Pro Researcher", "payment_token": "tok_visa_valid_test_token"},
+        headers=auth_headers
+    )
+    assert res_unconfigured.status_code == 503
+    assert "Payment gateway is unconfigured" in res_unconfigured.json()["detail"]
+
+    # 3. Downgrading to Free Starter never requires payment
     res_free = client.post("/api/saas/update-plan", json={"plan": "Free Starter"}, headers=auth_headers)
     assert res_free.status_code == 200
 
-    # 3. Verified paid plan upgrade with valid payment token succeeds
+    # 4. In mock test mode, invalid token rejected with 402, valid test token succeeds
+    monkeypatch.setenv("ALLOW_TEST_PAYMENT_TOKENS", "true")
+    res_bad_token = client.post(
+        "/api/saas/update-plan",
+        json={"plan": "Pro Researcher", "payment_token": "tok_evil_forged"},
+        headers=auth_headers
+    )
+    assert res_bad_token.status_code == 402
+
     res_with_token = client.post(
         "/api/saas/update-plan",
         json={"plan": "Pro Researcher", "payment_token": "tok_visa_valid_test_token"},
@@ -381,4 +400,51 @@ def test_untrusted_direct_client_spoofed_forwarded_for_rejected():
     trusted_req.client.host = "172.18.0.2"
     trusted_req.headers = {"X-Forwarded-For": "203.0.113.88, 172.18.0.2"}
     assert get_client_ip(trusted_req) == "203.0.113.88"
+
+def test_invalid_model_returns_400(client):
+    res = client.post("/api/detect", json={"text": "A valid test text.", "models": ["nonexistent_model"]})
+    assert res.status_code == 400
+    assert "Invalid model" in res.json()["detail"]
+
+def test_invalid_threshold_returns_422(client):
+    res_high = client.post("/api/detect", json={"text": "A valid test text.", "threshold": 1.5})
+    assert res_high.status_code == 422
+
+    res_low = client.post("/api/detect", json={"text": "A valid test text.", "threshold": -0.1})
+    assert res_low.status_code == 422
+
+def test_batch_detect_stores_model_key(client, db_session):
+    import models_db
+    payload = {
+        "items": [{"filename": "doc1.txt", "text": "This is a batch detection document."}],
+        "models": ["v2"],
+        "threshold": 0.5
+    }
+    res = client.post("/api/batch-detect", json=payload)
+    assert res.status_code == 200
+    data = res.json()["results"]
+    assert len(data) == 1
+    assert data[0]["model_key"] == "v2"
+
+    rec = db_session.query(models_db.ScanRecord).filter(models_db.ScanRecord.source_filename == "doc1.txt").first()
+    assert rec is not None
+    assert rec.model_key == "v2"
+
+def test_guest_task_snooping_forbidden_for_other_callers(client):
+    from main import task_store
+    task_id = "test-guest-task-id-12345"
+    task_store[task_id] = {
+        "task_id": task_id,
+        "user_id": None,
+        "client_ip": "198.51.100.99",  # Remote guest IP
+        "status": "completed",
+        "created_at": "2026-09-10T20:00:00Z",
+        "result": {"text": "secret"},
+    }
+
+    # Caller from a different IP (e.g. testserver, loopback, or authenticated user) cannot view it
+    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    res = client.get(f"/api/tasks/{task_id}", headers=auth_headers)
+    assert res.status_code == 403
+    assert "Access denied" in res.json()["detail"]
 

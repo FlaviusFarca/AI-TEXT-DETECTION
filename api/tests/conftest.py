@@ -75,11 +75,15 @@ def db_session():
     session.commit()
     session.refresh(test_user)
 
+    import hashlib
+    raw_k = "sk_live_4f8a29b19e2c401ab683b5"
     test_key = models_db.ApiKey(
         id="key_prod_1",
         user_id=test_user.id,
         name="Production Next.js Integration",
-        key="sk_live_4f8a29b19e2c401ab683b5",
+        key=raw_k,
+        key_hash=hashlib.sha256(raw_k.encode("utf-8")).hexdigest(),
+        key_prefix=raw_k[:12],
         last_used="Never",
     )
     session.add(test_key)

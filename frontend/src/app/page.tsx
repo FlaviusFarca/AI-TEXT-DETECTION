@@ -115,6 +115,12 @@ export default function Home() {
 
   const handleSelectHistoryEntry = (entry: HistoryEntry) => {
     restoreAnalysis(entry);
+    if (!entry.fullText && entry.textSnippet) {
+      addToast(
+        "Restored metrics from history. Document text is redacted under Zero-Retention Privacy SLA.",
+        "info"
+      );
+    }
     handleSelectTab("text");
     setShowHistoryDrawer(false);
   };

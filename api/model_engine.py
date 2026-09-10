@@ -1,4 +1,5 @@
 import os
+import threading
 from typing import Dict, Any, List
 from services.text_processor import TextProcessor
 from services.chunker import SentenceChunker
@@ -16,6 +17,7 @@ class ModelEngine:
         self.loader = LazyModelLoader()
         self.chunker = SentenceChunker()
         self.processor = TextProcessor()
+        self._device_lock = threading.Lock()
 
     @property
     def device(self):
@@ -119,9 +121,10 @@ class ModelEngine:
             except RuntimeError as e:
                 if "out of memory" in str(e).lower() or "cuda" in str(e).lower():
                     # Clear GPU memory and switch permanently to CPU for remaining batches in this request
-                    self.loader.clear_gpu_cache()
-                    current_device = torch.device("cpu")
-                    model = model.to(current_device)
+                    with self._device_lock:
+                        self.loader.clear_gpu_cache()
+                        current_device = torch.device("cpu")
+                        model = model.to(current_device)
                     b_input_ids = torch.tensor(batch_input_ids).to(current_device)
                     b_att_mask = torch.tensor(batch_attention_mask).to(current_device)
                     with torch.no_grad():

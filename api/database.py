@@ -56,6 +56,14 @@ def _migrate_columns():
                     default_val = "1" if is_sqlite else "TRUE"
                     conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_not_exists}is_active BOOLEAN DEFAULT {default_val}"))
                 conn.commit()
+            if "api_keys" in table_names:
+                existing_key_cols = {col["name"] for col in inspector.get_columns("api_keys")}
+                if_not_exists = "" if is_sqlite else "IF NOT EXISTS "
+                if "key_hash" not in existing_key_cols:
+                    conn.execute(text(f"ALTER TABLE api_keys ADD COLUMN {if_not_exists}key_hash VARCHAR(64)"))
+                if "key_prefix" not in existing_key_cols:
+                    conn.execute(text(f"ALTER TABLE api_keys ADD COLUMN {if_not_exists}key_prefix VARCHAR(20)"))
+                conn.commit()
         except Exception as e:
             logger.info("[DB Migration Note]: %s", e)
 
@@ -110,13 +118,18 @@ def init_db():
 
         key = db.query(models_db.ApiKey).filter(models_db.ApiKey.user_id == user.id).first()
         if not key:
+            import hashlib
             import secrets
             random_dev_key = f"sk_live_{secrets.token_hex(20)}"
+            k_hash = hashlib.sha256(random_dev_key.encode("utf-8")).hexdigest()
+            k_prefix = random_dev_key[:12]
             dev_key = models_db.ApiKey(
                 id="key_dev_default",
                 user_id=user.id,
                 name="Development Integration Key",
                 key=random_dev_key,
+                key_hash=k_hash,
+                key_prefix=k_prefix,
                 created_at=user.created_at,
                 last_used="Never",
             )

@@ -163,3 +163,35 @@ class TestGuestQuotaLimiter:
         # Must cleanly use in_memory fallback without throwing exception
         result = limiter.check_and_increment("10.10.10.10", 100)
         assert result is True
+
+    def test_in_memory_refund(self):
+        limiter = InMemoryGuestQuotaLimiter(daily_word_limit=1500)
+        limiter.check_and_increment("10.0.0.2", 500)
+        assert limiter.get_remaining("10.0.0.2") == 1000
+        limiter.refund("10.0.0.2", 200)
+        assert limiter.get_remaining("10.0.0.2") == 1200
+        # Over-refund does not become negative
+        limiter.refund("10.0.0.2", 2000)
+        assert limiter.get_remaining("10.0.0.2") == 1500
+
+    def test_redis_shadow_sync_stores_dict_preventing_type_error(self):
+        limiter = GuestQuotaLimiter(daily_word_limit=1500)
+        mock_redis = MagicMock()
+        mock_redis.eval.return_value = 1
+        mock_redis.get.return_value = "500"
+        limiter.redis_client = mock_redis
+
+        # Calling check_and_increment triggers shadow-sync
+        assert limiter.check_and_increment("192.168.1.99", 500) is True
+        # Verify in-memory entry is a dict with 'words' and 'reset_at'
+        stored = limiter.in_memory.usage["192.168.1.99"]
+        assert isinstance(stored, dict)
+        assert stored["words"] == 500
+        assert "reset_at" in stored
+
+        # Now simulate Redis downtime and fallback to in_memory
+        limiter.redis_client = None
+        # This MUST NOT raise TypeError: tuple indices must be integers or slices
+        rem = limiter.get_remaining("192.168.1.99")
+        assert rem == 1000
+        assert limiter.check_and_increment("192.168.1.99", 100) is True
