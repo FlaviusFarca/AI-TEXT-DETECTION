@@ -1,4 +1,5 @@
 import os
+import json
 import secrets
 import hashlib
 import logging
@@ -341,14 +342,20 @@ def create_checkout_session(
             line_items=[{
                 "price_data": {
                     "currency": "usd",
-                    "product_data": {"name": f"TextScan Studio - {plan_name}"},
+                    "product_data": {
+                        "name": f"TextScan Studio - {plan_name}",
+                        "description": f"Recurring forensic verification subscription ({PLAN_LIMITS[plan_name]:,} words/cycle)",
+                    },
                     "unit_amount": amount,
+                    "recurring": {"interval": "month"},
                 },
                 "quantity": 1,
             }],
-            mode="payment",
+            mode="subscription",
             client_reference_id=str(user.id),
             customer_email=user.email,
+            metadata={"plan_name": plan_name, "user_id": str(user.id)},
+            subscription_data={"metadata": {"plan_name": plan_name, "user_id": str(user.id)}},
             success_url=req.success_url or f"{domain}?checkout=success&plan={plan_name}",
             cancel_url=req.cancel_url or f"{domain}?checkout=cancelled",
         )
@@ -356,3 +363,79 @@ def create_checkout_session(
     except Exception as err:
         logger.error("Failed to create Stripe Checkout session for user %s: %s", user.email, err)
         raise HTTPException(status_code=500, detail=f"Failed to initialize payment gateway: {err}")
+
+@router.post("/stripe-webhook")
+async def stripe_webhook(request: Request, db: Session = Depends(database.get_db)):
+    """
+    Handle recurring Stripe webhook events:
+    - checkout.session.completed: activate subscription plan and word limits.
+    - invoice.payment_succeeded: reset words_used for new monthly billing cycle.
+    - customer.subscription.deleted: downgrade subscription to Free Starter upon cancellation.
+    """
+    payload = await request.body()
+    sig_header = request.headers.get("stripe-signature")
+    stripe_key = os.environ.get("STRIPE_SECRET_KEY")
+    webhook_secret = os.environ.get("STRIPE_WEBHOOK_SECRET")
+
+    if not stripe_key:
+        raise HTTPException(status_code=503, detail="Stripe is unconfigured.")
+
+    import stripe
+    stripe.api_key = stripe_key
+
+    event = None
+    if webhook_secret and sig_header:
+        try:
+            event = stripe.Webhook.construct_event(payload, sig_header, webhook_secret)
+        except Exception as e:
+            logger.warning("Stripe webhook signature validation failed: %s", e)
+            raise HTTPException(status_code=400, detail=f"Invalid webhook signature: {e}")
+    else:
+        try:
+            event = json.loads(payload.decode("utf-8"))
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Invalid JSON payload: {e}")
+
+    event_type = event.get("type") if isinstance(event, dict) else getattr(event, "type", None)
+    event_data = event.get("data", {}).get("object", {}) if isinstance(event, dict) else getattr(getattr(event, "data", None), "object", {})
+
+    logger.info("Processing Stripe webhook event: %s", event_type)
+
+    if event_type == "checkout.session.completed":
+        user_id_str = event_data.get("client_reference_id") or event_data.get("metadata", {}).get("user_id")
+        plan_name = event_data.get("metadata", {}).get("plan_name")
+        if user_id_str:
+            try:
+                user = db.query(models_db.User).filter(models_db.User.id == int(user_id_str)).first()
+                if user and plan_name in PLAN_LIMITS:
+                    user.plan = plan_name
+                    user.words_limit = PLAN_LIMITS[plan_name]
+                    db.commit()
+                    logger.info("Stripe webhook: activated %s subscription for user %s", plan_name, user.email)
+            except Exception as ex:
+                logger.error("Error activating subscription in webhook: %s", ex)
+
+    elif event_type == "invoice.payment_succeeded":
+        customer_email = event_data.get("customer_email")
+        if customer_email:
+            user = db.query(models_db.User).filter(models_db.User.email == customer_email.strip().lower()).first()
+            if user and user.plan != "Free Starter":
+                user.words_used = 0
+                db.commit()
+                logger.info("Stripe webhook: renewed billing cycle and reset words_used for %s", user.email)
+
+    elif event_type == "customer.subscription.deleted":
+        customer_email = event_data.get("customer_email")
+        sub_user_id = event_data.get("metadata", {}).get("user_id")
+        user = None
+        if sub_user_id:
+            user = db.query(models_db.User).filter(models_db.User.id == int(sub_user_id)).first()
+        elif customer_email:
+            user = db.query(models_db.User).filter(models_db.User.email == customer_email.strip().lower()).first()
+        if user:
+            user.plan = "Free Starter"
+            user.words_limit = PLAN_LIMITS["Free Starter"]
+            db.commit()
+            logger.info("Stripe webhook: downgraded cancelled subscription for %s to Free Starter", user.email)
+
+    return {"status": "success", "received": True, "event": event_type}

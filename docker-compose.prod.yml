@@ -40,6 +40,24 @@ services:
       timeout: 5s
       retries: 5
 
+  # ── Database Migration Runner (Alembic) ─────────────────────────────────
+  migration:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: textscan-migration-prod
+    command: alembic upgrade head
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - ENVIRONMENT=production
+      - DATABASE_URL=${DATABASE_URL:-postgresql://${POSTGRES_USER:-textscan_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-textscan_db}}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
   # ── FastAPI Production Backend ──────────────────────────────────────────
   backend:
     build:
@@ -60,6 +78,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migration:
+        condition: service_completed_successfully
     restart: always
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]

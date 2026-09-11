@@ -193,3 +193,86 @@ def test_production_rejects_default_db_password(monkeypatch):
     with pytest.raises(RuntimeError, match="FATAL CONFIGURATION: Database password"):
         database.init_db()
 
+def test_change_password_invalidates_past_tokens(client: TestClient):
+    import time
+    # 1. Register a dedicated test user
+    email = "pwchange_test@textscan.ai"
+    client.post("/api/auth/register", json={
+        "email": email,
+        "password": "OldPassword123!",
+        "full_name": "Password Change Tester"
+    })
+
+    # 2. Login to get initial bearer token
+    login_res = client.post("/api/auth/login", json={
+        "email": email,
+        "password": "OldPassword123!"
+    })
+    old_token = login_res.json()["access_token"]
+
+    # Verify old token works
+    me_res = client.get("/api/auth/me", headers={"Authorization": f"Bearer {old_token}"})
+    assert me_res.status_code == 200
+
+    # Ensure token iat + 1 < password_changed_at timestamp by sleeping briefly
+    time.sleep(1.2)
+
+    # 3. Change password
+    change_res = client.post(
+        "/api/auth/change-password",
+        json={"current_password": "OldPassword123!", "new_password": "NewSuperPassword2026!"},
+        headers={"Authorization": f"Bearer {old_token}"}
+    )
+    assert change_res.status_code == 200
+
+    # 4. Verify old token is now rejected with 401
+    me_rejected = client.get("/api/auth/me", headers={"Authorization": f"Bearer {old_token}"})
+    assert me_rejected.status_code == 401
+    assert "recently updated" in me_rejected.json()["detail"].lower()
+
+    # 5. Verify login with new password works and generates valid token
+    new_login_res = client.post("/api/auth/login", json={
+        "email": email,
+        "password": "NewSuperPassword2026!"
+    })
+    assert new_login_res.status_code == 200
+    new_token = new_login_res.json()["access_token"]
+
+    me_success = client.get("/api/auth/me", headers={"Authorization": f"Bearer {new_token}"})
+    assert me_success.status_code == 200
+
+def test_dev_reset_tokens_logging_guarded(client: TestClient, db_session, monkeypatch, caplog):
+    import logging
+    import models_db
+    import auth
+
+    caplog.set_level(logging.INFO)
+    email = "devreset_user@textscan.ai"
+
+    user = models_db.User(
+        email=email,
+        full_name="Dev Reset User",
+        password_hash=auth.hash_password("Password123!"),
+        plan="Free Starter",
+    )
+    db_session.add(user)
+    db_session.commit()
+
+    client.cookies.clear()
+
+    # When LOG_DEV_RESET_TOKENS is unset or false
+    monkeypatch.delenv("LOG_DEV_RESET_TOKENS", raising=False)
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    caplog.clear()
+    res1 = client.post("/api/auth/reset-password-request", json={"email": email})
+    assert res1.status_code == 200
+    assert "DEVELOPMENT ONLY - Password reset token for" not in caplog.text
+
+    # When LOG_DEV_RESET_TOKENS is explicitly true in development
+    monkeypatch.setenv("LOG_DEV_RESET_TOKENS", "true")
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    caplog.clear()
+    res2 = client.post("/api/auth/reset-password-request", json={"email": email})
+    assert res2.status_code == 200
+    assert f"DEVELOPMENT ONLY - Password reset token for {email}" in caplog.text
+

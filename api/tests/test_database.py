@@ -133,6 +133,32 @@ def test_production_rejects_sqlite_without_override(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError, match="FATAL CONFIGURATION: SQLite is not permitted in production"):
         database.init_db()
 
+def test_init_db_in_development_does_not_seed_by_default(monkeypatch, tmp_path):
+    import database
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    
+    test_db_file = tmp_path / "dev_default_test.db"
+    dev_db_url = f"sqlite:///{test_db_file}"
+    dev_engine = create_engine(dev_db_url, connect_args={"check_same_thread": False})
+    DevSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=dev_engine)
+    
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.delenv("ENABLE_DEV_AUTO_SEED", raising=False)
+    monkeypatch.setattr(database, "engine", dev_engine)
+    monkeypatch.setattr(database, "SessionLocal", DevSessionLocal)
+    monkeypatch.setattr(database, "DATABASE_URL", dev_db_url)
+    monkeypatch.setattr(database, "is_sqlite", True)
+    
+    database.init_db()
+    
+    session = DevSessionLocal()
+    try:
+        user = session.query(models_db.User).filter(models_db.User.email == "developer@textscan.ai").first()
+        assert user is None
+    finally:
+        session.close()
+
 def test_init_db_in_development_seeds_developer_user(monkeypatch, tmp_path):
     import database
     from sqlalchemy import create_engine
@@ -144,6 +170,7 @@ def test_init_db_in_development_seeds_developer_user(monkeypatch, tmp_path):
     DevSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=dev_engine)
     
     monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.setenv("ENABLE_DEV_AUTO_SEED", "true")
     monkeypatch.setattr(database, "engine", dev_engine)
     monkeypatch.setattr(database, "SessionLocal", DevSessionLocal)
     monkeypatch.setattr(database, "DATABASE_URL", dev_db_url)

@@ -47,7 +47,8 @@ else:
 
 root_logger = logging.getLogger()
 root_logger.setLevel(logging.INFO)
-root_logger.handlers = [log_handler]
+if not any(type(h) is logging.StreamHandler for h in root_logger.handlers):
+    root_logger.addHandler(log_handler)
 logger = logging.getLogger("textscan")
 
 # ── Optional Sentry Error Tracking Integration ──────────────────────────────
@@ -74,185 +75,14 @@ from stylometric_engine import stylometric_engine
 from linguistics import compute_text_linguistics
 from dependencies import get_client_ip, get_rate_limit_key, check_and_consume_quota
 
-class InMemoryRateLimiter:
-    """In-memory sliding window rate limiter supporting per-user, per-API-key, and per-IP keys."""
-    def __init__(self, requests_per_minute: int = 120):
-        self.rpm = requests_per_minute
-        self.requests = defaultdict(list)
-        self.last_cleanup = time.time()
-        
-    def check(self, key: str) -> bool:
-        now = time.time()
-        window = now - 60
-        if len(self.requests) > 1000 or (now - self.last_cleanup > 60):
-            self.last_cleanup = now
-            dead_keys = [k for k, v in list(self.requests.items()) if not v or v[-1] <= window]
-            for k in dead_keys:
-                self.requests.pop(k, None)
-
-        self.requests[key] = [t for t in self.requests[key] if t > window]
-        if len(self.requests[key]) >= self.rpm:
-            return False
-        self.requests[key].append(now)
-        return True
-
-class RateLimiter:
-    """Distributed Redis rate limiter with transparent fallback to in-memory sliding window."""
-    def __init__(self, requests_per_minute: int = 120):
-        self.rpm = requests_per_minute
-        self.in_memory = InMemoryRateLimiter(requests_per_minute=requests_per_minute)
-        self.redis_client = None
-        
-        redis_url = os.environ.get("REDIS_URL")
-        if redis_url:
-            try:
-                import redis
-                client = redis.from_url(redis_url, decode_responses=True)
-                client.ping()
-                self.redis_client = client
-                logger.info("Distributed Redis rate limiter initialized (%s)", redis_url)
-            except Exception as e:
-                logger.warning("Redis rate limiter unavailable (%s), falling back to in-memory: %s", redis_url, e)
-                self.redis_client = None
-
-    def check(self, key: str) -> bool:
-        if self.redis_client:
-            try:
-                r_key = f"ratelimit:{key}"
-                current = self.redis_client.incr(r_key)
-                if current == 1:
-                    self.redis_client.expire(r_key, 60)
-                return current <= self.rpm
-            except Exception as e:
-                logger.warning("Redis rate limit check error (%s), using in-memory fallback", e)
-                return self.in_memory.check(key)
-        return self.in_memory.check(key)
+from services.rate_limiter import (
+    InMemoryRateLimiter,
+    RateLimiter,
+    InMemoryGuestQuotaLimiter,
+    GuestQuotaLimiter,
+)
 
 rate_limiter = RateLimiter(requests_per_minute=120)
-
-# ── Guest Quota Limiter (1,500 words per IP per 24h) ──────────────────────────
-class InMemoryGuestQuotaLimiter:
-    def __init__(self, daily_word_limit: int = 1500):
-        self.daily_limit = daily_word_limit
-        self.usage = defaultdict(lambda: {"words": 0, "reset_at": 0.0})
-
-    def check_and_increment(self, ip: str, words_count: int) -> bool:
-        now = time.time()
-        if len(self.usage) > 2000:
-            stale_ips = [k for k, v in list(self.usage.items()) if now > v["reset_at"] + 86400]
-            for sip in stale_ips:
-                self.usage.pop(sip, None)
-
-        data = self.usage[ip]
-        if now >= data["reset_at"]:
-            data["words"] = 0
-            data["reset_at"] = now + 86400
-
-        if data["words"] + words_count > self.daily_limit:
-            return False
-        data["words"] += words_count
-        return True
-
-    def get_remaining(self, ip: str) -> int:
-        now = time.time()
-        data = self.usage[ip]
-        if now >= data["reset_at"]:
-            return self.daily_limit
-        return max(0, self.daily_limit - data["words"])
-
-    def refund(self, ip: str, words_count: int):
-        data = self.usage[ip]
-        data["words"] = max(0, data["words"] - words_count)
-
-LUA_ATOMIC_GUEST_QUOTA = """
-local current = redis.call('GET', KEYS[1])
-local inc = tonumber(ARGV[1])
-local limit = tonumber(ARGV[2])
-local ttl = tonumber(ARGV[3])
-
-local current_val = current and tonumber(current) or 0
-if current_val + inc > limit then
-    return 0
-else
-    local val = redis.call('INCRBY', KEYS[1], inc)
-    if val == inc then
-        redis.call('EXPIRE', KEYS[1], ttl)
-    end
-    return 1
-end
-"""
-
-class GuestQuotaLimiter:
-    def __init__(self, daily_word_limit: int = 1500, redis_client=None):
-        self.daily_limit = daily_word_limit
-        self.in_memory = InMemoryGuestQuotaLimiter(daily_word_limit=daily_word_limit)
-        self.redis_client = redis_client
-
-        if self.redis_client is None:
-            redis_url = os.environ.get("REDIS_URL")
-            if redis_url:
-                try:
-                    import redis
-                    client = redis.from_url(redis_url, decode_responses=True)
-                    client.ping()
-                    self.redis_client = client
-                    logger.info("Distributed Redis guest quota tracker initialized (%s)", redis_url)
-                except Exception as e:
-                    logger.warning("Redis guest quota unavailable (%s), falling back to in-memory: %s", redis_url, e)
-                    self.redis_client = None
-
-    def check_and_increment(self, ip: str, words_count: int) -> bool:
-        if self.redis_client:
-            try:
-                r_key = f"guest_quota:{ip}"
-                if hasattr(self.redis_client, "eval"):
-                    try:
-                        res = self.redis_client.eval(LUA_ATOMIC_GUEST_QUOTA, 1, r_key, words_count, self.daily_limit, 86400)
-                        if res:
-                            # Shadow-sync into in-memory to prevent quota bypass if Redis goes down
-                            val = self.redis_client.get(r_key)
-                            if val:
-                                self.in_memory.usage[ip] = {"words": int(val), "reset_at": time.time() + 86400}
-                        return bool(res)
-                    except Exception as lua_err:
-                        logger.warning("Redis Lua script failed (%s), falling back to incrby pipeline", lua_err)
-                current = self.redis_client.incrby(r_key, words_count)
-                if current == words_count:
-                    self.redis_client.expire(r_key, 86400)
-                if current > self.daily_limit:
-                    self.redis_client.decrby(r_key, words_count)
-                    return False
-                self.in_memory.usage[ip] = {"words": int(current), "reset_at": time.time() + 86400}
-                return True
-            except Exception as e:
-                logger.warning("Redis guest quota check error (%s), using in-memory fallback", e)
-                return self.in_memory.check_and_increment(ip, words_count)
-        return self.in_memory.check_and_increment(ip, words_count)
-
-    def get_remaining(self, ip: str) -> int:
-        if self.redis_client:
-            try:
-                r_key = f"guest_quota:{ip}"
-                val = self.redis_client.get(r_key)
-                used = int(val) if val else 0
-                self.in_memory.usage[ip] = {"words": used, "reset_at": time.time() + 86400}
-                return max(0, self.daily_limit - used)
-            except Exception as e:
-                logger.warning("Redis guest quota get_remaining error (%s), using in-memory fallback", e)
-                return self.in_memory.get_remaining(ip)
-        return self.in_memory.get_remaining(ip)
-
-    def refund(self, ip: str, words_count: int):
-        if self.redis_client:
-            try:
-                r_key = f"guest_quota:{ip}"
-                val = self.redis_client.decrby(r_key, words_count)
-                if val < 0:
-                    self.redis_client.set(r_key, 0)
-            except Exception as e:
-                logger.warning("Redis guest quota refund error (%s)", e)
-        self.in_memory.refund(ip, words_count)
-
 guest_quota_limiter = GuestQuotaLimiter(daily_word_limit=1500)
 
 @asynccontextmanager
@@ -494,128 +324,9 @@ def execute_detection_pipeline(
     }
 
 # ── Background Tasks Store & Worker ───────────────────────────────────────────
-class TaskDict(dict):
-    def __init__(self, store, task_id: str, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._store = store
-        self._task_id = task_id
+from services.task_store import TaskDict, DistributedTaskStore
 
-    def __setitem__(self, key, value):
-        super().__setitem__(key, value)
-        if self._store is not None:
-            self._store._sync_task(self._task_id, dict(self))
-
-    def update(self, *args, **kwargs):
-        super().update(*args, **kwargs)
-        if self._store is not None:
-            self._store._sync_task(self._task_id, dict(self))
-
-class DistributedTaskStore:
-    def __init__(self, redis_client=None, default_ttl: int = 3600, prefix: str = "task"):
-        self.default_ttl = default_ttl
-        self.prefix = prefix
-        self.in_memory: Dict[str, Dict[str, Any]] = {}
-        self.redis_client = redis_client
-
-        if self.redis_client is None:
-            redis_url = os.environ.get("REDIS_URL")
-            if redis_url:
-                try:
-                    import redis
-                    client = redis.from_url(redis_url, decode_responses=True)
-                    client.ping()
-                    self.redis_client = client
-                    logger.info("Distributed Redis TaskStore initialized (%s)", redis_url)
-                except Exception as e:
-                    logger.warning("Redis TaskStore unavailable (%s), falling back to in-memory: %s", redis_url, e)
-                    self.redis_client = None
-
-    def _redis_key(self, task_id: str) -> str:
-        return f"{self.prefix}:{task_id}"
-
-    def _sync_task(self, task_id: str, data: Dict[str, Any]) -> None:
-        self.in_memory[task_id] = data
-        if self.redis_client:
-            try:
-                self.redis_client.setex(self._redis_key(task_id), self.default_ttl, json.dumps(data))
-            except Exception as e:
-                logger.warning("Redis TaskStore sync error (%s)", e)
-
-    def get(self, task_id: str) -> Optional[TaskDict]:
-        if self.redis_client:
-            try:
-                raw = self.redis_client.get(self._redis_key(task_id))
-                if raw:
-                    data = json.loads(raw)
-                    return TaskDict(self, task_id, data)
-            except Exception as e:
-                logger.warning("Redis TaskStore get error (%s), using in-memory fallback", e)
-        val = self.in_memory.get(task_id)
-        if val is not None:
-            return TaskDict(self, task_id, val)
-        return None
-
-    def set(self, task_id: str, data: Dict[str, Any], ttl: Optional[int] = None) -> None:
-        expiry = ttl or self.default_ttl
-        self.in_memory[task_id] = data
-        if self.redis_client:
-            try:
-                self.redis_client.setex(self._redis_key(task_id), expiry, json.dumps(data))
-            except Exception as e:
-                logger.warning("Redis TaskStore set error (%s)", e)
-
-    def update(self, task_id: str, updates: Dict[str, Any]) -> None:
-        curr = self.get(task_id) or {}
-        curr.update(updates)
-        self.set(task_id, dict(curr))
-
-    def __getitem__(self, task_id: str) -> TaskDict:
-        val = self.get(task_id)
-        if val is None:
-            raise KeyError(task_id)
-        return val
-
-    def __setitem__(self, task_id: str, data: Dict[str, Any]) -> None:
-        self.set(task_id, data)
-
-    def __contains__(self, task_id: str) -> bool:
-        if self.redis_client:
-            try:
-                if self.redis_client.exists(self._redis_key(task_id)):
-                    return True
-            except Exception:
-                pass
-        return task_id in self.in_memory
-
-    def keys(self):
-        if self.redis_client:
-            try:
-                pattern = f"{self.prefix}:*"
-                if hasattr(self.redis_client, "scan_iter"):
-                    r_keys = list(self.redis_client.scan_iter(match=pattern, count=100))
-                else:
-                    r_keys = self.redis_client.keys(pattern)
-                return [k.replace(f"{self.prefix}:", "") for k in r_keys]
-            except Exception as e:
-                logger.warning("Redis TaskStore keys error: %s", e)
-        return list(self.in_memory.keys())
-
-    def cleanup_expired(self) -> None:
-        now_ts = time.time()
-        for tid in list(self.in_memory.keys()):
-            t = self.in_memory.get(tid)
-            if t and (now_ts - t.get("timestamp", 0) > self.default_ttl):
-                self.in_memory.pop(tid, None)
-
-    def pop(self, task_id: str, default=None):
-        if self.redis_client:
-            try:
-                self.redis_client.delete(self._redis_key(task_id))
-            except Exception:
-                pass
-        return self.in_memory.pop(task_id, default)
-
-task_store = DistributedTaskStore()
+task_store = DistributedTaskStore(prefix="task")
 
 def process_detection_task(
     task_id: str,

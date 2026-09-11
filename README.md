@@ -47,6 +47,19 @@ TypeScript + Tailwind CSS]
 
 ---
 
+## 🔬 Research Prototype vs. Production Platform Architecture
+
+The repository is structured to cleanly decouple exploratory academic research from the hardened enterprise web platform:
+
+- **`api/` & `frontend/` (Production Platform Suite)**:
+  - Enterprise FastAPI backend with asynchronous I/O, background task workers, Redis sliding-window rate limiters, atomic guest quotas, dual-mode HttpOnly cookie / Bearer JWT auth, and Alembic database migrations.
+  - Modern Next.js 15 App Router frontend with Tailwind CSS, responsive accessible components, and client-side forensic visualization.
+- **`research/` (Academic Research & Offline Prototype)**:
+  - Contains offline model training scripts, exploratory Jupyter notebooks, dataset generation pipelines (RAID, HC3 corpora), and cross-validation evaluations developed during thesis research.
+  - Model weights trained in `research/` are serialized or published to Hugging Face (`FlaviusA/roberta-v1-chatgpt-detector`, `FlaviusA/roberta-v2-multi-generator-detector`) and loaded in the production `api/services/model_loader.py` engine via thread-safe lazy loaders.
+
+---
+
 ## ✨ Key Forensic Capabilities
 
 1. **Multi-Model Neural Consensus**:

@@ -37,45 +37,59 @@ def get_db():
     finally:
         db.close()
 
-def _migrate_columns():
-    """Ensure any newly added columns exist in older SQLite or PostgreSQL databases without data loss."""
-    with engine.connect() as conn:
-        try:
-            from sqlalchemy import inspect
-            inspector = inspect(conn)
-            table_names = inspector.get_table_names()
-            if "users" in table_names:
-                existing_cols = {col["name"] for col in inspector.get_columns("users")}
-                if_not_exists = "" if is_sqlite else "IF NOT EXISTS "
-                if "password_hash" not in existing_cols:
-                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_not_exists}password_hash VARCHAR(255)"))
-                if "role" not in existing_cols:
-                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_not_exists}role VARCHAR(50) DEFAULT 'user'"))
-                if "is_active" not in existing_cols:
-                    default_val = "1" if is_sqlite else "TRUE"
-                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_not_exists}is_active BOOLEAN DEFAULT {default_val}"))
+def run_alembic_migrations():
+    """Run Alembic database migrations programmatically up to head."""
+    try:
+        from alembic.config import Config
+        from alembic import command
+        alembic_ini = os.path.join(os.path.dirname(__file__), "alembic.ini")
+        if os.path.exists(alembic_ini):
+            alembic_cfg = Config(alembic_ini)
+            script_dir = os.path.join(os.path.dirname(__file__), "migrations")
+            alembic_cfg.set_main_option("script_location", script_dir)
+            alembic_cfg.set_main_option("sqlalchemy.url", str(engine.url))
+            command.upgrade(alembic_cfg, "head")
+            logger.info("Alembic database migrations applied successfully to head.")
+            return True
+    except Exception as e:
+        logger.info("[Alembic Migration Note]: %s", e)
+        return False
+
+def _migrate_sqlite_columns():
+    """Ensure SQLite columns added across development iterations exist in local database."""
+    if not is_sqlite:
+        return
+    try:
+        with engine.connect() as conn:
+            res = conn.execute(text("PRAGMA table_info(users)")).fetchall()
+            existing_cols = {row[1] for row in res}
+            if existing_cols:
                 if "password_changed_at" not in existing_cols:
-                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_not_exists}password_changed_at TIMESTAMP"))
+                    conn.execute(text("ALTER TABLE users ADD COLUMN password_changed_at DATETIME"))
+                    conn.commit()
                 if "reset_token_jti" not in existing_cols:
-                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_not_exists}reset_token_jti VARCHAR(64)"))
-                conn.commit()
-            if "api_keys" in table_names:
-                existing_key_cols = {col["name"] for col in inspector.get_columns("api_keys")}
-                if_not_exists = "" if is_sqlite else "IF NOT EXISTS "
-                if "key_hash" not in existing_key_cols:
-                    conn.execute(text(f"ALTER TABLE api_keys ADD COLUMN {if_not_exists}key_hash VARCHAR(64)"))
-                if "key_prefix" not in existing_key_cols:
-                    conn.execute(text(f"ALTER TABLE api_keys ADD COLUMN {if_not_exists}key_prefix VARCHAR(20)"))
-                conn.commit()
-        except Exception as e:
-            logger.info("[DB Migration Note]: %s", e)
+                    conn.execute(text("ALTER TABLE users ADD COLUMN reset_token_jti VARCHAR(64)"))
+                    conn.commit()
+            res_k = conn.execute(text("PRAGMA table_info(api_keys)")).fetchall()
+            existing_k = {row[1] for row in res_k}
+            if existing_k:
+                if "key_hash" not in existing_k:
+                    conn.execute(text("ALTER TABLE api_keys ADD COLUMN key_hash VARCHAR(64)"))
+                    conn.commit()
+                if "key_prefix" not in existing_k:
+                    conn.execute(text("ALTER TABLE api_keys ADD COLUMN key_prefix VARCHAR(20)"))
+                    conn.commit()
+    except Exception as e:
+        logger.debug("SQLite column backfill note: %s", e)
 
 def init_db():
     import models_db  # Ensure models are loaded into Base metadata
     global engine, SessionLocal, is_sqlite
     try:
         Base.metadata.create_all(bind=engine)
-        _migrate_columns()
+        if is_sqlite:
+            _migrate_sqlite_columns()
+        run_alembic_migrations()
     except Exception as e:
         if not is_sqlite:
             environment = os.environ.get("ENVIRONMENT", "development").strip().lower()
@@ -88,7 +102,8 @@ def init_db():
             SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
             is_sqlite = True
             Base.metadata.create_all(bind=engine)
-            _migrate_columns()
+            _migrate_sqlite_columns()
+            run_alembic_migrations()
         else:
             raise
 
@@ -116,7 +131,13 @@ def init_db():
         logger.info("Production environment active: skipping automatic developer account and API key seeding.")
         return
 
-    # In development/testing environments only, seed default user and demo API key if not present
+    # Automatic developer account seeding is strictly disabled by default in all environments.
+    # It requires explicit opt-in via ENABLE_DEV_AUTO_SEED=true in non-production environments.
+    auto_seed_enabled = os.environ.get("ENABLE_DEV_AUTO_SEED", "false").strip().lower() in ("true", "1")
+    if not auto_seed_enabled:
+        logger.info("Automatic developer account seeding disabled. Set ENABLE_DEV_AUTO_SEED=true to seed dev user.")
+        return
+
     db = SessionLocal()
     try:
         user = db.query(models_db.User).filter(models_db.User.email == "developer@textscan.ai").first()

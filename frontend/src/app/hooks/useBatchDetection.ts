@@ -41,16 +41,19 @@ export function useBatchDetection({ selectedModels, onShowToast }: UseBatchDetec
         error: p.error,
       }));
 
-      setLoadedFiles((prev) => [...prev, ...newFiles]);
-      const validIndices = newFiles
-        .map((f, i) => (!f.error && f.text.trim() ? loadedFiles.length + i : -1))
-        .filter((i) => i >= 0);
-      setSelectedFileIndices((prev) => [...prev, ...validIndices]);
+      setLoadedFiles((prevLoaded) => {
+        const baseIndex = prevLoaded.length;
+        const validIndices = newFiles
+          .map((f, i) => (!f.error && f.text.trim() ? baseIndex + i : -1))
+          .filter((i) => i >= 0);
+        setSelectedFileIndices((prevIndices) => [...prevIndices, ...validIndices]);
+        return [...prevLoaded, ...newFiles];
+      });
       onShowToast?.(`Successfully imported ${newFiles.length} files.`, "success");
     } catch (err) {
       onShowToast?.(extractErrorMessage(err), "error");
     }
-  }, [loadedFiles.length, onShowToast]);
+  }, [onShowToast]);
 
   const handleRemoveFile = useCallback((index: number) => {
     setLoadedFiles((prev) => prev.filter((_, i) => i !== index));

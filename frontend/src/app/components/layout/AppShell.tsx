@@ -140,12 +140,14 @@ export function AppShell({
       <ApiKeysModal
         isOpen={showApiKeysModal}
         onClose={() => setShowApiKeysModal(false)}
+        onToast={onShowToast}
       />
 
       <ShareReportModal
         isOpen={showShareModal}
         onClose={() => setShowShareModal(false)}
         result={shareTargetResult}
+        onToast={onShowToast}
       />
 
       <AuthModal

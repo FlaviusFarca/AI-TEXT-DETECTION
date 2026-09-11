@@ -22,11 +22,19 @@ def send_password_reset_email(to_email: str, reset_token: str, custom_app_url: O
     reset_link = f"{app_url}/reset-password?token={reset_token}"
 
     if not smtp_host:
-        logger.info(
-            "SMTP_HOST not configured. Password reset link for '%s': %s",
-            to_email,
-            reset_link,
-        )
+        env = (os.environ.get("ENVIRONMENT") or "development").strip().lower()
+        log_dev_tokens = os.environ.get("LOG_DEV_RESET_TOKENS", "false").strip().lower() in ("true", "1")
+        if env == "development" and log_dev_tokens:
+            logger.info(
+                "DEVELOPMENT ONLY - Password reset token for %s: %s",
+                to_email,
+                reset_link,
+            )
+        else:
+            logger.info(
+                "SMTP_HOST not configured. Password reset link dispatched (token logging disabled) for '%s'.",
+                to_email,
+            )
         return True
 
     try:

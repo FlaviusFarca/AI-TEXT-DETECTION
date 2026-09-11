@@ -56,7 +56,8 @@ def register(req: RegisterRequest, request: Request, response: Response, db: Ses
     db.refresh(new_user)
 
     token = auth.create_access_token({"sub": new_user.email, "id": new_user.id})
-    is_secure_cookie = (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production" and (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
+    is_prod = (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production"
+    is_secure_cookie = is_prod or (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
     csrf_token = secrets.token_hex(24)
     response.set_cookie(
         key="access_token",
@@ -105,7 +106,8 @@ def login(req: LoginRequest, request: Request, response: Response, db: Session =
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
     token = auth.create_access_token({"sub": user.email, "id": user.id})
-    is_secure_cookie = (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production" and (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
+    is_prod = (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production"
+    is_secure_cookie = is_prod or (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
     csrf_token = secrets.token_hex(24)
     response.set_cookie(
         key="access_token",
@@ -187,6 +189,8 @@ def change_password(
     if len(req.new_password.strip()) < 8:
         raise HTTPException(status_code=400, detail="New password must be at least 8 characters.")
     user.password_hash = auth.hash_password(req.new_password)
+    user.password_changed_at = datetime.datetime.now(datetime.timezone.utc)
+    user.reset_token_jti = None
     db.commit()
     logger.info("Password changed for user %s", user.email)
     return {"status": "success", "message": "Password successfully updated."}
@@ -261,8 +265,9 @@ def reset_password_request(
             logger.error("Could not dispatch password reset email: %s", mail_err)
 
         env = (os.environ.get("ENVIRONMENT") or "development").strip().lower()
-        if env != "production":
-            logger.info("DEV MODE: Password reset token for %s: %s", email_clean, reset_token)
+        log_dev_tokens = os.environ.get("LOG_DEV_RESET_TOKENS", "false").strip().lower() in ("true", "1")
+        if env == "development" and log_dev_tokens:
+            logger.info("DEVELOPMENT ONLY - Password reset token for %s: %s", email_clean, reset_token)
         logger.info("Password reset requested for user: %s", email_clean)
     return {
         "status": "success",

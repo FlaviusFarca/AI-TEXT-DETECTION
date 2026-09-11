@@ -81,11 +81,15 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 def create_access_token(data: dict, expires_delta: Optional[datetime.timedelta] = None) -> str:
     """Create a signed JWT access token."""
     to_encode = data.copy()
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
     if expires_delta:
-        expire = datetime.datetime.now(datetime.timezone.utc) + expires_delta
+        expire = now_utc + expires_delta
     else:
-        expire = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire})
+        expire = now_utc + datetime.timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    to_encode.update({
+        "iat": int(now_utc.timestamp()),
+        "exp": expire,
+    })
     return jwt.encode(to_encode, get_jwt_secret(), algorithm=JWT_ALGORITHM)
 
 def decode_access_token(token: str) -> Optional[dict]:
@@ -130,6 +134,16 @@ def get_optional_current_user(
                     detail="User account associated with this token no longer exists.",
                     headers={"WWW-Authenticate": "Bearer"},
                 )
+            if getattr(user, "password_changed_at", None):
+                pw_changed = user.password_changed_at
+                changed_ts = pw_changed.replace(tzinfo=datetime.timezone.utc).timestamp() if pw_changed.tzinfo is None else pw_changed.timestamp()
+                token_iat = payload.get("iat")
+                if token_iat is None or (token_iat + 1) < changed_ts:
+                    raise HTTPException(
+                        status_code=status.HTTP_401_UNAUTHORIZED,
+                        detail="Password was recently updated. Please sign in again with your new credentials.",
+                        headers={"WWW-Authenticate": "Bearer"},
+                    )
             return user
 
     # 2. Check X-API-Key (or Bearer sk_live_...)
@@ -198,6 +212,16 @@ def get_optional_current_user(
                     detail="User account associated with this session no longer exists.",
                     headers={"WWW-Authenticate": "Bearer"},
                 )
+            if getattr(user, "password_changed_at", None):
+                pw_changed = user.password_changed_at
+                changed_ts = pw_changed.replace(tzinfo=datetime.timezone.utc).timestamp() if pw_changed.tzinfo is None else pw_changed.timestamp()
+                token_iat = payload.get("iat")
+                if token_iat is None or (token_iat + 1) < changed_ts:
+                    raise HTTPException(
+                        status_code=status.HTTP_401_UNAUTHORIZED,
+                        detail="Password was recently updated. Please sign in again with your new credentials.",
+                        headers={"WWW-Authenticate": "Bearer"},
+                    )
             return user
 
     # No credentials supplied -> Guest Mode

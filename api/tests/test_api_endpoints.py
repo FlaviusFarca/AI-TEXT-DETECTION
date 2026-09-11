@@ -540,3 +540,104 @@ def test_parse_files_user_quota_exhausted_402(client, db_session):
     assert "Word quota limit reached" in res.json()["detail"]
 
 
+def test_stripe_checkout_session_subscription(client, monkeypatch):
+    import sys
+    from unittest.mock import MagicMock
+
+    mock_stripe = MagicMock()
+    mock_session = MagicMock()
+    mock_session.url = "https://checkout.stripe.com/c/pay/cs_test_123"
+    mock_session.id = "cs_test_123"
+    mock_stripe.checkout.Session.create.return_value = mock_session
+
+    monkeypatch.setitem(sys.modules, "stripe", mock_stripe)
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_mock_secret_key_2026")
+
+    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    res = client.post(
+        "/api/saas/create-checkout-session",
+        json={"plan": "Pro Researcher", "success_url": "http://localhost:3000/success", "cancel_url": "http://localhost:3000/cancel"},
+        headers=auth_headers,
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["checkout_url"] == "https://checkout.stripe.com/c/pay/cs_test_123"
+    assert data["session_id"] == "cs_test_123"
+
+    call_kwargs = mock_stripe.checkout.Session.create.call_args[1]
+    assert call_kwargs["mode"] == "subscription"
+    line_item = call_kwargs["line_items"][0]
+    assert line_item["price_data"]["recurring"]["interval"] == "month"
+
+
+def test_stripe_webhook_lifecycle(client, db_session, monkeypatch):
+    import sys
+    import json
+    import models_db
+    from unittest.mock import MagicMock
+
+    mock_stripe = MagicMock()
+    mock_stripe.Webhook.construct_event.side_effect = lambda payload, sig, secret: json.loads(payload.decode("utf-8"))
+    monkeypatch.setitem(sys.modules, "stripe", mock_stripe)
+
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_mock_secret_key_2026")
+    monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", "whsec_test_mock_secret")
+
+    user = db_session.query(models_db.User).filter(models_db.User.email == "developer@textscan.ai").first()
+    assert user is not None
+
+    def simulate_webhook(event_payload):
+        return client.post(
+            "/api/saas/stripe-webhook",
+            data=json.dumps(event_payload),
+            headers={"stripe-signature": "t=123,v1=mock_signature", "Content-Type": "application/json"},
+        )
+
+    # 1. checkout.session.completed -> Upgrade to Pro Researcher
+    res_completed = simulate_webhook({
+        "type": "checkout.session.completed",
+        "data": {
+            "object": {
+                "client_reference_id": str(user.id),
+                "metadata": {"plan_name": "Pro Researcher", "user_id": str(user.id)},
+                "customer_email": user.email,
+            }
+        },
+    })
+    assert res_completed.status_code == 200
+    db_session.refresh(user)
+    assert user.plan == "Pro Researcher"
+    assert user.words_limit == 150000
+
+    # 2. invoice.payment_succeeded -> Reset words_used on monthly billing cycle renewal
+    user.words_used = 12500
+    db_session.commit()
+
+    res_invoice = simulate_webhook({
+        "type": "invoice.payment_succeeded",
+        "data": {
+            "object": {
+                "customer_email": user.email,
+            }
+        },
+    })
+    assert res_invoice.status_code == 200
+    db_session.refresh(user)
+    assert user.words_used == 0
+
+    # 3. customer.subscription.deleted -> Downgrade back to Free Starter
+    res_deleted = simulate_webhook({
+        "type": "customer.subscription.deleted",
+        "data": {
+            "object": {
+                "customer_email": user.email,
+                "metadata": {"user_id": str(user.id)},
+            }
+        },
+    })
+    assert res_deleted.status_code == 200
+    db_session.refresh(user)
+    assert user.plan == "Free Starter"
+    assert user.words_limit == 5000
+
+

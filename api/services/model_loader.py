@@ -32,6 +32,15 @@ def resolve_model_dir(folder_name: str, hf_fallback: str) -> str:
 MODEL_V1_DIR = resolve_model_dir("roberta2", HF_MODEL_V1)
 MODEL_V2_DIR = resolve_model_dir("roberta3", HF_MODEL_V2)
 
+def _safe_model_path(path_or_id: str) -> str:
+    """
+    Ensure local directories are normalized cleanly, but preserve forward slashes
+    for remote Hugging Face model repository identifiers (e.g. 'FlaviusA/roberta-v1-ai-detector').
+    """
+    if os.path.isdir(path_or_id):
+        return os.path.normpath(path_or_id)
+    return path_or_id
+
 class LazyModelLoader:
     """
     Thread-safe lazy model loader.
@@ -55,7 +64,7 @@ class LazyModelLoader:
                 from transformers import RobertaTokenizer
                 self._init_device()
                 # Default to V1/V2 shared RoBERTa BPE vocabulary
-                self.tokenizer = RobertaTokenizer.from_pretrained(os.path.normpath(MODEL_V1_DIR))
+                self.tokenizer = RobertaTokenizer.from_pretrained(_safe_model_path(MODEL_V1_DIR))
             return self.tokenizer
 
     def get_model(self, model_key: str):
@@ -67,7 +76,7 @@ class LazyModelLoader:
                 self._init_device()
                 model_dir = MODEL_V1_DIR if key == "v1" else MODEL_V2_DIR
                 logger.info("[ModelLoader] Lazy loading RoBERTa %s onto %s from %s...", key.upper(), self.device, model_dir)
-                model = RobertaForSequenceClassification.from_pretrained(os.path.normpath(model_dir))
+                model = RobertaForSequenceClassification.from_pretrained(_safe_model_path(model_dir))
                 model.to(self.device)
                 model.eval()
                 self.models[key] = model

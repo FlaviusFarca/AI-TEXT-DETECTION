@@ -40,32 +40,35 @@ class TestInMemoryRateLimiter:
         assert len(limiter.requests) < 1000
 
 class TestRedisRateLimiter:
-    def test_redis_first_request_sets_expiration(self):
+    def test_redis_first_request_atomic_lua(self):
         limiter = RateLimiter(requests_per_minute=60)
         mock_redis = MagicMock()
-        mock_redis.incr.return_value = 1
+        mock_redis.eval.return_value = 1
         limiter.redis_client = mock_redis
 
         result = limiter.check("client-ip-127")
         assert result is True
-        mock_redis.incr.assert_called_once_with("ratelimit:client-ip-127")
-        mock_redis.expire.assert_called_once_with("ratelimit:client-ip-127", 60)
+        mock_redis.eval.assert_called_once()
+        args, _ = mock_redis.eval.call_args
+        assert "INCR" in args[0]
+        assert "EXPIRE" in args[0]
+        assert args[2] == "ratelimit:client-ip-127"
+        assert args[3] == 60
 
     def test_redis_subsequent_request_under_limit(self):
         limiter = RateLimiter(requests_per_minute=60)
         mock_redis = MagicMock()
-        mock_redis.incr.return_value = 15
+        mock_redis.eval.return_value = 15
         limiter.redis_client = mock_redis
 
         result = limiter.check("client-ip-127")
         assert result is True
-        mock_redis.incr.assert_called_once_with("ratelimit:client-ip-127")
-        mock_redis.expire.assert_not_called()
+        mock_redis.eval.assert_called_once()
 
     def test_redis_request_exceeding_limit(self):
         limiter = RateLimiter(requests_per_minute=60)
         mock_redis = MagicMock()
-        mock_redis.incr.return_value = 61
+        mock_redis.eval.return_value = 61
         limiter.redis_client = mock_redis
 
         result = limiter.check("heavy-requester")
@@ -74,7 +77,7 @@ class TestRedisRateLimiter:
     def test_redis_exception_falls_back_to_in_memory(self):
         limiter = RateLimiter(requests_per_minute=5)
         mock_redis = MagicMock()
-        mock_redis.incr.side_effect = ConnectionError("Redis connection refused")
+        mock_redis.eval.side_effect = ConnectionError("Redis connection refused")
         limiter.redis_client = mock_redis
 
         # The check must not throw, must fall back to in-memory limiter

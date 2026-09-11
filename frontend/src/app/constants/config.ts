@@ -9,7 +9,6 @@ export const FILE_UPLOAD_PAGE_SIZE = 10; // Documents per page in batch ingestio
 export const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB max document file size
 export const RATE_LIMIT_PER_MINUTE = 120; // Default REST API rate limit ceiling
 export const DEFAULT_API_TIMEOUT = 60000; // 60s request timeout for deep neural inference
-export const DEFAULT_API_BASE = "http://127.0.0.1:8000";
 
 export const SUPPORTED_FILE_EXTENSIONS = [".pdf", ".docx", ".txt", ".md", ".csv"] as const;
 export const SUPPORTED_MIME_TYPES = [

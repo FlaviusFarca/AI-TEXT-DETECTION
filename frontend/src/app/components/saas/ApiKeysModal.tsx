@@ -466,7 +466,7 @@ print(response.json())`;
         <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-[#475569]">
           <span>Rate Limit: {rateLimit} requests / minute</span>
           <a
-            href={`${apiBaseUrl}/docs`}
+            href={`${effectiveApiBaseUrl}/docs`}
             target="_blank"
             rel="noopener noreferrer"
             className="text-[#4F46E5] hover:underline font-semibold flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-[#4F46E5] rounded"
