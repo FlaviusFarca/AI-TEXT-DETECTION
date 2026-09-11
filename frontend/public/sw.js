@@ -1,5 +1,5 @@
 // TextScan Studio - Production Service Worker
-const CACHE_NAME = 'textscan-cache-v1';
+const CACHE_NAME = 'textscan-cache-v2026.2';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
@@ -119,9 +119,16 @@ self.addEventListener('fetch', (event) => {
   // HTML documents & navigation: network-first with cache fallback
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => {
-        return caches.match('/') || caches.match(request);
-      })
+      fetch(request)
+        .then((networkRes) => {
+          if (!networkRes || networkRes.status >= 500) {
+            return caches.match('/').then((cached) => cached || networkRes);
+          }
+          return networkRes;
+        })
+        .catch(() => {
+          return caches.match('/') || caches.match(request);
+        })
     );
     return;
   }

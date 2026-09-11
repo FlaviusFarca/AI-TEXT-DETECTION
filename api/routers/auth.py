@@ -335,10 +335,6 @@ def reset_password_confirm(
     if not getattr(user, "reset_token_jti", None) or user.reset_token_jti != jti:
         raise HTTPException(status_code=400, detail="Invalid, expired, or already used reset token.")
 
-    jti_rec = db.query(models_db.PasswordResetJti).filter(models_db.PasswordResetJti.jti == jti).first()
-    if jti_rec and jti_rec.used_at is not None:
-        raise HTTPException(status_code=400, detail="Invalid, expired, or already used reset token.")
-
     token_iat = payload.get("iat")
     if token_iat and getattr(user, "password_changed_at", None):
         pw_changed = user.password_changed_at
@@ -350,18 +346,48 @@ def reset_password_confirm(
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
 
     now_utc = datetime.datetime.now(datetime.timezone.utc)
-    user.password_hash = auth.hash_password(req.new_password)
-    user.password_changed_at = now_utc
-    user.reset_token_jti = None
-    if jti_rec:
-        jti_rec.used_at = now_utc
-    else:
-        db.add(models_db.PasswordResetJti(
-            jti=jti,
-            user_id=user.id,
-            used_at=now_utc,
-        ))
+
+    # 1. Atomic JTI claim to defeat concurrent TOCTOU race conditions
+    updated_jti = db.query(models_db.PasswordResetJti).filter(
+        models_db.PasswordResetJti.jti == jti,
+        models_db.PasswordResetJti.used_at.is_(None)
+    ).update({"used_at": now_utc}, synchronize_session=False)
+
+    if updated_jti == 0:
+        existing_jti = db.query(models_db.PasswordResetJti).filter(models_db.PasswordResetJti.jti == jti).first()
+        if existing_jti:
+            db.rollback()
+            raise HTTPException(status_code=400, detail="Invalid, expired, or already used reset token.")
+        else:
+            try:
+                db.add(models_db.PasswordResetJti(
+                    jti=jti,
+                    user_id=user.id,
+                    used_at=now_utc,
+                ))
+                db.flush()
+            except Exception:
+                db.rollback()
+                raise HTTPException(status_code=400, detail="Invalid, expired, or already used reset token.")
+
+    # 2. Atomic user credential update and reset_token_jti clearing
+    updated_user = db.query(models_db.User).filter(
+        models_db.User.id == user.id,
+        models_db.User.reset_token_jti == jti
+    ).update({
+        "password_hash": auth.hash_password(req.new_password),
+        "password_changed_at": now_utc,
+        "reset_token_jti": None
+    }, synchronize_session=False)
+
+    if updated_user == 0:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Invalid, expired, or already used reset token.")
+
     _mark_jti_used(jti, ttl_seconds=1800)
     db.commit()
-    logger.info("Password successfully reset via token for user: %s", email)
-    return {"status": "success", "message": "Password has been successfully updated. You may now log in with your new credentials."}
+    logger.info("Password successfully reset for user: %s", user.email)
+    return {
+        "status": "success",
+        "message": "Password has been successfully updated. You may now sign in."
+    }

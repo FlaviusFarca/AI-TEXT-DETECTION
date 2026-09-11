@@ -37,8 +37,11 @@ def get_db():
     finally:
         db.close()
 
+import sqlalchemy.exc
+
 def run_alembic_migrations():
     """Run Alembic database migrations programmatically up to head."""
+    environment = os.environ.get("ENVIRONMENT", "development").strip().lower()
     try:
         from alembic.config import Config
         from alembic import command
@@ -52,50 +55,25 @@ def run_alembic_migrations():
             logger.info("Alembic database migrations applied successfully to head.")
             return True
     except Exception as e:
+        if environment == "production":
+            logger.critical("Alembic database migration failed in production: %s", e)
+            raise RuntimeError(f"Alembic database migration failed in production: {e}") from e
         logger.info("[Alembic Migration Note]: %s", e)
         return False
-
-def _migrate_sqlite_columns():
-    """Ensure SQLite columns added across development iterations exist in local database."""
-    if not is_sqlite:
-        return
-    try:
-        with engine.connect() as conn:
-            res = conn.execute(text("PRAGMA table_info(users)")).fetchall()
-            existing_cols = {row[1] for row in res}
-            if existing_cols:
-                if "password_changed_at" not in existing_cols:
-                    conn.execute(text("ALTER TABLE users ADD COLUMN password_changed_at DATETIME"))
-                    conn.commit()
-                if "reset_token_jti" not in existing_cols:
-                    conn.execute(text("ALTER TABLE users ADD COLUMN reset_token_jti VARCHAR(64)"))
-                    conn.commit()
-                if "stripe_subscription_id" not in existing_cols:
-                    conn.execute(text("ALTER TABLE users ADD COLUMN stripe_subscription_id VARCHAR(255)"))
-                    conn.commit()
-            res_k = conn.execute(text("PRAGMA table_info(api_keys)")).fetchall()
-            existing_k = {row[1] for row in res_k}
-            if existing_k:
-                if "key_hash" not in existing_k:
-                    conn.execute(text("ALTER TABLE api_keys ADD COLUMN key_hash VARCHAR(64)"))
-                    conn.commit()
-                if "key_prefix" not in existing_k:
-                    conn.execute(text("ALTER TABLE api_keys ADD COLUMN key_prefix VARCHAR(20)"))
-                    conn.commit()
-    except Exception as e:
-        logger.debug("SQLite column backfill note: %s", e)
 
 def init_db():
     import models_db  # Ensure models are loaded into Base metadata
     global engine, SessionLocal, is_sqlite
+    environment = os.environ.get("ENVIRONMENT", "development").strip().lower()
     try:
-        Base.metadata.create_all(bind=engine)
-        if is_sqlite:
-            _migrate_sqlite_columns()
-        run_alembic_migrations()
-    except Exception as e:
+        if environment == "production":
+            # In production, schema changes are applied strictly through versioned Alembic migrations
+            run_alembic_migrations()
+        else:
+            Base.metadata.create_all(bind=engine)
+            run_alembic_migrations()
+    except (sqlalchemy.exc.OperationalError, sqlalchemy.exc.DatabaseError) as e:
         if not is_sqlite:
-            environment = os.environ.get("ENVIRONMENT", "development").strip().lower()
             if environment == "production":
                 logger.critical("Database connection failed in production (%s). Aborting without SQLite fallback.", e)
                 raise RuntimeError(f"Database connection failed in production: {e}") from e
@@ -105,7 +83,6 @@ def init_db():
             SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
             is_sqlite = True
             Base.metadata.create_all(bind=engine)
-            _migrate_sqlite_columns()
             run_alembic_migrations()
         else:
             raise

@@ -9,6 +9,8 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 
 HF_MODEL_V1 = "FlaviusA/roberta-v1-ai-detector"
 HF_MODEL_V2 = "FlaviusA/roberta-v2-ai-detector"
+HF_MODEL_V1_REVISION = os.environ.get("HF_MODEL_V1_REVISION", "main")
+HF_MODEL_V2_REVISION = os.environ.get("HF_MODEL_V2_REVISION", "main")
 
 def resolve_model_dir(folder_name: str, hf_fallback: str) -> str:
     env_var = "MODEL_V1_PATH" if "2" in folder_name else "MODEL_V2_PATH"
@@ -64,7 +66,11 @@ class LazyModelLoader:
                 from transformers import RobertaTokenizer
                 self._init_device()
                 # Default to V1/V2 shared RoBERTa BPE vocabulary
-                self.tokenizer = RobertaTokenizer.from_pretrained(_safe_model_path(MODEL_V1_DIR))
+                model_path = _safe_model_path(MODEL_V1_DIR)
+                kwargs = {}
+                if not os.path.isdir(model_path):
+                    kwargs["revision"] = HF_MODEL_V1_REVISION
+                self.tokenizer = RobertaTokenizer.from_pretrained(model_path, **kwargs)
             return self.tokenizer
 
     def get_model(self, model_key: str):
@@ -75,12 +81,33 @@ class LazyModelLoader:
                 from transformers import RobertaForSequenceClassification
                 self._init_device()
                 model_dir = MODEL_V1_DIR if key == "v1" else MODEL_V2_DIR
+                revision = HF_MODEL_V1_REVISION if key == "v1" else HF_MODEL_V2_REVISION
                 logger.info("[ModelLoader] Lazy loading RoBERTa %s onto %s from %s...", key.upper(), self.device, model_dir)
-                model = RobertaForSequenceClassification.from_pretrained(_safe_model_path(model_dir))
-                model.to(self.device)
+                model_path = _safe_model_path(model_dir)
+                kwargs = {}
+                if not os.path.isdir(model_path):
+                    kwargs["revision"] = revision
+                model = RobertaForSequenceClassification.from_pretrained(model_path, **kwargs)
+                try:
+                    model.to(self.device)
+                except Exception as dev_err:
+                    err_str = str(dev_err).lower()
+                    if "out of memory" in err_str or "cuda" in err_str:
+                        logger.warning(
+                            "[ModelLoader] CUDA OOM/device error loading RoBERTa %s to %s (%s). Falling back to CPU.",
+                            key.upper(),
+                            self.device,
+                            dev_err,
+                        )
+                        if torch.cuda.is_available():
+                            torch.cuda.empty_cache()
+                        self.device = torch.device("cpu")
+                        model.to(self.device)
+                    else:
+                        raise
                 model.eval()
                 self.models[key] = model
-                logger.info("[ModelLoader] RoBERTa %s loaded successfully.", key.upper())
+                logger.info("[ModelLoader] RoBERTa %s loaded successfully on %s.", key.upper(), self.device)
             return self.models[key]
 
     def clear_gpu_cache(self):

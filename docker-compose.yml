@@ -48,7 +48,7 @@ services:
       - .env
     environment:
       - PYTHONUNBUFFERED=1
-      - ENVIRONMENT=${ENVIRONMENT:-production}
+      - ENVIRONMENT=${ENVIRONMENT:-development}
       - DATABASE_URL=${DATABASE_URL:-postgresql://${POSTGRES_USER:-textscan_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-textscan_db}}
     depends_on:
       postgres:
@@ -67,7 +67,7 @@ services:
       - .env
     environment:
       - PYTHONUNBUFFERED=1
-      - ENVIRONMENT=${ENVIRONMENT:-production}
+      - ENVIRONMENT=${ENVIRONMENT:-development}
       - JWT_SECRET=${JWT_SECRET:?Error: JWT_SECRET must be defined in .env}
       - DATABASE_URL=${DATABASE_URL:-postgresql://${POSTGRES_USER:-textscan_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-textscan_db}}
       - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
@@ -81,7 +81,7 @@ services:
         condition: service_completed_successfully
     restart: on-failure:5
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 20s
       timeout: 10s
       retries: 3

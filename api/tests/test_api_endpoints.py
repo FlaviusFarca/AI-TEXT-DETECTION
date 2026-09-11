@@ -754,5 +754,42 @@ def test_update_plan_to_free_cancels_stripe_subscription(client, db_session, mon
     assert cancelled_subs[0] == ("sub_active_12345", True)
 
 
+def test_stripe_webhook_rejects_missing_signature(client, monkeypatch):
+    import json
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_secret_key_mock")
+    monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", "whsec_test_secret")
+    res = client.post(
+        "/api/saas/stripe-webhook",
+        data=json.dumps({"type": "checkout.session.completed"}),
+        headers={"Content-Type": "application/json"},
+    )
+    assert res.status_code == 400
+    assert "Missing stripe-signature header" in res.json()["detail"]
+
+
+def test_stripe_webhook_rejects_unconfigured_secret(client, monkeypatch):
+    import json
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_secret_key_mock")
+    monkeypatch.delenv("STRIPE_WEBHOOK_SECRET", raising=False)
+    res = client.post(
+        "/api/saas/stripe-webhook",
+        data=json.dumps({"type": "checkout.session.completed"}),
+        headers={"stripe-signature": "t=1,v1=test", "Content-Type": "application/json"},
+    )
+    assert res.status_code == 503
+    assert "unconfigured" in res.json()["detail"].lower()
+
+
+def test_health_endpoint_components(client):
+    res = client.get("/health")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["status"] in ("healthy", "degraded")
+    assert data["database"] in ("up", "down")
+    assert data["redis"] in ("up", "down", "disabled")
+    assert data["models"] in ("ready", "uninitialized", "error")
+
+
+
 
 

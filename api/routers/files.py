@@ -1,9 +1,12 @@
+import os
 import io
 import csv
 import logging
 from typing import List, Optional
 from fastapi import APIRouter, UploadFile, File, Request, HTTPException, Depends
+from sqlalchemy.orm import Session
 
+import database
 import auth
 import models_db
 from dependencies import get_rate_limit_key
@@ -21,7 +24,8 @@ MAX_PDF_PAGES = 100                      # Cap PDF page processing to prevent CP
 async def parse_files(
     request: Request,
     files: List[UploadFile] = File(...),
-    user: Optional[models_db.User] = Depends(auth.get_optional_current_user)
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
 ):
     from main import rate_limiter
     rate_key = f"parse_{get_rate_limit_key(request, user)}"
@@ -42,12 +46,14 @@ async def parse_files(
 
     # Validate caller word quota allowance to prevent unmetered text extraction abuse
     if user:
-        if user.words_used >= user.words_limit:
+        user_record = db.query(models_db.User).filter(models_db.User.id == user.id).with_for_update().first()
+        active_user = user_record or user
+        if active_user.words_used >= active_user.words_limit:
             raise HTTPException(
                 status_code=402,
-                detail=f"Word quota limit reached: account used {user.words_used:,} of {user.words_limit:,} words allowance. Please upgrade your plan in the Pricing modal."
+                detail=f"Word quota limit reached: account used {active_user.words_used:,} of {active_user.words_limit:,} words allowance. Please upgrade your plan in the Pricing modal."
             )
-        remaining_quota = max(0, user.words_limit - user.words_used)
+        remaining_quota = max(0, active_user.words_limit - active_user.words_used)
     else:
         from main import guest_quota_limiter
         from dependencies import get_client_ip
@@ -174,8 +180,9 @@ async def parse_files(
                 error = f"Unsupported file extension: .{ext}. Supported formats are .pdf, .docx, .txt, .csv, .md."
 
         except Exception as e:
-            logger.error("Error parsing file %s: %s", fname, e)
-            error = f"Failed to extract text: {str(e)}"
+            logger.error("Error parsing file %s: %s", fname, e, exc_info=True)
+            is_prod = (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production"
+            error = "Failed to extract text from document." if is_prod else f"Failed to extract text: {str(e)}"
 
         final_text = extracted_text.strip() if extracted_text else ""
         if final_text and not error:

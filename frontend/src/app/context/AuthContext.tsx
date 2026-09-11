@@ -51,6 +51,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthError(null);
     try {
       const res = await apiClient.post("/api/auth/login", { email, password });
+      if (!res.data || !res.data.user) {
+        setAuthError("Authentication failed: Invalid server response.");
+        return false;
+      }
       setUser(res.data.user);
       return true;
     } catch (err) {
@@ -63,6 +67,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthError(null);
     try {
       const res = await apiClient.post("/api/auth/register", { email, password, full_name });
+      if (!res.data || !res.data.user) {
+        setAuthError("Registration failed: Invalid server response.");
+        return false;
+      }
       setUser(res.data.user);
       return true;
     } catch (err) {

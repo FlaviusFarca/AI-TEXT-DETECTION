@@ -118,6 +118,15 @@ async def lifespan(app: FastAPI):
                     "Configure REDIS_URL or set ALLOW_IN_MEMORY_QUOTA_IN_PRODUCTION=true to allow in-memory fallback."
                 )
 
+        stripe_key = os.environ.get("STRIPE_SECRET_KEY")
+        webhook_sec = os.environ.get("STRIPE_WEBHOOK_SECRET")
+        if stripe_key and not webhook_sec:
+            logger.critical("FATAL SECURITY GUARD: STRIPE_SECRET_KEY is configured in production without STRIPE_WEBHOOK_SECRET.")
+            raise RuntimeError(
+                "FATAL SECURITY CONFIGURATION: STRIPE_WEBHOOK_SECRET must be defined in production when Stripe billing is enabled. "
+                "Refusing startup to prevent unsigned webhook payment forgery."
+            )
+
     # Initialize SQL database & tables
     database.init_db()
     # Pre-warm tokenizer
@@ -205,7 +214,8 @@ async def csrf_protection_middleware(request: Request, call_next):
                         is_valid_origin = False
                 else:
                     host = request.headers.get("host", "")
-                    if "testserver" in host or request.url.hostname in ("testserver", "localhost", "127.0.0.1"):
+                    curr_env = (os.environ.get("ENVIRONMENT") or "development").strip().lower()
+                    if curr_env == "testing" and ("testserver" in host or request.url.hostname in ("testserver", "localhost", "127.0.0.1")):
                         is_valid_origin = True
                 
                 token_matches = bool(
@@ -417,6 +427,40 @@ def process_detection_task(
 @app.get("/")
 def read_root():
     return {"status": "online", "engine": "TextScan Multi-LLM RoBERTa & Stylometric Engine"}
+
+@app.get("/health")
+def health_check(db: Session = Depends(database.get_db)):
+    health_status = {
+        "status": "healthy",
+        "database": "unknown",
+        "redis": "disabled",
+        "models": "ready" if getattr(engine.loader, "models", None) else "idle"
+    }
+    
+    # Check Database connectivity
+    try:
+        from sqlalchemy import text
+        db.execute(text("SELECT 1"))
+        health_status["database"] = "up"
+    except Exception as e:
+        health_status["database"] = f"down: {e}"
+        health_status["status"] = "degraded"
+
+    # Check Redis connectivity
+    r_client = redis_client or getattr(rate_limiter, "redis_client", None)
+    if r_client:
+        try:
+            if r_client.ping():
+                health_status["redis"] = "up"
+            else:
+                health_status["redis"] = "unresponsive"
+                health_status["status"] = "degraded"
+        except Exception as e:
+            health_status["redis"] = f"down: {e}"
+            health_status["status"] = "degraded"
+            
+    status_code = 200 if health_status["status"] == "healthy" else 503
+    return Response(content=json.dumps(health_status), status_code=status_code, media_type="application/json")
 
 # ── Include Modular Routers ───────────────────────────────────────────────────
 

@@ -1,35 +1,23 @@
 import re
 import math
 from textblob import TextBlob
+from services.stylometry import extract_stylometric_metrics
 
 def compute_text_linguistics(text: str):
     """Calculeaza indicii stilometrici si de complexitate pe text (conform app.py)."""
     if not text or not text.strip():
         return None
-    sentences = [s.strip() for s in re.split(r'[.!?]+', text) if s.strip()]
-    num_sentences = max(1, len(sentences))
-    words = re.findall(r'\b\w+\b', text)
-    num_words = len(words)
-    if num_words == 0:
+    metrics = extract_stylometric_metrics(text)
+    if not metrics:
         return None
-    num_chars = sum(len(w) for w in words)
-    avg_word_len = num_chars / num_words
-    wps = num_words / num_sentences
-    unique_words = set(w.lower() for w in words)
-    ttr = len(unique_words) / num_words
-    
-    # Syllable counter
-    def count_s(word):
-        w = re.sub(r'(?:[^laeiouy]|ed|es|e)$', '', word.lower())
-        w = re.sub(r'^y', '', w)
-        return max(1, len(re.findall(r'[aeiouy]{1,2}', w)))
-    
-    syllables = sum(count_s(w) for w in words)
-    spw = syllables / num_words
-    flesch = max(0, min(100, 206.835 - (1.015 * wps) - (84.6 * spw)))
-    ari = max(1, (4.71 * avg_word_len) + (0.5 * wps) - 21.43)
-    formal_words = len([w for w in words if re.search(r'(tion|ment|ance|ence|ive|al|ized)s?$|(ity|ities)$', w.lower())])
-    formal_pct = (formal_words / num_words) * 100
+
+    num_words = int(metrics["num_words"])
+    avg_word_len = metrics["avg_word_len"]
+    wps = metrics["wps"]
+    ttr = metrics["ttr"]
+    flesch = metrics["flesch_score"]
+    ari = metrics["ari_score"]
+    formal_pct = metrics["formal_pct"]
 
     # Sentiment analysis (sampled to 5,000 characters for high-throughput performance)
     sentiment_sample = text[:5000] if len(text) > 5000 else text

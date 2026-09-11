@@ -178,32 +178,16 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
       if (shouldUsePolling) {
         setIsPollingTask(true);
         setProgress(10);
-        let taskCreated = false;
-        try {
-          const taskInit = await apiClient.post<{ task_id: string; status: string; progress?: number; poll_url: string }>(
-            "/api/tasks/detect",
-            {
-              text: trimmed,
-              models: selectedModels.length > 0 ? selectedModels : ["v2"],
-              threshold: threshold / 100,
-            }
-          );
-          taskCreated = true;
-          setProgress(taskInit.data.progress || 15);
-          data = await pollTaskResult(taskInit.data.task_id);
-        } catch (pollErr) {
-          if (taskCreated) {
-            // Task was already initialized and quota deducted on server; propagate error to prevent double deduction
-            throw pollErr;
-          }
-          console.warn("Background task init unavailable, falling back to direct detect:", pollErr);
-          const res = await apiClient.post("/api/detect", {
+        const taskInit = await apiClient.post<{ task_id: string; status: string; progress?: number; poll_url: string }>(
+          "/api/tasks/detect",
+          {
             text: trimmed,
             models: selectedModels.length > 0 ? selectedModels : ["v2"],
             threshold: threshold / 100,
-          });
-          data = res.data;
-        }
+          }
+        );
+        setProgress(taskInit.data.progress || 15);
+        data = await pollTaskResult(taskInit.data.task_id);
       } else {
         // Dynamic simulated progression during network flight
         setProgress(20);

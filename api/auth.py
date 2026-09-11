@@ -54,10 +54,19 @@ def validate_auth_config():
         else:
             logger.warning("Security Notice: JWT_SECRET should be at least 32 characters long.")
     elif env == "production":
-        if secret in KNOWN_INSECURE_SECRETS or "replace-with" in secret.lower():
+        secret_lower = secret.lower()
+        forbidden_patterns = [
+            "replace-with", "replace_with", "change_me", "change-me", "changeme",
+            "example", "placeholder", "your-secret", "your_secret", "secret-key",
+            "secret_key", "password"
+        ]
+        has_forbidden_pattern = any(pat in secret_lower for pat in forbidden_patterns)
+        has_low_entropy = len(set(secret)) < 10
+
+        if secret in KNOWN_INSECURE_SECRETS or has_forbidden_pattern or has_low_entropy:
             raise RuntimeError(
-                "FATAL SECURITY CONFIGURATION: JWT_SECRET is configured with a known default placeholder value. "
-                "Please generate a random cryptographic secret for production."
+                "FATAL SECURITY CONFIGURATION: JWT_SECRET is configured with an insecure placeholder or weak low-entropy secret in production. "
+                "Please generate a strong, random 32+ character cryptographic secret for production."
             )
 
     allow_test_tokens = (os.environ.get("ALLOW_TEST_PAYMENT_TOKENS") or "").strip().lower() in ("true", "1", "yes")

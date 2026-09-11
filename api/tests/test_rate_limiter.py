@@ -50,10 +50,11 @@ class TestRedisRateLimiter:
         assert result is True
         mock_redis.eval.assert_called_once()
         args, _ = mock_redis.eval.call_args
-        assert "INCR" in args[0]
+        assert "ZREMRANGEBYSCORE" in args[0]
+        assert "ZCARD" in args[0]
+        assert "ZADD" in args[0]
         assert "EXPIRE" in args[0]
         assert args[2] == "ratelimit:client-ip-127"
-        assert args[3] == 60
 
     def test_redis_subsequent_request_under_limit(self):
         limiter = RateLimiter(requests_per_minute=60)
@@ -218,6 +219,7 @@ async def test_production_lifespan_requires_redis_for_guest_quota(monkeypatch):
     from unittest.mock import patch
 
     monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("JWT_SECRET", "a8f5b2c9d3e7104856f1a9b2c3d4e5f67890123456789abcdef0123456789abc")
     monkeypatch.delenv("ALLOW_IN_MEMORY_QUOTA_IN_PRODUCTION", raising=False)
     monkeypatch.setattr(main.guest_quota_limiter, "redis_client", None)
     monkeypatch.setattr(main.rate_limiter, "redis_client", None)

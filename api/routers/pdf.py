@@ -1,3 +1,4 @@
+import os
 import logging
 from typing import Optional, Dict, Any
 from fastapi import APIRouter, HTTPException, Response, Request, Depends
@@ -48,4 +49,6 @@ async def download_pdf(
         )
     except Exception as e:
         logger.error("Failed to generate PDF report: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e))
+        is_prod = (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production"
+        err_msg = "Failed to generate PDF report. Please retry." if is_prod else str(e)
+        raise HTTPException(status_code=500, detail=err_msg)

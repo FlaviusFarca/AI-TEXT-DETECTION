@@ -82,19 +82,22 @@ services:
         condition: service_completed_successfully
     restart: on-failure:5
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 15s
       timeout: 5s
       retries: 3
       start_period: 20s
 
   # ── Celery Background Worker (Asynchronous Detection Pipeline) ──────────
+  # Memory requirements: Each worker fork loads PyTorch and RoBERTa weights (~1.2-1.5 GB per process).
+  # With concurrency=2, allocate minimum 4 GB RAM to the celery container.
+  # On VPS or hosts with < 8 GB total system RAM, reduce --concurrency=1.
   celery_worker:
     build:
       context: ./api
       dockerfile: Dockerfile
     container_name: textscan-celery-worker-prod
-    command: celery -A celery_app.celery worker --loglevel=info --concurrency=2
+    command: celery -A celery_app.celery worker --loglevel=info --concurrency=${CELERY_CONCURRENCY:-2}
     env_file:
       - .env
     environment:

@@ -7,16 +7,23 @@ from typing import Optional
 logger = logging.getLogger("textscan.services.rate_limiter")
 
 LUA_ATOMIC_RATE_LIMIT = """
-local current = redis.call('INCR', KEYS[1])
-if current == 1 then
-    redis.call('EXPIRE', KEYS[1], ARGV[1])
+local key = KEYS[1]
+local window_start = tonumber(ARGV[1])
+local limit = tonumber(ARGV[2])
+local now = tonumber(ARGV[3])
+local member = ARGV[4]
+local ttl = tonumber(ARGV[5])
+
+redis.call('ZREMRANGEBYSCORE', key, '-inf', window_start)
+local count = redis.call('ZCARD', key)
+
+if count < limit then
+    redis.call('ZADD', key, now, member)
+    redis.call('EXPIRE', key, ttl)
+    return count + 1
 else
-    local ttl = redis.call('TTL', KEYS[1])
-    if ttl == -1 then
-        redis.call('EXPIRE', KEYS[1], ARGV[1])
-    end
+    return count + 1
 end
-return current
 """
 
 class InMemoryRateLimiter:
@@ -42,7 +49,7 @@ class InMemoryRateLimiter:
         return True
 
 class RateLimiter:
-    """Distributed Redis rate limiter with transparent fallback to in-memory sliding window."""
+    """Distributed Redis sliding-window rate limiter with transparent fallback to in-memory sliding window."""
     def __init__(self, requests_per_minute: int = 120):
         self.rpm = requests_per_minute
         self.in_memory = InMemoryRateLimiter(requests_per_minute=requests_per_minute)
@@ -64,20 +71,38 @@ class RateLimiter:
         if self.redis_client:
             try:
                 r_key = f"ratelimit:{key}"
+                now = time.time()
+                window_start = now - 60
+                member = f"{now}:{time.perf_counter()}"
+                
                 if hasattr(self.redis_client, "eval"):
                     try:
-                        current = self.redis_client.eval(LUA_ATOMIC_RATE_LIMIT, 1, r_key, 60)
+                        current = self.redis_client.eval(
+                            LUA_ATOMIC_RATE_LIMIT,
+                            1,
+                            r_key,
+                            window_start,
+                            self.rpm,
+                            now,
+                            member,
+                            60
+                        )
                         return int(current) <= self.rpm
                     except Exception as lua_err:
                         logger.warning("Redis Lua rate limit failed (%s), using atomic pipeline", lua_err)
                 
-                # Pipeline fallback ensuring TTL is always set
+                # Pipeline fallback ensuring sliding-window ZSET semantics
                 pipe = self.redis_client.pipeline()
-                pipe.incr(r_key)
+                pipe.zremrangebyscore(r_key, "-inf", window_start)
+                pipe.zcard(r_key)
+                pipe.zadd(r_key, {member: now})
                 pipe.expire(r_key, 60)
                 results = pipe.execute()
-                current = results[0]
-                return current <= self.rpm
+                count_before = results[1]
+                if count_before >= self.rpm:
+                    self.redis_client.zrem(r_key, member)
+                    return False
+                return True
             except Exception as e:
                 logger.warning("Redis rate limit check error (%s), using in-memory fallback", e)
                 return self.in_memory.check(key)

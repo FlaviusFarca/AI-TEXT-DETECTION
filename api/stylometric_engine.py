@@ -6,6 +6,7 @@ import joblib
 import pandas as pd
 import numpy as np
 from typing import Dict, Any, List
+from services.stylometry import count_syllables, extract_stylometric_metrics
 
 logger = logging.getLogger("textscan.stylometric")
 
@@ -41,46 +42,32 @@ class StylometricEngine:
             logger.warning("[StylometricEngine] Model not found at %s. Operating with fallback.", MODEL_PATH)
 
     def count_syllables(self, word: str) -> int:
-        w = re.sub(r'(?:[^laeiouy]|ed|es|e)$', '', word.lower())
-        w = re.sub(r'^y', '', w)
-        return max(1, len(re.findall(r'[aeiouy]{1,2}', w)))
+        return count_syllables(word)
 
     def extract_features(self, text: str) -> Dict[str, float]:
-        words = re.findall(r'\b\w+\b', text)
-        num_words = max(1, len(words))
-        sentences = [s.strip() for s in re.split(r'[.!?]+', text) if s.strip()]
-        num_sentences = max(1, len(sentences))
-        num_chars = sum(len(w) for w in words)
-
-        avg_word_len = num_chars / num_words
-        words_per_sentence = num_words / num_sentences
-        unique_words = set(w.lower() for w in words)
-        ttr = len(unique_words) / num_words
-        rttr = len(unique_words) / math.sqrt(num_words)
-
-        spw = sum(self.count_syllables(w) for w in words) / num_words
-        flesch = max(0.0, min(100.0, 206.835 - (1.015 * words_per_sentence) - (84.6 * spw)))
-        ari = max(1.0, (4.71 * avg_word_len) + (0.5 * words_per_sentence) - 21.43)
-
-        formal_words = len([
-            w for w in words
-            if re.search(r'(tion|ment|ance|ence|ive|al|ized)s?$|(ity|ities)$', w.lower())
-        ])
-        formal_pct = (formal_words / num_words) * 100.0
-
-        punct_count = len(re.findall(r'[,;:\-"\']', text))
-        punct_density = (punct_count / num_words) * 100.0
-
+        metrics = extract_stylometric_metrics(text)
+        if not metrics:
+            return {
+                "num_words": 1.0,
+                "avg_word_len": 0.0,
+                "words_per_sentence": 0.0,
+                "ttr": 0.0,
+                "rttr": 0.0,
+                "flesch_score": 100.0,
+                "ari_score": 1.0,
+                "formal_pct": 0.0,
+                "punct_density": 0.0
+            }
         return {
-            "num_words": float(num_words),
-            "avg_word_len": float(avg_word_len),
-            "words_per_sentence": float(words_per_sentence),
-            "ttr": float(ttr),
-            "rttr": float(rttr),
-            "flesch_score": float(flesch),
-            "ari_score": float(ari),
-            "formal_pct": float(formal_pct),
-            "punct_density": float(punct_density)
+            "num_words": metrics["num_words"],
+            "avg_word_len": metrics["avg_word_len"],
+            "words_per_sentence": metrics["words_per_sentence"],
+            "ttr": metrics["ttr"],
+            "rttr": metrics["rttr"],
+            "flesch_score": metrics["flesch_score"],
+            "ari_score": metrics["ari_score"],
+            "formal_pct": metrics["formal_pct"],
+            "punct_density": metrics["punct_density"]
         }
 
     def _calibrate_probability(self, raw_p: float, temperature: float = 1.2) -> float:

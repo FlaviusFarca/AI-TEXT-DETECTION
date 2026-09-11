@@ -206,7 +206,7 @@ export function ModelGuideTab() {
           <AlertTriangle size={16} className="text-amber-600" />
           {t("guide.guardrails_title")}
         </h4>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-[#475569] pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs text-[#475569] pt-1">
           <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
             <div className="font-bold text-[#0F172A]">Length Threshold (&ge; 80 words)</div>
             <p className="text-[11.5px] leading-relaxed">
@@ -222,7 +222,13 @@ export function ModelGuideTab() {
           <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
             <div className="font-bold text-[#0F172A]">Language Guardrail</div>
             <p className="text-[11.5px] leading-relaxed">
-              Automated N-gram language detection flags non-English texts to prevent cross-lingual syntax anomalies.
+              Automated language detection flags non-English texts to prevent cross-lingual syntax anomalies.
+            </p>
+          </div>
+          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
+            <div className="font-bold text-[#0F172A]">Paraphrasing &amp; Evasion</div>
+            <p className="text-[11.5px] leading-relaxed">
+              Heavy spin-rewriting or multi-hop paraphrasing degrades neural attention. Corroborate with Stylometric RF burstiness.
             </p>
           </div>
         </div>

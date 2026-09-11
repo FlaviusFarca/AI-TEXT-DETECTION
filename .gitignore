@@ -48,6 +48,7 @@ yarn-error.log*
 /*.json
 /*.md
 !README.md
+!MODEL_CARD.md
 
 # Research artifacts and checkpoints
 research/*.pt

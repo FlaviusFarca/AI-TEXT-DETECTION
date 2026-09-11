@@ -392,10 +392,15 @@ def create_checkout_session(
             success_url=req.success_url or f"{domain}?checkout=success&plan={plan_name}",
             cancel_url=req.cancel_url or f"{domain}?checkout=cancelled",
         )
-        return {"status": "success", "checkout_url": session.url, "session_id": session.id}
+        return {
+            "checkout_url": session.url,
+            "session_id": session.id,
+        }
     except Exception as err:
         logger.error("Failed to create Stripe Checkout session for user %s: %s", user.email, err)
-        raise HTTPException(status_code=500, detail=f"Failed to initialize payment gateway: {err}")
+        is_prod = (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production"
+        err_msg = "Failed to initialize payment gateway. Please retry later." if is_prod else f"Failed to initialize payment gateway: {err}"
+        raise HTTPException(status_code=500, detail=err_msg)
 
 @router.post("/stripe-webhook")
 async def stripe_webhook(request: Request, db: Session = Depends(database.get_db)):
@@ -413,21 +418,24 @@ async def stripe_webhook(request: Request, db: Session = Depends(database.get_db
     if not stripe_key:
         raise HTTPException(status_code=503, detail="Stripe is unconfigured.")
 
-    import stripe
-    stripe.api_key = stripe_key
+    if not webhook_secret:
+        logger.error("STRIPE_WEBHOOK_SECRET is not configured on server.")
+        raise HTTPException(status_code=503, detail="Stripe webhook receiver is unconfigured.")
 
-    event = None
-    if webhook_secret and sig_header:
-        try:
-            event = stripe.Webhook.construct_event(payload, sig_header, webhook_secret)
-        except Exception as e:
-            logger.warning("Stripe webhook signature validation failed: %s", e)
-            raise HTTPException(status_code=400, detail=f"Invalid webhook signature: {e}")
-    else:
-        try:
-            event = json.loads(payload.decode("utf-8"))
-        except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Invalid JSON payload: {e}")
+    if not sig_header:
+        logger.warning("Stripe webhook received without stripe-signature header.")
+        raise HTTPException(status_code=400, detail="Missing stripe-signature header.")
+
+    try:
+        import stripe
+        stripe.api_key = stripe_key
+        event = stripe.Webhook.construct_event(payload, sig_header, webhook_secret)
+    except ImportError:
+        logger.error("Stripe package is not installed on system.")
+        raise HTTPException(status_code=503, detail="Stripe SDK unavailable.")
+    except Exception as e:
+        logger.warning("Stripe webhook signature validation failed: %s", e)
+        raise HTTPException(status_code=400, detail="Invalid webhook signature.")
 
     event_type = event.get("type") if isinstance(event, dict) else getattr(event, "type", None)
     event_data = event.get("data", {}).get("object", {}) if isinstance(event, dict) else getattr(getattr(event, "data", None), "object", {})
