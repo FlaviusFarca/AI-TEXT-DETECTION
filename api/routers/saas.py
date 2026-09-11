@@ -250,11 +250,32 @@ def update_saas_plan(
                 import stripe
                 stripe.api_key = stripe_key
                 if token.startswith("pm_"):
-                    stripe.PaymentMethod.retrieve(token)
+                    pm = stripe.PaymentMethod.retrieve(token)
+                    pm_meta = getattr(pm, "metadata", {}) or {}
+                    pm_user_id = str(pm_meta.get("user_id") or "")
+                    if pm_user_id and pm_user_id != str(user.id):
+                        logger.warning("PaymentMethod user mismatch: token user_id=%s, caller user_id=%s", pm_user_id, user.id)
+                        raise HTTPException(status_code=403, detail="Payment token belongs to another user account.")
+                    pm_customer = getattr(pm, "customer", None)
+                    if pm_customer and hasattr(user, "stripe_customer_id") and user.stripe_customer_id and pm_customer != user.stripe_customer_id:
+                        logger.warning("PaymentMethod customer mismatch: token customer=%s, user customer=%s", pm_customer, user.stripe_customer_id)
+                        raise HTTPException(status_code=403, detail="Payment method belongs to a different customer.")
                 elif token.startswith("pi_"):
                     intent = stripe.PaymentIntent.retrieve(token)
                     if getattr(intent, "status", "") != "succeeded":
                         raise HTTPException(status_code=402, detail="Payment has not succeeded.")
+                    
+                    # C1: Validate user ownership and plan match
+                    intent_meta = getattr(intent, "metadata", {}) or {}
+                    intent_user_id = str(intent_meta.get("user_id") or "")
+                    intent_plan = intent_meta.get("plan_name") or ""
+                    if intent_user_id and intent_user_id != str(user.id):
+                        logger.warning("PaymentIntent user mismatch: token user_id=%s, caller user_id=%s", intent_user_id, user.id)
+                        raise HTTPException(status_code=403, detail="Payment token belongs to another user account.")
+                    if intent_plan and intent_plan != plan_name:
+                        logger.warning("PaymentIntent plan mismatch: token plan=%s, requested plan=%s", intent_plan, plan_name)
+                        raise HTTPException(status_code=400, detail="Payment token was authorized for a different subscription tier.")
+
                     PLAN_PRICES_CENTS = {"Pro Researcher": 1900, "Institutional & Lab": 9900}
                     required_cents = PLAN_PRICES_CENTS.get(plan_name)
                     if required_cents and getattr(intent, "amount", 0) < required_cents:
@@ -288,6 +309,18 @@ def update_saas_plan(
         logger.info("Verified payment token for user %s on plan '%s'", user.email, plan_name)
     elif is_paid_plan:
         logger.info("[SANDBOX_CHECKOUT] User %s activated plan '%s' in non-production sandbox mode.", user.email, plan_name)
+
+    if plan_name == "Free Starter" and getattr(user, "stripe_subscription_id", None):
+        stripe_key = os.environ.get("STRIPE_SECRET_KEY")
+        if stripe_key:
+            try:
+                import stripe
+                stripe.api_key = stripe_key
+                stripe.Subscription.cancel(user.stripe_subscription_id, prorate=True)
+                logger.info("Cancelled Stripe subscription %s for user %s on downgrade to Free.", user.stripe_subscription_id, user.email)
+            except Exception as e:
+                logger.warning("Failed to cancel Stripe subscription %s for user %s: %s", user.stripe_subscription_id, user.email, e)
+        user.stripe_subscription_id = None
 
     user.plan = plan_name
     user.words_limit = PLAN_LIMITS[plan_name]

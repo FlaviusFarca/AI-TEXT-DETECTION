@@ -98,3 +98,35 @@ If you did not request this change, you can safely ignore this email.
     except Exception as exc:
         logger.error("Failed to send password reset email to %s: %s", to_email, exc)
         return False
+
+def send_existing_account_notification_email(to_email: str) -> bool:
+    """
+    Notify user that an account registration was attempted with their email address.
+    """
+    smtp_host = os.environ.get("SMTP_HOST", "").strip()
+    if not smtp_host:
+        logger.info("SMTP_HOST not configured. Duplicate registration notice dispatched for '%s'.", to_email)
+        return True
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = "TextScan AI — Account Registration Attempt"
+        msg["From"] = os.environ.get("SMTP_FROM", "noreply@textscan.local").strip()
+        msg["To"] = to_email
+        msg.set_content(
+            f"Hello,\n\nAn account registration was attempted with this email address ({to_email}).\n"
+            f"If you already have an account, you can sign in or reset your password.\n\n"
+            f"— The TextScan Team"
+        )
+        with smtplib.SMTP(smtp_host, int(os.environ.get("SMTP_PORT", "587").strip() or "587"), timeout=10) as server:
+            if os.environ.get("SMTP_TLS", "true").strip().lower() in ("true", "1", "yes"):
+                server.starttls()
+            user = os.environ.get("SMTP_USER", "").strip()
+            pw = os.environ.get("SMTP_PASSWORD", "").strip()
+            if user and pw:
+                server.login(user, pw)
+            server.send_message(msg)
+        return True
+    except Exception as exc:
+        logger.error("Failed to send duplicate registration notice to %s: %s", to_email, exc)
+        return False
+

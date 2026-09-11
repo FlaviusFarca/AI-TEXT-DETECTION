@@ -190,4 +190,22 @@ describe('useAnalysisHistory Hook', () => {
     expect(result.current.history).toHaveLength(1);
     expect(result.current.history[0].id).toBe(303);
   });
+
+  it('truncates texts exceeding 20,000 characters and alerts onToast', () => {
+    mockApiClient.get.mockResolvedValueOnce({ data: { history: [] } });
+    const mockOnToast = vi.fn();
+    const { result } = renderHook(() => useAnalysisHistory({ onToast: mockOnToast }));
+
+    const massiveText = 'A'.repeat(25000);
+    act(() => {
+      result.current.addEntry(massiveText, mockDetectionResponse);
+    });
+
+    expect(result.current.history).toHaveLength(1);
+    expect(result.current.history[0].fullText?.length).toBe(20000);
+    expect(mockOnToast).toHaveBeenCalledWith(
+      expect.stringContaining('truncated to 20,000 characters'),
+      'info'
+    );
+  });
 });

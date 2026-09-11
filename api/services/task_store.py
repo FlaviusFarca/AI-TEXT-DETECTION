@@ -123,6 +123,21 @@ class DistributedTaskStore:
             if t and (now_ts - t.get("timestamp", 0) > self.default_ttl):
                 self.in_memory.pop(tid, None)
 
+        if self.redis_client:
+            try:
+                pattern = f"{self.prefix}:*"
+                iterator = (
+                    self.redis_client.scan_iter(match=pattern, count=100)
+                    if hasattr(self.redis_client, "scan_iter")
+                    else self.redis_client.keys(pattern)
+                )
+                for rk in iterator:
+                    ttl_val = self.redis_client.ttl(rk)
+                    if ttl_val == -1:  # Key exists with no expiry (orphan)
+                        self.redis_client.expire(rk, self.default_ttl)
+            except Exception as e:
+                logger.warning("Redis TaskStore cleanup error: %s", e)
+
     def pop(self, task_id: str, default=None):
         if self.redis_client:
             try:

@@ -60,11 +60,19 @@ export function ShareReportModal({
   const origin = typeof window !== "undefined" ? window.location.origin : "https://textscan.ai";
   const publicUrl = `${origin}/verify/${reportHash}`;
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(publicUrl);
-    setCopied(true);
-    if (onToast) onToast("Public verification URL copied.", "success");
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(publicUrl);
+        setCopied(true);
+        if (onToast) onToast("Public verification URL copied.", "success");
+        setTimeout(() => setCopied(false), 2000);
+      } else {
+        if (onToast) onToast("Clipboard access unavailable in this environment.", "error");
+      }
+    } catch {
+      if (onToast) onToast("Failed to copy verification URL: permission denied.", "error");
+    }
   };
 
   return (

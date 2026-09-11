@@ -7,7 +7,11 @@ import type { HistoryEntry, DetectionResponse } from "../types";
 const STORAGE_KEY = "textscan_history";
 const MAX_ENTRIES = 10;
 
-export function useAnalysisHistory() {
+interface UseAnalysisHistoryOptions {
+  onToast?: (msg: string, type: "info" | "error" | "success") => void;
+}
+
+export function useAnalysisHistory(options?: UseAnalysisHistoryOptions) {
   // Synchronously initialize from sessionStorage so guest/local entries are instantly accessible
   const [history, setHistory] = useState<HistoryEntry[]>(() => {
     if (typeof window === "undefined") return [];
@@ -74,6 +78,9 @@ export function useAnalysisHistory() {
 
   const addEntry = useCallback(
     (inputText: string, result: DetectionResponse) => {
+      if (inputText.length > 20000) {
+        options?.onToast?.("History preview truncated to 20,000 characters to conserve storage.", "info");
+      }
       const entry: HistoryEntry = {
         id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" 
           ? crypto.randomUUID() 
@@ -93,7 +100,7 @@ export function useAnalysisHistory() {
         return updated;
       });
     },
-    []
+    [options]
   );
 
   const clearHistory = useCallback(() => {

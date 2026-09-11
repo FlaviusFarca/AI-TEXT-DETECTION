@@ -40,7 +40,20 @@ def register(req: RegisterRequest, request: Request, response: Response, db: Ses
     
     existing = db.query(models_db.User).filter(models_db.User.email == email_clean).first()
     if existing:
-        raise HTTPException(status_code=400, detail="An account with this email already exists.")
+        try:
+            from services.email import send_existing_account_notification_email
+            send_existing_account_notification_email(to_email=existing.email)
+        except Exception as mail_err:
+            logger.warning("Could not dispatch duplicate registration notice: %s", mail_err)
+        logger.info("Registration attempt for already registered email: %s", email_clean)
+        return {
+            "status": "success",
+            "message": "If the email is valid, you will receive confirmation.",
+            "access_token": None,
+            "token_type": "bearer",
+            "csrf_token": None,
+            "user": None,
+        }
         
     hashed_pw = auth.hash_password(req.password)
     new_user = models_db.User(
@@ -79,6 +92,8 @@ def register(req: RegisterRequest, request: Request, response: Response, db: Ses
     )
     logger.info("Registered new user: %s", new_user.email)
     return {
+        "status": "success",
+        "message": "If the email is valid, you will receive confirmation.",
         "access_token": token,
         "token_type": "bearer",
         "csrf_token": csrf_token,
@@ -102,7 +117,9 @@ def login(req: LoginRequest, request: Request, response: Response, db: Session =
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many authentication attempts. Please wait before retrying.")
 
     user = db.query(models_db.User).filter(models_db.User.email == email_clean).first()
-    if not user or not auth.verify_password(req.password, user.password_hash or ""):
+    pw_hash = user.password_hash if (user and user.password_hash) else auth.DUMMY_BCRYPT_HASH
+    is_valid_pw = auth.verify_password(req.password, pw_hash)
+    if not user or not is_valid_pw:
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
     token = auth.create_access_token({"sub": user.email, "id": user.id})
@@ -205,7 +222,17 @@ class ResetPasswordConfirm(BaseModel):
 # In-memory store for used reset token JTIs: jti -> expiry_timestamp
 _used_reset_jtis: dict[str, float] = {}
 
-def _is_jti_used(jti: str) -> bool:
+def _is_jti_used(jti: str, db: Optional[Session] = None) -> bool:
+    # 1. Check persistent database record if db session is provided
+    if db is not None:
+        try:
+            rec = db.query(models_db.PasswordResetJti).filter(models_db.PasswordResetJti.jti == jti).first()
+            if rec and rec.used_at is not None:
+                return True
+        except Exception:
+            pass
+
+    # 2. Redis fast cache
     try:
         from main import redis_client
         if redis_client:
@@ -213,6 +240,7 @@ def _is_jti_used(jti: str) -> bool:
     except Exception:
         pass
 
+    # 3. Local worker in-memory store
     import time
     now = time.time()
     for k in list(_used_reset_jtis.keys()):
@@ -245,6 +273,11 @@ def reset_password_request(
     if user:
         jti = secrets.token_hex(16)
         user.reset_token_jti = jti
+        db.add(models_db.PasswordResetJti(
+            jti=jti,
+            user_id=user.id,
+            used_at=None,
+        ))
         db.commit()
         now_dt = datetime.datetime.now(datetime.timezone.utc)
         reset_token = auth.create_access_token(
@@ -290,7 +323,7 @@ def reset_password_confirm(
         raise HTTPException(status_code=400, detail="Invalid or expired reset token.")
 
     jti = payload.get("jti")
-    if not jti or _is_jti_used(jti):
+    if not jti or _is_jti_used(jti, db=db):
         raise HTTPException(status_code=400, detail="Invalid, expired, or already used reset token.")
 
     email = payload.get("sub")
@@ -300,6 +333,10 @@ def reset_password_confirm(
 
     # Strict distributed single-use verification via DB-persisted token JTI
     if not getattr(user, "reset_token_jti", None) or user.reset_token_jti != jti:
+        raise HTTPException(status_code=400, detail="Invalid, expired, or already used reset token.")
+
+    jti_rec = db.query(models_db.PasswordResetJti).filter(models_db.PasswordResetJti.jti == jti).first()
+    if jti_rec and jti_rec.used_at is not None:
         raise HTTPException(status_code=400, detail="Invalid, expired, or already used reset token.")
 
     token_iat = payload.get("iat")
@@ -312,9 +349,18 @@ def reset_password_confirm(
     if len(req.new_password.strip()) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
 
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
     user.password_hash = auth.hash_password(req.new_password)
-    user.password_changed_at = datetime.datetime.now(datetime.timezone.utc)
+    user.password_changed_at = now_utc
     user.reset_token_jti = None
+    if jti_rec:
+        jti_rec.used_at = now_utc
+    else:
+        db.add(models_db.PasswordResetJti(
+            jti=jti,
+            user_id=user.id,
+            used_at=now_utc,
+        ))
     _mark_jti_used(jti, ttl_seconds=1800)
     db.commit()
     logger.info("Password successfully reset via token for user: %s", email)

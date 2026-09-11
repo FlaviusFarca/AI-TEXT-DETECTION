@@ -18,9 +18,11 @@ class User(Base):
     created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
     password_changed_at = Column(DateTime, nullable=True)
     reset_token_jti = Column(String(64), nullable=True)
+    stripe_subscription_id = Column(String(255), nullable=True)
 
     api_keys = relationship("ApiKey", back_populates="user", cascade="all, delete-orphan")
     scan_records = relationship("ScanRecord", back_populates="user", cascade="all, delete-orphan")
+    reset_jtis = relationship("PasswordResetJti", back_populates="user", cascade="all, delete-orphan")
 
 class ApiKey(Base):
     __tablename__ = "api_keys"
@@ -55,3 +57,14 @@ class ScanRecord(Base):
     created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
 
     user = relationship("User", back_populates="scan_records")
+
+class PasswordResetJti(Base):
+    __tablename__ = "password_reset_jtis"
+
+    jti = Column(String(64), primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
+    used_at = Column(DateTime, nullable=True)
+
+    user = relationship("User", back_populates="reset_jtis")
+

@@ -22,6 +22,9 @@ KNOWN_INSECURE_SECRETS = {
     "your-secret-key-here-must-be-at-least-32-characters-long",
 }
 
+# Precomputed dummy bcrypt hash (12 rounds) used to mitigate user enumeration timing attacks on login
+DUMMY_BCRYPT_HASH = "$2b$12$MAsd2SJX5v6Ufnc9NOb6SO3BhFTqMZV/h3YhGcLSEj2bXY0u1/jle"
+
 def get_jwt_secret() -> str:
     secret = os.environ.get("JWT_SECRET")
     if not secret:

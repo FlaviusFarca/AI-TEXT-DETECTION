@@ -1,4 +1,5 @@
 import logging
+import hashlib
 from typing import Optional
 from fastapi import Request, HTTPException, status
 from sqlalchemy.orm import Session
@@ -69,7 +70,8 @@ def get_rate_limit_key(request: Request, user: Optional[models_db.User]) -> str:
         return f"user_{user.id}"
     x_api_key = request.headers.get("X-API-Key")
     if x_api_key:
-        return f"key_{x_api_key.strip()}"
+        key_hash = hashlib.sha256(x_api_key.strip().encode("utf-8")).hexdigest()[:16]
+        return f"key_{key_hash}"
     return f"ip_{get_client_ip(request)}"
 
 def check_and_consume_quota(
@@ -118,6 +120,7 @@ def check_and_consume_quota(
             db.refresh(user)
             return user.id
         else:
+            # DEPRECATED: db=None fallback path is non-atomic and deprecated; callers should always provide an active db Session.
             if user.words_used + words_count > user.words_limit:
                 if is_batch:
                     detail = (

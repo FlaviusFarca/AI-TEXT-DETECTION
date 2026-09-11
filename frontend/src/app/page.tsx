@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { useToast } from "./components/Toast";
 import { useAnalysisHistory } from "./hooks/useAnalysisHistory";
 import { useDetection } from "./hooks/useDetection";
@@ -15,8 +16,11 @@ import { ModelGuideTab } from "./components/guide-tab/ModelGuideTab";
 import { BenchmarkMetricsTab } from "./components/metrics-tab/BenchmarkMetricsTab";
 
 export default function Home() {
+  const router = useRouter();
   const { addToast } = useToast();
-  const { history, addEntry, clearHistory } = useAnalysisHistory();
+  const { history, addEntry, clearHistory } = useAnalysisHistory({
+    onToast: (msg, type) => addToast(msg, type),
+  });
 
   // Tab navigation & URL deep-linking
   const [activeTab, setActiveTab] = useState<TabKey>("text");
@@ -92,10 +96,14 @@ export default function Home() {
 
   const handleSelectTab = (tab: TabKey) => {
     setActiveTab(tab);
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.set("tab", tab);
-      window.history.replaceState({}, "", url.toString());
+    try {
+      router.replace(`?tab=${tab}`, { scroll: false });
+    } catch {
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("tab", tab);
+        window.history.replaceState({}, "", url.toString());
+      }
     }
   };
 

@@ -103,11 +103,19 @@ export function ApiKeysModal({
     }
   };
 
-  const handleCopy = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKeyId(id);
-    if (onToast) onToast("API Key copied to clipboard.", "info");
-    setTimeout(() => setCopiedKeyId(null), 2000);
+  const handleCopy = async (id: string, text: string) => {
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setCopiedKeyId(id);
+        if (onToast) onToast("API Key copied to clipboard.", "info");
+        setTimeout(() => setCopiedKeyId(null), 2000);
+      } else {
+        if (onToast) onToast("Clipboard access unavailable in this environment.", "error");
+      }
+    } catch {
+      if (onToast) onToast("Failed to copy API key: permission denied.", "error");
+    }
   };
 
   const handleApplyEphemeralKey = () => {

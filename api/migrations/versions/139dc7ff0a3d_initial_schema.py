@@ -21,8 +21,8 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     op.create_table(
         'users',
-        sa.Column('id', sa.Integer(), primary_key=True, index=True),
-        sa.Column('email', sa.String(length=255), nullable=False, unique=True),
+        sa.Column('id', sa.Integer(), primary_key=True),
+        sa.Column('email', sa.String(length=255), nullable=False),
         sa.Column('full_name', sa.String(length=255), nullable=False),
         sa.Column('password_hash', sa.String(length=255), nullable=True),
         sa.Column('role', sa.String(length=50), server_default='user'),

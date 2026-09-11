@@ -60,7 +60,7 @@ if sentry_dsn:
         sentry_sdk.init(
             dsn=sentry_dsn,
             traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.2")),
-            environment=os.environ.get("ENVIRONMENT", "production"),
+            environment=os.environ.get("ENVIRONMENT", "development"),
             integrations=[FastApiIntegration()],
         )
         logger.info("Sentry monitoring integration initialized")
@@ -82,13 +82,42 @@ from services.rate_limiter import (
     GuestQuotaLimiter,
 )
 
+def is_production() -> bool:
+    return (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production"
+
+is_prod = is_production()
+
 rate_limiter = RateLimiter(requests_per_minute=120)
 guest_quota_limiter = GuestQuotaLimiter(daily_word_limit=1500)
+redis_client = getattr(rate_limiter, "redis_client", None)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Validate auth security configuration
     auth.validate_auth_config()
+
+    # C4: Refuse startup in production if Redis is unreachable to prevent per-worker guest quota bypass
+    if is_production():
+        redis_conn = getattr(guest_quota_limiter, "redis_client", None) or getattr(rate_limiter, "redis_client", None)
+        redis_ok = False
+        if redis_conn:
+            try:
+                redis_ok = bool(redis_conn.ping())
+            except Exception:
+                redis_ok = False
+        if not redis_ok:
+            allow_in_mem = os.environ.get("ALLOW_IN_MEMORY_QUOTA_IN_PRODUCTION", "false").strip().lower() in ("true", "1")
+            if not allow_in_mem:
+                logger.critical(
+                    "FATAL SECURITY GUARD: Redis is unreachable in production environment. "
+                    "Refusing startup to prevent multi-worker guest quota circumvention. "
+                    "Configure REDIS_URL or set ALLOW_IN_MEMORY_QUOTA_IN_PRODUCTION=true to override."
+                )
+                raise RuntimeError(
+                    "Redis is unreachable in production mode. Refusing startup to prevent per-worker guest quota circumvention. "
+                    "Configure REDIS_URL or set ALLOW_IN_MEMORY_QUOTA_IN_PRODUCTION=true to allow in-memory fallback."
+                )
+
     # Initialize SQL database & tables
     database.init_db()
     # Pre-warm tokenizer
@@ -107,11 +136,6 @@ async def lifespan(app: FastAPI):
         logger.warning("Could not pre-warm stylometric engine: %s", e)
 
     yield
-
-def is_production() -> bool:
-    return (os.environ.get("ENVIRONMENT") or "development").strip().lower() == "production"
-
-is_prod = is_production()
 
 app = FastAPI(
     title="TextScan AI Detector API",
@@ -215,24 +239,23 @@ def run_model_inference(m_key: str, text: str, threshold: float) -> dict:
         res["model"] = "RoBERTa v1 — ChatGPT only"
         res["model_key"] = "v1"
         res["threshold_pct"] = threshold * 100
-        return res
     elif m_key == "v2":
         res = engine.predict("v2", text, threshold)
         res["model"] = "RoBERTa v2 — 5 AI models"
         res["model_key"] = "v2"
         res["threshold_pct"] = threshold * 100
-        return res
     elif m_key in ["rf", "stylometric", "statistical"]:
         res = stylometric_engine.predict(text, threshold)
         res["model"] = "Stylometric Random Forest"
         res["model_key"] = "rf"
         res["threshold_pct"] = threshold * 100
-        return res
     else:
         raise HTTPException(
             status_code=400,
             detail=f"Invalid model '{m_key}'. Supported models: 'v1', 'v2', 'rf'."
         )
+    res["timestamp"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    return res
 
 def execute_detection_pipeline(
     text: str,

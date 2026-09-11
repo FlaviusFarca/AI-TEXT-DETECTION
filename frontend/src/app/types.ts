@@ -19,6 +19,7 @@ export interface DetectionResult {
   high_ai_segments: TextSegment[];
   all_segments: TextSegment[];
   sha256_hash?: string;
+  timestamp?: string;
   language_warning?: string;
   language_info?: LanguageInfo;
 }

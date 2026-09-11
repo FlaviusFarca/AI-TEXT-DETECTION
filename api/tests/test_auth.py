@@ -2,6 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 import database
 import models_db
+import auth
 
 def test_auth_register_success(client: TestClient):
     payload = {
@@ -16,15 +17,18 @@ def test_auth_register_success(client: TestClient):
     assert data["token_type"] == "bearer"
     assert data["user"]["email"] == "newuser@textscan.ai"
 
-def test_auth_register_duplicate_email(client: TestClient):
+def test_register_does_not_leak_existing_email(client: TestClient):
     payload = {
         "email": "developer@textscan.ai",
         "password": "AnotherPassword123!",
         "full_name": "Duplicate Dev"
     }
     res = client.post("/api/auth/register", json=payload)
-    assert res.status_code == 400
-    assert "already exists" in res.json()["detail"].lower()
+    assert res.status_code == 200
+    data = res.json()
+    assert data["status"] == "success"
+    assert "If the email is valid, you will receive confirmation." in data["message"]
+    assert data["access_token"] is None
 
 def test_auth_register_short_password(client: TestClient):
     payload = {
@@ -275,4 +279,92 @@ def test_dev_reset_tokens_logging_guarded(client: TestClient, db_session, monkey
     res2 = client.post("/api/auth/reset-password-request", json={"email": email})
     assert res2.status_code == 200
     assert f"DEVELOPMENT ONLY - Password reset token for {email}" in caplog.text
+
+
+def test_reset_token_jti_single_use_without_redis(client: TestClient, db_session, monkeypatch):
+    import models_db
+    import auth
+    from routers import auth as auth_router
+
+    # Ensure Redis is disabled and simulate multi-worker environment
+    monkeypatch.setattr("main.redis_client", None)
+    auth_router._used_reset_jtis.clear()
+
+    email = "jti_test_user@textscan.ai"
+    user = models_db.User(
+        email=email,
+        full_name="JTI User",
+        password_hash=auth.hash_password("InitialPassword123!"),
+        plan="Free Starter",
+    )
+    db_session.add(user)
+    db_session.commit()
+
+    # Issue reset request
+    res_req = client.post("/api/auth/reset-password-request", json={"email": email})
+    assert res_req.status_code == 200
+
+    db_session.refresh(user)
+    assert user.reset_token_jti is not None
+    jti = user.reset_token_jti
+
+    # Verify record was created in password_reset_jtis table
+    jti_rec = db_session.query(models_db.PasswordResetJti).filter(models_db.PasswordResetJti.jti == jti).first()
+    assert jti_rec is not None
+    assert jti_rec.used_at is None
+
+    # Mint valid token matching the issued JTI
+    reset_token = auth.create_access_token(
+        {
+            "sub": user.email,
+            "id": user.id,
+            "type": "password_reset",
+            "jti": jti,
+        }
+    )
+
+    # 1. First password reset confirmation -> Success (200)
+    res_confirm1 = client.post(
+        "/api/auth/reset-password-confirm",
+        json={"token": reset_token, "new_password": "NewSuperPassword123!"},
+    )
+    assert res_confirm1.status_code == 200
+    db_session.refresh(user)
+    assert user.reset_token_jti is None
+    db_session.refresh(jti_rec)
+    assert jti_rec.used_at is not None
+
+    # Simulate completely distinct worker process by clearing local memory
+    auth_router._used_reset_jtis.clear()
+
+    # 2. Second password reset confirmation with identical token and Redis disabled -> Rejection (400)
+    res_confirm2 = client.post(
+        "/api/auth/reset-password-confirm",
+        json={"token": reset_token, "new_password": "AnotherNewPassword123!"},
+    )
+    assert res_confirm2.status_code == 400
+    assert "already used" in res_confirm2.json()["detail"].lower()
+
+
+def test_login_timing_constant_for_missing_user(client: TestClient, monkeypatch):
+    """Verify that bcrypt check is executed on dummy hash even when user is nonexistent to mitigate timing attacks."""
+    calls = []
+    original_verify = auth.verify_password
+
+    def tracked_verify(plain, hashed):
+        calls.append((plain, hashed))
+        return original_verify(plain, hashed)
+
+    monkeypatch.setattr(auth, "verify_password", tracked_verify)
+
+    payload = {
+        "email": "nonexistent_timing_test_user@textscan.ai",
+        "password": "WrongPassword123!",
+    }
+    res = client.post("/api/auth/login", json=payload)
+    assert res.status_code == 401
+    assert "invalid email or password" in res.json()["detail"].lower()
+    assert len(calls) == 1
+    assert calls[0][1] == auth.DUMMY_BCRYPT_HASH
+
 

@@ -61,11 +61,15 @@ export default function VerifyHashPage({ params }: { params: Promise<{ hash: str
     };
   }, [hash]);
 
-  const handleCopy = () => {
-    if (typeof navigator !== "undefined" && hash) {
-      navigator.clipboard.writeText(hash);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    if (typeof navigator !== "undefined" && hash && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(hash);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch {
+        // Ignore or permission denied
+      }
     }
   };
 

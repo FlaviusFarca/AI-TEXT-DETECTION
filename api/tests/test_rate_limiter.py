@@ -210,3 +210,27 @@ class TestGuestQuotaLimiter:
         rem = limiter.get_remaining("192.168.1.99")
         assert rem == 1000
         assert limiter.check_and_increment("192.168.1.99", 100) is True
+
+
+@pytest.mark.asyncio
+async def test_production_lifespan_requires_redis_for_guest_quota(monkeypatch):
+    import main
+    from unittest.mock import patch
+
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.delenv("ALLOW_IN_MEMORY_QUOTA_IN_PRODUCTION", raising=False)
+    monkeypatch.setattr(main.guest_quota_limiter, "redis_client", None)
+    monkeypatch.setattr(main.rate_limiter, "redis_client", None)
+
+    # 1. Without opt-in, startup fails with RuntimeError
+    with pytest.raises(RuntimeError) as exc_info:
+        async with main.lifespan(main.app):
+            pass
+    assert "Redis is unreachable in production mode" in str(exc_info.value)
+
+    # 2. With explicit ALLOW_IN_MEMORY_QUOTA_IN_PRODUCTION=true, startup proceeds
+    monkeypatch.setenv("ALLOW_IN_MEMORY_QUOTA_IN_PRODUCTION", "true")
+    with patch("database.init_db"), patch("model_engine.engine.load"), patch("model_engine.engine.get_model"), patch("stylometric_engine.stylometric_engine.load"):
+        async with main.lifespan(main.app):
+            pass
+

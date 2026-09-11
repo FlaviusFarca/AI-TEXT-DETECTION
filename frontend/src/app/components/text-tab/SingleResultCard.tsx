@@ -55,24 +55,36 @@ export function SingleResultCard({
       ? "#F59E0B" // amber-500
       : "#EF4444"; // red-500
 
-  const handleCopyJSON = () => {
-    const jsonStr = JSON.stringify(result, null, 2);
-    navigator.clipboard.writeText(jsonStr);
-    setCopiedType("json");
-    setTimeout(() => setCopiedType(null), 2000);
+  const handleCopyJSON = async () => {
+    try {
+      const jsonStr = JSON.stringify(result, null, 2);
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(jsonStr);
+        setCopiedType("json");
+        setTimeout(() => setCopiedType(null), 2000);
+      }
+    } catch {
+      // Clipboard write failed or permission denied
+    }
   };
 
-  const handleCopyMarkdown = () => {
-    const md = `### TextScan Forensics Analysis Report
+  const handleCopyMarkdown = async () => {
+    try {
+      const md = `### TextScan Forensics Analysis Report
 - **Model:** RoBERTa ${modelKey}
 - **Verdict:** ${verdictLabel} (${confidence})
 - **AI Probability:** ${probAi.toFixed(1)}%
 - **Human Probability:** ${probHuman.toFixed(1)}%
 - **Analyzed Fragments:** ${numChunks} (${flagged} flagged >= ${threshold}% threshold)
-- **Timestamp:** ${new Date().toISOString()}`;
-    navigator.clipboard.writeText(md);
-    setCopiedType("md");
-    setTimeout(() => setCopiedType(null), 2000);
+- **Timestamp:** ${result.timestamp || new Date().toISOString()}`;
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(md);
+        setCopiedType("md");
+        setTimeout(() => setCopiedType(null), 2000);
+      }
+    } catch {
+      // Clipboard write failed or permission denied
+    }
   };
 
   const isNonEnglish =

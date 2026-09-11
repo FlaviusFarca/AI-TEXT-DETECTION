@@ -70,6 +70,9 @@ def _migrate_sqlite_columns():
                 if "reset_token_jti" not in existing_cols:
                     conn.execute(text("ALTER TABLE users ADD COLUMN reset_token_jti VARCHAR(64)"))
                     conn.commit()
+                if "stripe_subscription_id" not in existing_cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN stripe_subscription_id VARCHAR(255)"))
+                    conn.commit()
             res_k = conn.execute(text("PRAGMA table_info(api_keys)")).fetchall()
             existing_k = {row[1] for row in res_k}
             if existing_k:

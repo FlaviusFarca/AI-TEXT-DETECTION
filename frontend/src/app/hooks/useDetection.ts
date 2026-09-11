@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo, useRef } from "react";
+import { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import { DetectionResult, DetectionResponse, LinguisticsData, InspectorTab } from "../types";
 import { apiClient, extractErrorMessage } from "../services/api";
 import { useQuota } from "../context/QuotaContext";
@@ -15,6 +15,22 @@ interface UseDetectionProps {
 export function useDetection({ onScanComplete, onShowToast, preferBackgroundPolling = false }: UseDetectionProps = {}) {
   const { refreshQuota } = useQuota();
   const { t } = useLanguage();
+  const progressIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const draftTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
+      if (draftTimeoutRef.current) {
+        clearTimeout(draftTimeoutRef.current);
+        draftTimeoutRef.current = null;
+      }
+    };
+  }, []);
+
   const [text, setTextInternal] = useState<string>(() => {
     if (typeof window !== "undefined") {
       try {
@@ -25,8 +41,6 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
     }
     return "";
   });
-
-  const draftTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const setText = useCallback((newText: string) => {
     setTextInternal(newText);
@@ -193,7 +207,8 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
       } else {
         // Dynamic simulated progression during network flight
         setProgress(20);
-        const progressTimer = setInterval(() => {
+        if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = setInterval(() => {
           setProgress((prev) => (prev < 85 ? Math.min(85, prev + Math.floor(Math.random() * 10 + 4)) : prev));
         }, 150);
         try {
@@ -202,11 +217,17 @@ export function useDetection({ onScanComplete, onShowToast, preferBackgroundPoll
             models: selectedModels.length > 0 ? selectedModels : ["v2"],
             threshold: threshold / 100,
           });
-          clearInterval(progressTimer);
+          if (progressIntervalRef.current) {
+            clearInterval(progressIntervalRef.current);
+            progressIntervalRef.current = null;
+          }
           setProgress(90);
           data = res.data;
         } catch (e) {
-          clearInterval(progressTimer);
+          if (progressIntervalRef.current) {
+            clearInterval(progressIntervalRef.current);
+            progressIntervalRef.current = null;
+          }
           throw e;
         }
       }

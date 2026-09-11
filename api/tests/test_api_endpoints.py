@@ -123,10 +123,11 @@ def test_parse_files_txt(client):
     assert data["files"][0]["filename"] == "sample_test.txt"
     assert data["files"][0]["char_count"] > 0
 
-def test_parse_files_size_limit(client):
-    # Simulate an oversized dummy file (e.g. 26 MB)
-    large_content = b"X" * (26 * 1024 * 1024)
-    files = {"files": ("large_file.txt", large_content, "text/plain")}
+def test_parse_files_size_limit(client, monkeypatch):
+    import routers.files
+    # Test file size limit enforcement without allocating 26 MB in test memory
+    monkeypatch.setattr(routers.files, "MAX_FILE_SIZE_BYTES", 50)
+    files = {"files": ("large_file.txt", b"X" * 100, "text/plain")}
     response = client.post("/api/parse-files", files=files)
     assert response.status_code == 200
     data = response.json()
@@ -639,5 +640,119 @@ def test_stripe_webhook_lifecycle(client, db_session, monkeypatch):
     db_session.refresh(user)
     assert user.plan == "Free Starter"
     assert user.words_limit == 5000
+
+
+def test_update_plan_rejects_payment_intent_of_other_user(client, db_session, monkeypatch):
+    import sys
+    import models_db
+    from unittest.mock import MagicMock
+
+    user = db_session.query(models_db.User).filter(models_db.User.email == "developer@textscan.ai").first()
+    assert user is not None
+
+    mock_stripe = MagicMock()
+    mock_intent = MagicMock()
+    mock_intent.status = "succeeded"
+    mock_intent.amount = 1900
+    # PaymentIntent created by another user (user_id="99999")
+    mock_intent.metadata = {"user_id": "99999", "plan_name": "Pro Researcher"}
+
+    mock_stripe.PaymentIntent.retrieve.return_value = mock_intent
+    monkeypatch.setitem(sys.modules, "stripe", mock_stripe)
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_mock_secret_key_2026")
+    monkeypatch.setenv("ENVIRONMENT", "production")
+
+    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+
+    # 1. Attempt to upgrade using token owned by another user -> Expect 403
+    res_other = client.post(
+        "/api/saas/update-plan",
+        json={"plan": "Pro Researcher", "payment_token": "pi_other_user_123"},
+        headers=auth_headers,
+    )
+    assert res_other.status_code == 403
+    assert "belongs to another user" in res_other.json()["detail"].lower()
+
+    # 2. Attempt to upgrade with mismatched plan -> Expect 400
+    mock_intent.metadata = {"user_id": str(user.id), "plan_name": "Institutional & Lab"}
+    res_plan_mismatch = client.post(
+        "/api/saas/update-plan",
+        json={"plan": "Pro Researcher", "payment_token": "pi_user_mismatched_plan"},
+        headers=auth_headers,
+    )
+    assert res_plan_mismatch.status_code == 400
+    assert "different subscription tier" in res_plan_mismatch.json()["detail"].lower()
+
+    # 3. Successful upgrade when user_id and plan_name match
+    mock_intent.metadata = {"user_id": str(user.id), "plan_name": "Pro Researcher"}
+    res_success = client.post(
+        "/api/saas/update-plan",
+        json={"plan": "Pro Researcher", "payment_token": "pi_valid_user_match"},
+        headers=auth_headers,
+    )
+    assert res_success.status_code == 200
+    db_session.refresh(user)
+    assert user.plan == "Pro Researcher"
+
+
+def test_get_rate_limit_key_masks_api_key():
+    from unittest.mock import MagicMock
+    import hashlib
+    from dependencies import get_rate_limit_key
+
+    raw_key = "sk_live_9a8b7c6d5e4f3a2b1c0d_secret_token"
+    mock_request = MagicMock()
+    mock_request.headers = {"X-API-Key": raw_key}
+
+    rate_key = get_rate_limit_key(mock_request, user=None)
+
+    # C2 verification: assert Redis key does not contain raw sk_live_ prefix or raw key
+    assert "sk_live_" not in rate_key
+    assert raw_key not in rate_key
+    expected_digest = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()[:16]
+    assert rate_key == f"key_{expected_digest}"
+
+
+def test_update_plan_to_free_cancels_stripe_subscription(client, db_session, monkeypatch):
+    import auth
+    import models_db
+    from unittest.mock import MagicMock
+    import sys
+
+    user = db_session.query(models_db.User).filter(models_db.User.email == "developer@textscan.ai").first()
+    user.plan = "Pro Researcher"
+    user.stripe_subscription_id = "sub_active_12345"
+    db_session.commit()
+
+    token = auth.create_access_token({"sub": user.email, "id": user.id})
+    auth_headers = {"Authorization": f"Bearer {token}"}
+
+    cancelled_subs = []
+    mock_stripe = MagicMock()
+    def fake_cancel(sub_id, prorate=True):
+        cancelled_subs.append((sub_id, prorate))
+        return {"id": sub_id, "status": "canceled"}
+    mock_stripe.Subscription.cancel = fake_cancel
+
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_fake_secret_key")
+    monkeypatch.setitem(sys.modules, "stripe", mock_stripe)
+
+    res = client.post(
+        "/api/saas/update-plan",
+        json={"plan": "Free Starter"},
+        headers=auth_headers,
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["plan"] == "Free Starter"
+    assert data["words_limit"] == 5000
+
+    db_session.refresh(user)
+    assert user.plan == "Free Starter"
+    assert user.stripe_subscription_id is None
+    assert len(cancelled_subs) == 1
+    assert cancelled_subs[0] == ("sub_active_12345", True)
+
+
 
 

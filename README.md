@@ -259,6 +259,30 @@ curl -X POST "http://localhost:8000/api/generate-pdf" \
   }' --output TextScan_Report.pdf
 ```
 
+### 4. Public Forensic Document Verification
+`GET /api/saas/verify/{doc_hash}`
+
+Public forensic verification endpoint enabling third parties, academic reviewers, and audit teams to verify the authenticity and verdict of an analyzed document using its cryptographic SHA-256 hash without exposing the raw document text (Zero-Retention Privacy Guarantee).
+
+```bash
+curl -X GET "http://localhost:8000/api/saas/verify/a1b2c3d4e5f6...64charhash"
+```
+
+Response:
+```json
+{
+  "verified": true,
+  "found_in_database": true,
+  "sha256": "a1b2c3d4e5f6...",
+  "verdict": "AI-Generated",
+  "prob_ai": 0.88,
+  "prob_human": 0.12,
+  "model_key": "v2",
+  "audit_standard": "RAID-HC3 Certified Forensic Baseline",
+  "zero_retention_guarantee": true
+}
+```
+
 ---
 
 ## 📜 License & Forensic Guarantees
