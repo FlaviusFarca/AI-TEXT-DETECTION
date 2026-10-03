@@ -39,12 +39,12 @@ Built as a thesis project evaluating neural approaches to AI text detection acro
 │   │ File Upload (Batch) │ │           │   │ (HC3)        │ │ (RAID)       │  │
 │   │ Model Guide         │ │           │   └──────────────┘ └──────────────┘  │
 │   │ Benchmark Metrics   │ │           │   ┌──────────────┐ ┌──────────────┐  │
-│   │ Verification Page   │ │           │   │ Stylometric   │ │ Linguistics  │  │
-│   │ History Drawer      │ │           │   │ RF Classifier │ │ Engine       │  │
+│   │ Verification Page   │ │           │   │ Linguistics  │ │ PDF Gen      │  │
+│   │ History Drawer      │ │           │   │ Engine       │ │ (FPDF2)      │  │
 │   └─────────────────────┘ │           │   └──────────────┘ └──────────────┘  │
 │                           │           │   ┌──────────────┐ ┌──────────────┐  │
-│   Auth: httpOnly cookies  │           │   │ PDF Gen      │ │ Celery       │  │
-│   CSRF: double-submit     │           │   │ (FPDF2)      │ │ (async jobs) │  │
+│   Auth: httpOnly cookies  │           │   │ Celery Async │ │ SHA-256      │  │
+│   CSRF: double-submit     │           │   │ Task Worker  │ │ Verification │  │
 └───────────────────────────┘           │   └──────────────┘ └──────────────┘  │
                                         │   ┌──────────────────────────────────┐│
                                         │   │ SQLite (dev) / PostgreSQL (prod) ││
@@ -102,13 +102,6 @@ Built as a thesis project evaluating neural approaches to AI text detection acro
 - **Cross-model accuracy**: 25.96% (limited generalization outside OpenAI)
 - **HuggingFace**: `FlaviusA/roberta-v1-ai-detector`
 
-### Stylometric Random Forest
-
-- **Architecture**: scikit-learn RandomForestClassifier (100 trees)
-- **Features**: 9 stylometric indices (avg word length, words per sentence, TTR, RTTR, Flesch score, ARI, formal suffix density, punctuation density)
-- **Calibration**: Logit temperature scaling bounded between 2%–98%
-- **Training**: Balanced dataset of 120+ human/AI samples across 5 domains
-
 ### Inference Pipeline
 
 1. **Adversarial sanitization** — strip zero-width characters, normalize homoglyphs
@@ -153,7 +146,6 @@ Chat-tuned models (7/11) are detected with F1 > 89%. Base models without chat fi
 |-----------|------------|
 | Web framework | FastAPI 0.110+ · Uvicorn ASGI |
 | ML inference | PyTorch 2.2+ · HuggingFace Transformers 4.40+ |
-| Stylometric model | scikit-learn RandomForest · joblib |
 | Linguistics | textstat · TextBlob · langdetect |
 | Database | SQLAlchemy 2.0 (SQLite dev / PostgreSQL prod) |
 | Migrations | Alembic with batch mode (SQLite + PostgreSQL) |
@@ -190,7 +182,6 @@ AI_Detector_App/
 ├── api/                              # FastAPI backend
 │   ├── main.py                       # App entry, lifespan, CSRF middleware, detection pipeline
 │   ├── model_engine.py               # RoBERTa inference with adversarial defense & CUDA recovery
-│   ├── stylometric_engine.py         # Random Forest classifier with temperature calibration
 │   ├── linguistics.py                # Readability, vocabulary, sentiment, feature attributions
 │   ├── pdf_gen.py                    # FPDF2 forensic PDF reports with Unicode support
 │   ├── auth.py                       # JWT tokens, bcrypt hashing, password reset JTIs
@@ -199,7 +190,6 @@ AI_Detector_App/
 │   ├── dependencies.py               # IP extraction, quota consumption, rate limit keys
 │   ├── celery_app.py                 # Celery configuration (Redis broker)
 │   ├── tasks.py                      # Async background detection tasks
-│   ├── train_stylometric.py          # RF model training pipeline
 │   ├── routers/
 │   │   ├── auth.py                   # /api/auth/* — login, register, password reset, profile
 │   │   ├── detect.py                 # /api/detect, /api/tasks/*, /api/batch-detect
@@ -212,10 +202,10 @@ AI_Detector_App/
 │   │   ├── model_loader.py           # Lazy HuggingFace model loader (local + remote)
 │   │   ├── chunker.py               # Sentence-aware sliding window tokenizer
 │   │   ├── text_processor.py         # Adversarial sanitization (zero-width, homoglyphs)
-│   │   ├── stylometry.py            # Stylometric feature vector extraction
+│   │   ├── stylometry.py            # Linguistic metrics & syllable extraction
 │   │   └── email.py                  # SMTP password reset emails
 │   ├── migrations/                   # Alembic (2 versions: initial + password reset/Stripe)
-│   ├── tests/                        # 10 test modules, 116 tests
+│   ├── tests/                        # 9 test modules, 113+ tests
 │   ├── .env / .env.example           # Environment configuration
 │   ├── Dockerfile                    # Production container (python:3.11-slim)
 │   └── requirements.txt             # 32 Python dependencies
@@ -578,7 +568,7 @@ Four tables managed by SQLAlchemy + Alembic:
 
 ## Testing
 
-### Backend (pytest) — 116 tests across 10 modules
+### Backend (pytest) — 113+ tests across 9 modules
 
 ```bash
 cd api
@@ -595,7 +585,6 @@ python -m pytest tests -v
 | `test_database.py` | 7 | Seeding, API key storage, scan records, production safeguards |
 | `test_csrf.py` | 6 | Double-submit validation, origin checks, Bearer exemption |
 | `test_linguistics.py` | 4 | Metric computation, edge cases, language detection |
-| `test_stylometric_engine.py` | 3 | Feature extraction, RF prediction |
 
 All heavy dependencies (PyTorch, Transformers) are mocked via `conftest.py` monkeypatches for sub-second test execution. Tests use in-memory SQLite with automatic isolation of rate limiters and task stores.
 
