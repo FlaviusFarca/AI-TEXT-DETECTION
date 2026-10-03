@@ -22,6 +22,12 @@ export interface DetectionResult {
   timestamp?: string;
   language_warning?: string;
   language_info?: LanguageInfo;
+  confidence_interval?: {
+    lower: number;
+    upper: number;
+    margin_of_error: number;
+  };
+  inference_time_ms?: number;
 }
 
 export interface FeatureAttribution {

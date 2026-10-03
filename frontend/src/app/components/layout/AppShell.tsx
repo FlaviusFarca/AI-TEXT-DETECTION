@@ -9,7 +9,7 @@ import { ShareReportModal } from "../saas/ShareReportModal";
 import { AuthModal } from "../saas/AuthModal";
 import { HistoryDrawer } from "../text-tab/HistoryDrawer";
 import { DetectionResult, HistoryEntry } from "../../types";
-import { apiClient } from "../../services/api";
+import { apiClient, extractErrorMessage } from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 import { useMounted } from "../../hooks/useMounted";
 
@@ -18,6 +18,7 @@ interface AppShellProps {
   onSelectTab: (tab: TabKey) => void;
   history: HistoryEntry[];
   clearHistory: () => void;
+  onDeleteHistory?: (id: string | number) => void;
   onRestoreHistory: (entry: HistoryEntry) => void;
   shareTargetResult: DetectionResult | null;
   showShareModal: boolean;
@@ -34,6 +35,7 @@ export function AppShell({
   onSelectTab,
   history,
   clearHistory,
+  onDeleteHistory,
   onRestoreHistory,
   shareTargetResult,
   showShareModal,
@@ -91,9 +93,10 @@ export function AppShell({
           setShowPricingModal(false);
           return;
         }
-      } catch (e: any) {
-        if (e?.response?.status === 503) {
-          onShowToast(e?.response?.data?.detail || "Payment gateway is currently unconfigured. Please contact sales to upgrade.", "info");
+      } catch (e: unknown) {
+        const errObj = e as { response?: { status?: number; data?: { detail?: string } } };
+        if (errObj?.response?.status === 503) {
+          onShowToast(errObj?.response?.data?.detail || "Payment gateway is currently unconfigured. Please contact sales to upgrade.", "info");
           setShowPricingModal(false);
           return;
         }
@@ -102,11 +105,12 @@ export function AppShell({
       const paymentToken = `pay_sandbox_${Date.now()}`;
       await apiClient.post("/api/saas/update-plan", { plan, payment_token: paymentToken });
       onShowToast(`Plan successfully updated to ${plan}.`, "success");
-    } catch (err: any) {
-      if (err?.response?.status === 503) {
+    } catch (err: unknown) {
+      const errObj = err as { response?: { status?: number } };
+      if (errObj?.response?.status === 503) {
         onShowToast("Online checkout is currently unconfigured in this environment. Please contact sales or administrator.", "info");
       } else {
-        onShowToast(err?.response?.data?.detail || "Failed to update plan", "error");
+        onShowToast(extractErrorMessage(err) || "Failed to update plan", "error");
       }
     }
     setShowPricingModal(false);
@@ -161,6 +165,7 @@ export function AppShell({
         setShowHistory={setShowHistoryDrawer}
         history={history}
         clearHistory={clearHistory}
+        onDeleteEntry={onDeleteHistory}
         onRestore={onRestoreHistory}
         threshold={threshold}
       />

@@ -18,7 +18,7 @@ import { BenchmarkMetricsTab } from "./components/metrics-tab/BenchmarkMetricsTa
 export default function Home() {
   const router = useRouter();
   const { addToast } = useToast();
-  const { history, addEntry, clearHistory } = useAnalysisHistory({
+  const { history, addEntry, clearHistory, deleteEntry } = useAnalysisHistory({
     onToast: (msg, type) => addToast(msg, type),
   });
 
@@ -132,6 +132,7 @@ export default function Home() {
       onSelectTab={handleSelectTab}
       history={history}
       clearHistory={clearHistory}
+      onDeleteHistory={deleteEntry}
       onRestoreHistory={handleSelectHistoryEntry}
       shareTargetResult={shareTargetResult}
       showShareModal={showShareModal}

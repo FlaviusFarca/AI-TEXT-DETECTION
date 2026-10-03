@@ -9,7 +9,7 @@ vi.mock("../services/api", () => {
       post: vi.fn(),
       get: vi.fn(),
     },
-    extractErrorMessage: vi.fn((err: any) => err.message || "Error occurred"),
+    extractErrorMessage: vi.fn((err: unknown) => (err as { message?: string })?.message || "Error occurred"),
   };
 });
 
@@ -47,7 +47,7 @@ describe("useDetection Hook", () => {
     const onScanComplete = vi.fn();
     const onShowToast = vi.fn();
 
-    (apiClient.post as any).mockResolvedValueOnce({
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
       data: {
         results: [
           {
@@ -94,7 +94,7 @@ describe("useDetection Hook", () => {
     const onShowToast = vi.fn();
 
     // 1. Initial task creation response
-    (apiClient.post as any).mockResolvedValueOnce({
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
       data: {
         task_id: "test-task-uuid-123",
         status: "queued",
@@ -104,7 +104,7 @@ describe("useDetection Hook", () => {
     });
 
     // 2. First poll: processing with 65% progress
-    (apiClient.get as any).mockResolvedValueOnce({
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
       data: {
         task_id: "test-task-uuid-123",
         status: "processing",
@@ -113,7 +113,7 @@ describe("useDetection Hook", () => {
     });
 
     // 3. Second poll: completed with 100% progress and results
-    (apiClient.get as any).mockResolvedValueOnce({
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
       data: {
         task_id: "test-task-uuid-123",
         status: "completed",

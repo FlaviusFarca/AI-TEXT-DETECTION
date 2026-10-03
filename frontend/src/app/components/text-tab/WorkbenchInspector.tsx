@@ -1,20 +1,14 @@
 import React from "react";
 import Image from "next/image";
 import {
-  Clock,
-  ArrowRight,
   Layers,
   AlignLeft,
   Activity,
-  ScanText,
-  Sparkles,
 } from "lucide-react";
 import { SingleResultCard } from "./SingleResultCard";
 import { CompareCard } from "./CompareCard";
-import { HighlightedText } from "./HighlightedText";
 import { LinguisticsPanel } from "./LinguisticsPanel";
 import type { DetectionResult, LinguisticsData, HistoryEntry, InspectorTab } from "../../types";
-import { useMounted } from "../../hooks/useMounted";
 import { ASSET_PATHS } from "../../utils/assets";
 
 export interface WorkbenchInspectorProps {
@@ -57,32 +51,39 @@ export function WorkbenchInspector({
   setActiveInspectorTab,
   hoveredSegment,
   setHoveredSegment,
-  recentHistory,
-  historyCount,
-  onOpenHistory,
+  recentHistory: _recentHistory,
+  historyCount: _historyCount,
+  onOpenHistory: _onOpenHistory,
   onDownloadPDF,
   onShare,
-  onSelectHistoryEntry,
+  onSelectHistoryEntry: _onSelectHistoryEntry,
 }: WorkbenchInspectorProps) {
-  const isMounted = useMounted();
-
   if (!hasDetected) {
-    /* ── High-Craft Workspace Empty State with Skeleton Blueprint ── */
+    /* ── Clean, Authentic Workspace Standby View ── */
     return (
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 flex flex-col justify-between min-h-[460px] shadow-[0_1px_3px_rgba(0,0,0,0.03),0_6px_20px_rgba(0,0,0,0.03)] transition-all">
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8 flex flex-col justify-between min-h-[420px] shadow-[0_1px_3px_rgba(0,0,0,0.03),0_6px_20px_rgba(0,0,0,0.03)]">
         {/* Header */}
         <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            <ScanText size={16} className="text-[#4F46E5]" />
+            <div className="w-5 h-5 rounded-md overflow-hidden shrink-0 shadow-2xs">
+              <Image
+                src={ASSET_PATHS.marks.inspector}
+                alt="Analysis Inspector"
+                width={20}
+                height={20}
+                className="w-full h-full object-cover"
+              />
+            </div>
             <h3 className="text-sm font-semibold text-slate-900">Analysis Inspector</h3>
           </div>
-          <span className="text-[11px] font-mono text-slate-400 bg-slate-50 border border-slate-200/60 px-2 py-0.5 rounded-md">
-            Ready
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span className="text-[11.5px] font-medium text-slate-500">Ready</span>
+          </div>
         </div>
 
         {/* Empty state core prompt */}
-        <div className="py-5 text-center space-y-3">
+        <div className="py-10 my-auto text-center space-y-4">
           <div className="w-24 h-24 sm:w-28 sm:h-28 mx-auto rounded-2xl p-1 shrink-0 flex items-center justify-center">
             <Image
               src={ASSET_PATHS.inspectorEmpty}
@@ -93,113 +94,21 @@ export function WorkbenchInspector({
               priority
             />
           </div>
-          <div className="space-y-1 max-w-sm mx-auto">
-            <h4 className="text-sm font-semibold text-slate-900">No text evaluated yet</h4>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Enter or paste content in the editor and click Detect to view AI probability, sentence breakdown, and stylometrics.
+          <div className="space-y-1.5 max-w-sm mx-auto">
+            <h4 className="text-sm sm:text-base font-semibold text-slate-900">No text evaluated yet</h4>
+            <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
+              Enter or paste content in the editor and click Detect to view AI probability, sentence attribution, and stylometrics.
             </p>
           </div>
         </div>
 
-        {/* Forensic Skeleton Blueprint Preview */}
-        <div className="p-3.5 rounded-xl bg-slate-50/70 border border-dashed border-indigo-200/70 space-y-2.5">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-semibold text-slate-700 flex items-center gap-1.5">
-              <Sparkles size={12} className="text-[#4F46E5]" />
-              <span>Inspection Blueprint</span>
-            </span>
-            <span className="text-[10px] text-[#4F46E5] font-medium font-mono">Live Telemetry</span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {/* Skeleton circular gauge */}
-            <div className="w-12 h-12 rounded-full border-2 border-dashed border-indigo-300/80 bg-indigo-50/50 flex items-center justify-center shrink-0">
-              <span className="text-[9.5px] font-mono font-bold text-[#4F46E5]">AI %</span>
-            </div>
-
-            {/* Skeleton lines representing sentence & stylometric breakdowns */}
-            <div className="flex-1 space-y-1.5">
-              <div className="flex items-center gap-1.5">
-                <div className="h-2 rounded-full bg-emerald-200/80 flex-1" />
-                <div className="h-2 rounded-full bg-amber-200/80 w-1/4" />
-                <div className="h-2 rounded-full bg-rose-200/80 w-1/3" />
-              </div>
-              <div className="flex justify-between text-[10px] text-slate-400">
-                <span>Per-sentence attributions</span>
-                <span>18 stylometric features</span>
-              </div>
-            </div>
-          </div>
+        {/* Utilitarian bottom hint */}
+        <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+          <span className="text-[11.5px] text-slate-500">Press shortcut to analyze</span>
+          <span className="font-mono text-[10px] text-slate-500 font-medium bg-slate-50 border border-slate-200/80 px-2 py-0.5 rounded-md">
+            ⌘/Ctrl + ↵
+          </span>
         </div>
-
-        {/* Recent Verifications list */}
-        {isMounted && recentHistory.length > 0 ? (
-          <div className="pt-4 border-t border-slate-100 space-y-2.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-700 flex items-center gap-1.5">
-                <Clock size={13} className="text-slate-400" />
-                <span>Recent scans</span>
-              </span>
-              <button
-                type="button"
-                onClick={onOpenHistory}
-                className="text-[11px] text-[#4F46E5] hover:underline transition-colors flex items-center gap-1 cursor-pointer font-medium"
-              >
-                <span>View all ({historyCount})</span>
-                <ArrowRight size={11} />
-              </button>
-            </div>
-
-            <div className="space-y-1.5">
-              {recentHistory.slice(0, 3).map((item) => {
-                const topRes = item.response.results[0];
-                const verdict = topRes?.label || "Unknown";
-                const probAi = topRes?.prob_ai || 0;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onSelectHistoryEntry(item)}
-                    className="w-full text-left p-2.5 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200/80 transition-all flex items-center justify-between gap-3 text-xs group cursor-pointer"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-slate-700 truncate font-normal group-hover:text-slate-900">
-                        {item.textSnippet}
-                      </p>
-                      <span className="font-mono text-[10px] text-slate-400">
-                        {(() => {
-                          try {
-                            const d = new Date(item.timestamp);
-                            if (isNaN(d.getTime())) return item.timestamp;
-                            return `${d.toLocaleDateString([], { month: "short", day: "numeric" })} · ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-                          } catch {
-                            return item.timestamp;
-                          }
-                        })()}
-                      </span>
-                    </div>
-                    <span
-                      className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded ${
-                        verdict === "Human-Written"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : verdict === "Mixed Origin"
-                          ? "bg-amber-50 text-amber-700"
-                          : "bg-rose-50 text-rose-700"
-                      }`}
-                    >
-                      {probAi.toFixed(0)}% AI
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Evaluations in this session will appear here</span>
-            <span className="font-mono text-[10px]">Session storage</span>
-          </div>
-        )}
       </div>
     );
   }
@@ -233,10 +142,6 @@ export function WorkbenchInspector({
             );
           })}
         </div>
-
-        <span className="text-xs text-slate-500 font-medium">
-          {topResult?.model || "RoBERTa"}
-        </span>
       </div>
 
       {/* Inspector Active Pane */}
@@ -259,21 +164,161 @@ export function WorkbenchInspector({
                     result={r}
                     modelLabel={r.model || r.model_key}
                     onDownloadPDF={() => onDownloadPDF(r)}
+                    onShare={() => onShare(r)}
                     linguistics={linguistics}
                   />
                 ))}
+              </div>
+            )}
+
+            {/* Hovered Sentence Telemetry Inset */}
+            {hoveredSegment && (
+              <div className="mt-3.5 p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80 animate-in fade-in duration-150 space-y-1.5 shadow-2xs">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#4F46E5] flex items-center gap-1.5">
+                    <div className="w-3.5 h-3.5 rounded-xs overflow-hidden shrink-0 shadow-2xs">
+                      <Image
+                        src={ASSET_PATHS.marks.blueprint}
+                        alt="Sentence Inspection"
+                        width={14}
+                        height={14}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <span>Inspecting Sentence #{hoveredSegment.idx + 1}</span>
+                  </span>
+                  <span
+                    className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded ${
+                      hoveredSegment.is_data
+                        ? "bg-slate-200 text-slate-700"
+                        : hoveredSegment.prob >= threshold
+                        ? "bg-rose-100 text-rose-800"
+                        : hoveredSegment.prob >= threshold * 0.7
+                        ? "bg-amber-100 text-amber-800"
+                        : "bg-emerald-100 text-emerald-800"
+                    }`}
+                  >
+                    {hoveredSegment.is_data ? "Data" : `${hoveredSegment.prob.toFixed(1)}% AI`}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-700 italic line-clamp-2">
+                  &ldquo;{hoveredSegment.text}&rdquo;
+                </p>
               </div>
             )}
           </>
         )}
 
         {activeInspectorTab === "sentences" && (
-          <HighlightedText
-            activeDisplayResult={topResult}
-            threshold={threshold}
-            hoveredSegment={hoveredSegment}
-            setHoveredSegment={setHoveredSegment}
-          />
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-semibold text-slate-900">
+                Sentence Directory ({topResult?.all_segments?.length || 0})
+              </div>
+              <span className="text-[10.5px] text-slate-400 font-mono">
+                Click to inspect
+              </span>
+            </div>
+
+            {/* Active Hover Telemetry Card */}
+            {hoveredSegment && (
+              <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-1.5 text-xs shadow-2xs">
+                <div className="flex items-center justify-between font-semibold text-[#4F46E5]">
+                  <span className="flex items-center gap-1.5">
+                    <div className="w-3.5 h-3.5 rounded-xs overflow-hidden shrink-0 shadow-2xs">
+                      <Image
+                        src={ASSET_PATHS.marks.blueprint}
+                        alt="Sentence Inspection"
+                        width={14}
+                        height={14}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <span>Sentence #{hoveredSegment.idx + 1}</span>
+                  </span>
+                  <span
+                    className={`font-mono text-[10.5px] font-bold px-1.5 py-0.5 rounded ${
+                      hoveredSegment.is_data
+                        ? "bg-slate-200 text-slate-700"
+                        : hoveredSegment.prob >= threshold
+                        ? "bg-rose-100 text-rose-800"
+                        : hoveredSegment.prob >= threshold * 0.7
+                        ? "bg-amber-100 text-amber-800"
+                        : "bg-emerald-100 text-emerald-800"
+                    }`}
+                  >
+                    {hoveredSegment.is_data ? "Data" : `${hoveredSegment.prob.toFixed(1)}% AI`}
+                  </span>
+                </div>
+                <p className="text-[11.5px] text-slate-700 italic line-clamp-2">
+                  &ldquo;{hoveredSegment.text}&rdquo;
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-1.5 max-h-[440px] overflow-y-auto pr-0.5">
+              {topResult?.all_segments && topResult.all_segments.length > 0 ? (
+                topResult.all_segments.map((seg, idx) => {
+                  const isHovered = hoveredSegment?.idx === idx;
+                  const isAi = !seg.is_data && seg.ai_prob >= threshold;
+                  const isBorderline =
+                    !seg.is_data && seg.ai_prob >= threshold * 0.7 && seg.ai_prob < threshold;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() =>
+                        setHoveredSegment(
+                          isHovered
+                            ? null
+                            : { text: seg.text, prob: seg.ai_prob, is_data: !!seg.is_data, idx }
+                        )
+                      }
+                      onMouseEnter={() =>
+                        setHoveredSegment({
+                          text: seg.text,
+                          prob: seg.ai_prob,
+                          is_data: !!seg.is_data,
+                          idx,
+                        })
+                      }
+                      className={`w-full text-left p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-2 text-xs ${
+                        isHovered
+                          ? "bg-indigo-50/80 border-indigo-300 ring-1 ring-indigo-300 shadow-2xs"
+                          : "bg-slate-50/60 hover:bg-slate-100/80 border-slate-200/70"
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1 flex items-baseline gap-2">
+                        <span className="font-mono text-[10px] font-semibold text-slate-500 shrink-0">
+                          #{idx + 1}
+                        </span>
+                        <span className="truncate text-slate-700 text-[11.5px]">
+                          {seg.text}
+                        </span>
+                      </div>
+                      <span
+                        className={`shrink-0 font-mono text-[10.5px] font-bold px-2 py-0.5 rounded-md ${
+                          seg.is_data
+                            ? "bg-slate-200 text-slate-700"
+                            : isAi
+                            ? "bg-rose-100 text-rose-800"
+                            : isBorderline
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-emerald-100 text-emerald-800"
+                        }`}
+                      >
+                        {seg.is_data ? "Data" : `${seg.ai_prob.toFixed(0)}%`}
+                      </span>
+                    </button>
+                  );
+                })
+              ) : (
+                <div className="text-xs text-slate-400 text-center py-6">
+                  No sentence segmentation available.
+                </div>
+              )}
+            </div>
+          </div>
         )}
 
         {activeInspectorTab === "linguistics" && (

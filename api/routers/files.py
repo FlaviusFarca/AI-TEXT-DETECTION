@@ -122,7 +122,7 @@ async def parse_files(
                         pages_text.append(f"\n[Note: Document sampling capped at first {MAX_PDF_PAGES} pages of {total_pages}]")
                     extracted_text = "\n\n".join(pages_text)
                     if not extracted_text.strip():
-                        error = "No readable text could be extracted from this PDF document."
+                        error = "No digital text layer found in this PDF document. The file appears to be scanned or image-based; TextScan requires a selectable digital text layer (OCR pre-processing required)."
 
             elif ext == "docx":
                 if not content.startswith(b"PK\x03\x04"):
@@ -138,7 +138,7 @@ async def parse_files(
                                 paragraphs.append(row_text)
                     extracted_text = "\n\n".join(paragraphs)
                     if not extracted_text.strip():
-                        error = "No readable text could be extracted from this Word document."
+                        error = "No readable text could be extracted from this Word document. Please ensure it contains textual paragraphs or tables."
 
             elif ext in ["txt", "csv", "md", "tsv"]:
                 decoded = None

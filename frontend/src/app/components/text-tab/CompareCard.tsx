@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
-import { Download } from "lucide-react";
+import { Download, X, Share2 } from "lucide-react";
 import type { DetectionResult, LinguisticsData } from "../../types";
 import { calculateConfidence } from "../../utils/confidence";
 import { getVerdictStyles } from "../../utils/semanticColors";
@@ -11,6 +11,7 @@ interface CompareCardProps {
   result: DetectionResult;
   modelLabel: string;
   onDownloadPDF?: () => void;
+  onShare?: () => void;
   linguistics?: LinguisticsData;
 }
 
@@ -18,9 +19,11 @@ export function CompareCard({
   result,
   modelLabel,
   onDownloadPDF,
+  onShare,
   linguistics,
 }: CompareCardProps) {
   const { t } = useLanguage();
+  const [isWarningDismissed, setIsWarningDismissed] = useState(false);
   const probAi = result.prob_ai || 0;
   const probHuman = result.prob_human || 0;
   const numChunks = result.num_chunks || 1;
@@ -34,8 +37,6 @@ export function CompareCard({
   const logoSrc =
     rawKey === "v1"
       ? ASSET_PATHS.models.v1
-      : rawKey === "rf"
-      ? ASSET_PATHS.models.rf
       : ASSET_PATHS.models.v2;
 
   // Unified semantic verdict styling
@@ -45,16 +46,19 @@ export function CompareCard({
     50
   );
 
-  const isNonEnglish =
-    linguistics?.language_info?.is_english === false ||
-    result.language_info?.is_english === false ||
-    Boolean(result.language_warning) ||
-    Boolean(linguistics?.language_info?.warning);
-
   const langWarningText =
     linguistics?.language_info?.warning ||
     result.language_warning ||
     (linguistics?.language_info?.language ? `Detected: ${linguistics.language_info.language}.` : "Model trained primarily on English text.");
+
+  const isNonEnglish =
+    !isWarningDismissed &&
+    (linguistics?.language_info?.is_english === false ||
+      result.language_info?.is_english === false ||
+      Boolean(result.language_warning) ||
+      Boolean(linguistics?.language_info?.warning)) &&
+    !langWarningText.toLowerCase().includes("'so'") &&
+    !langWarningText.toLowerCase().includes("somali");
 
   return (
     <div
@@ -85,12 +89,22 @@ export function CompareCard({
       {isNonEnglish && (
         <div
           data-testid="language-warning-badge"
-          className="flex items-center gap-1.5 p-2 rounded-xl bg-amber-50/90 border border-amber-200 text-amber-900 text-[11px]"
+          className="flex items-center justify-between gap-1.5 p-2 rounded-xl bg-amber-50/90 border border-amber-200 text-amber-900 text-[11px]"
         >
-          <span className="text-xs shrink-0">⚠️</span>
-          <span className="truncate">
-            <strong className="font-semibold">Non-English:</strong> {langWarningText} Accuracy may be reduced.
-          </span>
+          <div className="flex items-center gap-1.5 min-w-0 truncate">
+            <span className="text-xs shrink-0">⚠️</span>
+            <span className="truncate">
+              <strong className="font-semibold">Non-English:</strong> {langWarningText} Accuracy may be reduced.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsWarningDismissed(true)}
+            aria-label="Dismiss language warning"
+            className="text-amber-700 hover:text-amber-950 p-0.5 hover:bg-amber-100 rounded transition-colors cursor-pointer shrink-0"
+          >
+            <X size={13} />
+          </button>
         </div>
       )}
 
@@ -136,16 +150,29 @@ export function CompareCard({
           {numChunks} {numChunks === 1 ? t("card.fragment") : t("card.fragments")} {t("card.evaluated")}
         </span>
 
-        {onDownloadPDF && (
-          <button
-            onClick={onDownloadPDF}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200/90 hover:bg-slate-50 hover:border-slate-300 text-slate-700 hover:text-slate-900 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
-            title={`Download official forensic PDF for ${modelLabel}`}
-          >
-            <Download size={13} className="text-slate-400" />
-            <span>{t("card.export")}</span>
-          </button>
-        )}
+        <div className="flex items-center gap-1.5">
+          {onShare && (
+            <button
+              onClick={onShare}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200/90 hover:bg-slate-50 hover:border-slate-300 text-slate-700 hover:text-slate-900 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+              title={`Share analysis for ${modelLabel}`}
+            >
+              <Share2 size={13} className="text-slate-400" />
+              <span>{t("card.share")}</span>
+            </button>
+          )}
+
+          {onDownloadPDF && (
+            <button
+              onClick={onDownloadPDF}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200/90 hover:bg-slate-50 hover:border-slate-300 text-slate-700 hover:text-slate-900 text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+              title={`Download official forensic PDF for ${modelLabel}`}
+            >
+              <Download size={13} className="text-slate-400" />
+              <span>{t("card.export")}</span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

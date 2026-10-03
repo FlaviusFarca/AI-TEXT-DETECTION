@@ -46,6 +46,7 @@ class ScanRecord(Base):
     source_filename = Column(String(255), default="Direct Input")
     text_snippet = Column(Text, nullable=False)
     full_text = Column(Text, nullable=True)
+    segments_json = Column(Text, nullable=True)
     word_count = Column(Integer, default=0)
     char_count = Column(Integer, default=0)
     prob_ai = Column(Float, nullable=False)

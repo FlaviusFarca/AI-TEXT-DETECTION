@@ -67,14 +67,15 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
           <X size={18} />
         </button>
 
-        <div className="flex items-center gap-3 mb-5">
-          <div className="w-11 h-11 rounded-xl bg-white border border-slate-200/90 flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-2xs">
+        <div className="flex items-center gap-3.5 mb-5">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-slate-200/90 bg-white p-2 shrink-0 flex items-center justify-center shadow-xs overflow-hidden">
             <Image
               src={ASSET_PATHS.authVault}
               alt="Security Vault"
-              width={44}
-              height={44}
+              width={80}
+              height={80}
               className="w-full h-full object-contain"
+              priority
             />
           </div>
           <div>

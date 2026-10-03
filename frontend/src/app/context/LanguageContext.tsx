@@ -131,6 +131,10 @@ export const translations: Translations = {
     en: "Export",
     ro: "Exportă",
   },
+  "card.share": {
+    en: "Share Analysis",
+    ro: "Distribuie Analiza",
+  },
   "card.analyzed_across": {
     en: "Analyzed across",
     ro: "Analizat pe",

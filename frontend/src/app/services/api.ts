@@ -96,7 +96,7 @@ apiClient.interceptors.response.use(
 // Helper for extracting clean error messages from API or Network failures
 export function extractErrorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {
-    const axiosErr = err as AxiosError<{ detail?: any }>;
+    const axiosErr = err as AxiosError<{ detail?: unknown }>;
     if (axiosErr.response?.data?.detail) {
       const detail = axiosErr.response.data.detail;
       if (typeof detail === "string") {
@@ -104,12 +104,14 @@ export function extractErrorMessage(err: unknown): string {
       }
       if (Array.isArray(detail)) {
         return detail
-          .map((item: any) => {
+          .map((item: unknown) => {
             if (typeof item === "string") return item;
             if (item && typeof item === "object") {
-              const field = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : item.loc || "";
-              const msg = item.msg || JSON.stringify(item);
-              return field ? `${field}: ${msg}` : msg;
+              const record = item as Record<string, unknown>;
+              const loc = record.loc;
+              const field = Array.isArray(loc) ? loc[loc.length - 1] : loc || "";
+              const msg = record.msg || JSON.stringify(record);
+              return field ? `${String(field)}: ${String(msg)}` : String(msg);
             }
             return String(item);
           })

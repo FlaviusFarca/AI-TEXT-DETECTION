@@ -155,14 +155,22 @@ def detect_text_language(text: str) -> dict:
     """
     Detects input language using langdetect.
     Returns language metadata and guardrail warning for non-English texts.
+    Filters out spurious false positives such as Somali ('so') on short or Latin text.
     """
-    if not text or len(text.strip()) < 15 or detect_langs is None:
+    if not text or len(text.strip()) < 40 or len(text.split()) < 8 or detect_langs is None:
         return {"language": "en", "is_english": True, "confidence": 1.0, "warning": None}
     
     try:
         langs = detect_langs(text)
         if langs:
-            top = langs[0]
+            # Filter out known spurious false positive 'so' on Latin/short text
+            valid_langs = [l for l in langs if l.lang != "so"]
+            top = valid_langs[0] if valid_langs else None
+            
+            # If no valid non-so language or confidence is too low, treat as English default
+            if not top or top.lang == "so" or top.prob < 0.65:
+                return {"language": "en", "is_english": True, "confidence": 1.0, "warning": None}
+
             is_en = top.lang == "en"
             warning = None if is_en else f"Detected language is '{top.lang.upper()}'. RoBERTa models are calibrated on English benchmarks (HC3/RAID); results may be inaccurate."
             return {

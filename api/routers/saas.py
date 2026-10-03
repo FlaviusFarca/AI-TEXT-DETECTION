@@ -128,15 +128,35 @@ async def revoke_saas_key(
 
 @router.get("/verify/{doc_hash}")
 @router.get("/verify-hash/{doc_hash}")
-async def verify_report_hash(doc_hash: str, db: Session = Depends(database.get_db)):
+async def verify_report_hash(
+    doc_hash: str,
+    model: Optional[str] = None,
+    db: Session = Depends(database.get_db)
+):
     clean_hash = doc_hash.strip().lower()
-    record = (
-        db.query(models_db.ScanRecord)
-        .filter(models_db.ScanRecord.sha256_hash == clean_hash)
-        .order_by(models_db.ScanRecord.id.desc())
-        .first()
-    )
+    query = db.query(models_db.ScanRecord).filter(models_db.ScanRecord.sha256_hash == clean_hash)
+    if model:
+        clean_model = model.strip().lower()
+        query = query.filter(models_db.ScanRecord.model_key == clean_model)
+    record = query.order_by(models_db.ScanRecord.id.desc()).first()
+
+    # Fallback to any record for this hash if the requested model record wasn't found
+    if not record and model:
+        record = (
+            db.query(models_db.ScanRecord)
+            .filter(models_db.ScanRecord.sha256_hash == clean_hash)
+            .order_by(models_db.ScanRecord.id.desc())
+            .first()
+        )
+
     if record:
+        import json
+        segments = []
+        if getattr(record, "segments_json", None):
+            try:
+                segments = json.loads(record.segments_json)
+            except Exception:
+                segments = []
         return {
             "verified": True,
             "found_in_database": True,
@@ -146,6 +166,8 @@ async def verify_report_hash(doc_hash: str, db: Session = Depends(database.get_d
             "prob_ai": record.prob_ai,
             "prob_human": record.prob_human,
             "model_key": record.model_key,
+            "full_text": record.full_text,
+            "segments": segments,
             "certified_at": record.created_at.isoformat() if hasattr(record, "created_at") and record.created_at else "2026-09-03T10:00:00Z",
             "audit_standard": "RAID-HC3 Certified Forensic Baseline",
             "zero_retention_guarantee": True,
@@ -157,6 +179,7 @@ async def verify_report_hash(doc_hash: str, db: Session = Depends(database.get_d
         "checked": True,
         "sha256": clean_hash,
         "sha256_hash": clean_hash,
+        "model_key": model,
         "audit_standard": "RAID-HC3 Certified Forensic Baseline",
         "zero_retention_guarantee": True,
         "verified_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -201,6 +224,25 @@ async def clear_saas_history(
     db.query(models_db.ScanRecord).filter(models_db.ScanRecord.user_id == user.id).delete()
     db.commit()
     return {"status": "cleared"}
+
+@router.delete("/history/{scan_id}")
+async def delete_single_scan_history(
+    scan_id: int,
+    user: Optional[models_db.User] = Depends(auth.get_optional_current_user),
+    db: Session = Depends(database.get_db)
+):
+    if not user:
+        return {"status": "ok", "deleted": False}
+    record = (
+        db.query(models_db.ScanRecord)
+        .filter(models_db.ScanRecord.id == scan_id, models_db.ScanRecord.user_id == user.id)
+        .first()
+    )
+    if record:
+        db.delete(record)
+        db.commit()
+        return {"status": "ok", "deleted": True, "id": scan_id}
+    return {"status": "ok", "deleted": False, "id": scan_id}
 
 # Canonical plans displayed in the UI and pricing tiers
 PLAN_LIMITS = {

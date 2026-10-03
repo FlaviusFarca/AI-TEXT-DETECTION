@@ -100,7 +100,7 @@ export function FileDropzone({
                   <span>Forensic Engine</span>
                   <span className="font-mono text-[#4F46E5] font-semibold">
                     {selectedModels
-                      .map((m) => (m === "v2" ? "RoBERTa v2" : m === "v1" ? "RoBERTa v1" : "Stylometric RF"))
+                      .map((m) => (m === "v1" ? "RoBERTa v1" : "RoBERTa v2"))
                       .join(" + ")}
                   </span>
                 </div>

@@ -26,4 +26,12 @@ export const ASSET_PATHS = {
     guide: getAssetPath("/brand/tab_guide.png"),
     metrics: getAssetPath("/brand/tab_metrics.png"),
   },
+  marks: {
+    guardrails: getAssetPath("/brand/mark_guardrails.jpg"),
+    blueprint: getAssetPath("/brand/mark_blueprint.jpg"),
+    inspector: getAssetPath("/brand/mark_inspector.jpg"),
+    history: getAssetPath("/brand/mark_history.jpg"),
+    cpu: getAssetPath("/brand/mark_cpu.jpg"),
+    validated: getAssetPath("/brand/mark_validated.jpg"),
+  },
 } as const;

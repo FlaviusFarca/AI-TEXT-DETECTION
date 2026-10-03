@@ -55,10 +55,31 @@ export function ShareReportModal({
 
   const reportHash = result?.sha256_hash || computedHash;
 
+  useEffect(() => {
+    if (!result || typeof window === "undefined" || !reportHash) return;
+    try {
+      const payload = JSON.stringify({
+        model_key: result.model_key,
+        label: result.label,
+        prob_ai: result.prob_ai,
+        prob_human: result.prob_human,
+        all_segments: result.all_segments || [],
+        sha256_hash: reportHash,
+      });
+      if (result.model_key) {
+        sessionStorage.setItem(`textscan_verify_${reportHash}_${result.model_key}`, payload);
+      }
+      sessionStorage.setItem(`textscan_verify_${reportHash}`, payload);
+    } catch {
+      // Ignore quota restrictions
+    }
+  }, [result, reportHash]);
+
   if (!isOpen || !result) return null;
 
   const origin = typeof window !== "undefined" ? window.location.origin : "https://textscan.ai";
-  const publicUrl = `${origin}/verify/${reportHash}`;
+  const modelParam = result?.model_key ? `?model=${encodeURIComponent(result.model_key)}` : "";
+  const publicUrl = `${origin}/verify/${reportHash}${modelParam}`;
 
   const handleCopy = async () => {
     try {
@@ -102,25 +123,25 @@ export function ShareReportModal({
           <X size={20} />
         </button>
 
-        {/* Header with Custom Forensic Verification Seal */}
+        {/* Header with Verification Mark */}
         <div className="flex items-start sm:items-center gap-4 mb-5 pr-10">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-slate-200 bg-white p-1.5 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
-            <Image src={ASSET_PATHS.verificationSeal} alt="Verification Seal" width={80} height={80} className="w-full h-full object-contain" />
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl border border-slate-200 bg-white p-1.5 flex items-center justify-center shrink-0 shadow-2xs overflow-hidden">
+            <Image src={ASSET_PATHS.verificationSeal} alt="Verification Mark" width={64} height={64} className="w-full h-full object-contain" />
           </div>
           <div>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-[#0F172A] leading-tight">Share Forensic Verification</h2>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">Share Verification Record</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Provide verifiable cryptographic proof to universities, editors, or clients.
+              Public verification link backed by SHA-256 cryptographic digest.
             </p>
           </div>
         </div>
 
         {/* Verification Summary Card */}
-        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 mb-5">
+        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 mb-5">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-600">Verdict</span>
+            <span className="font-medium text-slate-500">Verdict</span>
             <span
-              className={`font-bold px-2 py-0.5 rounded-md ${
+              className={`font-semibold px-2 py-0.5 rounded ${
                 result.label === "AI-Generated"
                   ? "bg-red-50 text-red-700 border border-red-200"
                   : result.label === "Human-Written"
@@ -133,50 +154,48 @@ export function ShareReportModal({
           </div>
 
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-600">Forensic Engine</span>
-            <span className="font-mono text-[#0F172A] font-medium">
-              {result.model_key === "v2"
-                ? "RoBERTa v2 (Multi-model)"
-                : result.model_key === "v1"
+            <span className="font-medium text-slate-500">Model Architecture</span>
+            <span className="font-mono text-slate-800 font-medium">
+              {result.model_key === "v1"
                 ? "RoBERTa v1"
-                : "Stylometric RF"}
+                : "RoBERTa v2 (Multi-Model)"}
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200">
-            <span className="font-semibold text-slate-600">SHA-256 Audit Digest</span>
-            <span className="font-mono text-[11px] text-[#0F172A] truncate max-w-[180px] sm:max-w-[200px]">
+          <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200/80">
+            <span className="font-medium text-slate-500">SHA-256 Digest</span>
+            <span className="font-mono text-[11px] text-slate-800 truncate max-w-[180px] sm:max-w-[200px]">
               {reportHash}
             </span>
           </div>
         </div>
 
         {/* Public Share Link Bar */}
-        <div className="space-y-2 mb-6">
-          <label className="text-xs font-bold text-[#0F172A]">Public Verification URL</label>
+        <div className="space-y-1.5 mb-5">
+          <label className="text-xs font-semibold text-slate-700">Public Verification URL</label>
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               readOnly
               value={publicUrl}
-              className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs text-slate-900 select-all focus:outline-none focus:ring-2 focus:ring-slate-900"
+              className="flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-white font-mono text-xs text-slate-900 select-all focus:outline-none focus:ring-1 focus:ring-slate-900"
             />
             <button
               onClick={handleCopy}
-              className="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-xs whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+              className="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
             >
-              {copied ? <Check size={14} /> : <Copy size={14} />}
+              {copied ? <Check size={13} /> : <Copy size={13} />}
               <span>{copied ? "Copied" : "Copy Link"}</span>
             </button>
           </div>
         </div>
 
-        {/* Zero Data Retention Certification Badge */}
-        <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200 text-emerald-950 flex items-start gap-2.5 text-xs">
-          <ShieldCheck size={18} className="text-emerald-600 shrink-0 mt-0.5" />
+        {/* Privacy Note */}
+        <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 flex items-start gap-2.5 text-xs">
+          <ShieldCheck size={15} className="text-emerald-600 shrink-0 mt-0.5" />
           <div className="leading-relaxed">
-            <span className="font-bold text-emerald-900">Zero Data Retention Certified:</span>{" "}
-            This verification link exposes solely the statistical verdict and cryptographic hash. Your raw document content is never hosted, logged, or shared.
+            <span className="font-semibold text-slate-800">Privacy Guarantee:</span>{" "}
+            This verification link displays only the statistical verdict and cryptographic hash. Original document text is never stored or shared.
           </div>
         </div>
 

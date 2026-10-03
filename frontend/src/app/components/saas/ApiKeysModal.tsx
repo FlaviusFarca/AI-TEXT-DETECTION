@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
-import { X, Copy, Check, KeyRound, Plus, Terminal, ExternalLink, Code2, Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
+import { X, Copy, Check, KeyRound, Plus, Terminal, ExternalLink, Code2, Eye, EyeOff, Loader2 } from "lucide-react";
 import axios from "axios";
-import { apiClient, getSessionEphemeralApiKey, setSessionEphemeralApiKey } from "../../services/api";
+import { apiClient, extractErrorMessage, getSessionEphemeralApiKey, setSessionEphemeralApiKey } from "../../services/api";
 import { RATE_LIMIT_PER_MINUTE } from "../../constants/config";
 import { ASSET_PATHS } from "../../utils/assets";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
@@ -97,8 +97,8 @@ export function ApiKeysModal({
       setNewKeyName("");
       setErrorMessage(null);
       if (onToast) onToast("New secret API key generated.", "success");
-    } catch (err: any) {
-      const msg = err?.response?.data?.detail || "Failed to generate API key. Please sign in or check server status.";
+    } catch (err: unknown) {
+      const msg = extractErrorMessage(err) || "Failed to generate API key. Please sign in or check server status.";
       if (onToast) onToast(msg, "error");
     }
   };
@@ -200,12 +200,12 @@ print(response.json())`;
 
         {/* Header */}
         <div className="flex items-start sm:items-center gap-3.5 mb-5 pr-10">
-          <div className="w-11 h-11 rounded-2xl bg-slate-100 p-1 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 border border-slate-200/80 shadow-2xs overflow-hidden">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 border border-slate-200/90 shadow-2xs overflow-hidden">
             <Image
               src={ASSET_PATHS.apiKeyMark}
-              alt="API Key Vault"
-              width={44}
-              height={44}
+              alt="Developer API Key Vault"
+              width={64}
+              height={64}
               className="w-full h-full object-contain"
             />
           </div>
@@ -269,7 +269,15 @@ print(response.json())`;
             {/* Error / Auth Notice */}
             {errorMessage && (
               <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 flex items-start gap-2.5 text-xs text-amber-800">
-                <AlertCircle size={15} className="text-amber-600 shrink-0 mt-0.5" />
+                <div className="w-4 h-4 rounded-xs overflow-hidden shrink-0 mt-0.5 shadow-2xs">
+                  <Image
+                    src={ASSET_PATHS.marks.guardrails}
+                    alt="Notice"
+                    width={16}
+                    height={16}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
                 <div>
                   <div className="font-semibold">{errorMessage}</div>
                   <div className="text-[11px] text-amber-700 mt-0.5">
@@ -287,7 +295,15 @@ print(response.json())`;
               </div>
             ) : keys.length === 0 && !errorMessage ? (
               <div className="p-8 border border-dashed border-slate-200 rounded-2xl flex flex-col items-center justify-center gap-2 text-center">
-                <KeyRound size={24} className="text-slate-300" />
+                <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0 opacity-70">
+                  <Image
+                    src={ASSET_PATHS.apiKeyMark}
+                    alt="No Keys"
+                    width={32}
+                    height={32}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
                 <div className="text-xs font-semibold text-slate-700">No API keys generated yet</div>
                 <div className="text-[11px] text-slate-400 max-w-xs">
                   Enter a label above and click &quot;Generate Key&quot; to provision a secret key for external scripts and pipelines.

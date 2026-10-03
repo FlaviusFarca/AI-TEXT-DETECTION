@@ -90,13 +90,13 @@ export function SaaSTopNavbar({
           className="flex items-center gap-2.5 select-none cursor-pointer group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] rounded-xl"
           title="Go to Write / Paste text"
         >
-          <div className="w-8 h-8 rounded-lg bg-[#F3E8FF] border border-purple-200/80 p-1 flex items-center justify-center shrink-0 shadow-xs group-hover:bg-[#E9D5FF] transition-colors">
+          <div className="w-8 h-8 rounded-lg overflow-hidden border border-slate-200/90 shadow-2xs group-hover:scale-105 transition-transform flex items-center justify-center bg-white p-0.5">
             <Image
               src={ASSET_PATHS.icon}
               alt="TextScan Logo"
-              width={22}
-              height={22}
-              className="w-full h-full object-contain mix-blend-multiply"
+              width={32}
+              height={32}
+              className="w-full h-full object-contain"
             />
           </div>
           <div className="font-display font-bold text-base tracking-tight leading-none text-[#0F172A] group-hover:text-[#4F46E5] transition-colors">
@@ -141,7 +141,7 @@ export function SaaSTopNavbar({
                     setShowPlatformMenu(false);
                     onOpenPricing();
                   }}
-                  className="w-full flex items-center gap-2.5 p-2.5 rounded-xl text-left hover:bg-slate-50 text-slate-800 font-medium transition-colors cursor-pointer group"
+                  className="hidden w-full items-center gap-2.5 p-2.5 rounded-xl text-left hover:bg-slate-50 text-slate-800 font-medium transition-colors cursor-pointer group"
                 >
                   <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200/60 shadow-2xs">
                     <Zap size={15} />
@@ -234,7 +234,7 @@ export function SaaSTopNavbar({
                         setShowProfileMenu(false);
                         onOpenPricing();
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-slate-50 text-[#0F172A] font-medium transition-colors cursor-pointer"
+                      className="hidden w-full items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-slate-50 text-[#0F172A] font-medium transition-colors cursor-pointer"
                     >
                       <CreditCard size={14} className="text-slate-500" />
                       <span>Subscription Quotas</span>

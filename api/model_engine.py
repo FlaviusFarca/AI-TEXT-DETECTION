@@ -1,5 +1,7 @@
 import os
 import threading
+import time
+import math
 from typing import Dict, Any, List
 from services.text_processor import TextProcessor
 from services.chunker import SentenceChunker
@@ -48,6 +50,8 @@ class ModelEngine:
 
     def predict(self, model_key: str, text: str, threshold: float = 0.5) -> Dict[str, Any]:
         import torch
+        start_time = time.perf_counter()
+        infer_ctx = torch.inference_mode if hasattr(torch, "inference_mode") else torch.no_grad
 
         # 1. Sanitize stealth zero-width and homoglyph evasions
         text = self.sanitize_adversarial_text(text)
@@ -116,7 +120,7 @@ class ModelEngine:
                     b_input_ids = torch.tensor(batch_input_ids).to(current_device)
                     b_att_mask = torch.tensor(batch_attention_mask).to(current_device)
 
-                    with torch.no_grad():
+                    with infer_ctx():
                         logits = model(input_ids=b_input_ids, attention_mask=b_att_mask).logits
                         probs = torch.softmax(logits, dim=-1).cpu().tolist()
                 except RuntimeError as e:
@@ -127,7 +131,7 @@ class ModelEngine:
                         model = model.to(current_device)
                         b_input_ids = torch.tensor(batch_input_ids).to(current_device)
                         b_att_mask = torch.tensor(batch_attention_mask).to(current_device)
-                        with torch.no_grad():
+                        with infer_ctx():
                             logits = model(input_ids=b_input_ids, attention_mask=b_att_mask).logits
                             probs = torch.softmax(logits, dim=-1).cpu().tolist()
                     else:
@@ -183,6 +187,31 @@ class ModelEngine:
             except Exception as restore_err:
                 pass
 
+        # Compute empirical standard error of the mean (SEM) and 95% Confidence Interval across fragments
+        mean_ai_pct = float(weighted_ai) * 100.0
+        if len(ai_probs) > 1:
+            chunk_pcts = [p * 100.0 for p in ai_probs]
+            variance = sum((p - mean_ai_pct) ** 2 for p in chunk_pcts) / (len(chunk_pcts) - 1)
+            std_dev = math.sqrt(max(0.0, variance))
+            sem = std_dev / math.sqrt(len(chunk_pcts))
+            margin_of_error = 1.96 * sem
+            margin_of_error = min(margin_of_error, 25.0)
+        elif len(ai_probs) == 1:
+            token_len = chunk_weights[0] if chunk_weights else 50
+            margin_of_error = max(2.5, min(12.0, 500.0 / max(token_len, 25)))
+        else:
+            margin_of_error = 0.0
+
+        ci_lower = max(0.0, mean_ai_pct - margin_of_error)
+        ci_upper = min(100.0, mean_ai_pct + margin_of_error)
+        confidence_interval = {
+            "lower": round(ci_lower, 1),
+            "upper": round(ci_upper, 1),
+            "margin_of_error": round(margin_of_error, 1)
+        }
+
+        inference_time_ms = round((time.perf_counter() - start_time) * 1000.0, 1)
+
         return {
             "prob_human": float(weighted_human) * 100.0,
             "prob_ai": float(weighted_ai) * 100.0,
@@ -191,7 +220,9 @@ class ModelEngine:
             "all_segments": chunk_details,
             "ai_percentage": round(ai_percentage, 1),
             "label": label,
-            "model_key": model_key
+            "model_key": model_key,
+            "confidence_interval": confidence_interval,
+            "inference_time_ms": inference_time_ms
         }
 
     def _empty_result(self) -> Dict[str, Any]:
@@ -203,7 +234,13 @@ class ModelEngine:
             "all_segments": [],
             "ai_percentage": 0.0,
             "label": "Unknown",
-            "model_key": ""
+            "model_key": "",
+            "confidence_interval": {
+                "lower": 0.0,
+                "upper": 0.0,
+                "margin_of_error": 0.0
+            },
+            "inference_time_ms": 0.0
         }
 
 engine = ModelEngine()

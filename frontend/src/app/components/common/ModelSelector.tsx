@@ -13,9 +13,18 @@ export interface ModelOption {
 }
 
 export const AVAILABLE_MODELS: ModelOption[] = [
-  { key: "v2", name: "RoBERTa v2", sub: "5 AI models (Default)", logo: ASSET_PATHS.models.v2 },
-  { key: "v1", name: "RoBERTa v1", sub: "ChatGPT focus", logo: ASSET_PATHS.models.v1 },
-  { key: "rf", name: "Stylometric RF", sub: "Linguistic baseline", logo: ASSET_PATHS.models.rf },
+  {
+    key: "v2",
+    name: "RoBERTa v2",
+    sub: "5 AI models (Default)",
+    logo: ASSET_PATHS.models.v2,
+  },
+  {
+    key: "v1",
+    name: "RoBERTa v1",
+    sub: "ChatGPT focus",
+    logo: ASSET_PATHS.models.v1,
+  },
 ];
 
 interface ModelSelectorProps {
@@ -47,7 +56,7 @@ export function ModelSelector({
   };
 
   const selectAll = () => {
-    onChange(["v2", "v1", "rf"]);
+    onChange(["v2", "v1"]);
   };
 
   return (
@@ -58,25 +67,21 @@ export function ModelSelector({
           <span className="text-xs font-medium text-slate-500">
             {label} · {selectedModels.length} selected
           </span>
-          {selectedModels.length > 1 && (
-            <span className="font-mono text-[9.5px] text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded font-medium">
-              Comparison Mode
-            </span>
-          )}
         </div>
-        {showEnsembleShortcut && selectedModels.length < 3 && (
+
+        {showEnsembleShortcut && (
           <button
             type="button"
             onClick={selectAll}
-            className="text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded"
+            className="text-[11px] font-medium text-[#4F46E5] hover:text-[#4338CA] transition-colors cursor-pointer active:scale-95"
           >
-            Select All (Ensemble)
+            Select all models
           </button>
         )}
       </div>
 
       {/* Models Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" role="group" aria-label="Detection models">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="group" aria-label="Detection models">
         {AVAILABLE_MODELS.map(({ key, name, sub, logo }) => {
           const isChecked = selectedModels.includes(key);
           return (
@@ -111,9 +116,15 @@ export function ModelSelector({
                 {isChecked && <Check size={11} strokeWidth={3} />}
               </div>
 
-              {/* Model logo */}
-              <div className="w-6 h-6 rounded-md bg-white border border-slate-200/80 p-0.5 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
-                <Image src={logo} alt="" width={24} height={24} aria-hidden="true" className="w-full h-full object-contain" />
+              {/* Model logo image */}
+              <div className="w-8 h-8 rounded-lg border border-slate-200/80 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
+                <Image
+                  src={logo}
+                  alt={name}
+                  width={32}
+                  height={32}
+                  className="w-full h-full object-contain"
+                />
               </div>
 
               {/* Details */}

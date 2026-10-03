@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import Image from "next/image";
-import { Cpu, CheckCircle2, AlertTriangle } from "lucide-react";
 import { ASSET_PATHS } from "../../utils/assets";
 import { useLanguage } from "../../context/LanguageContext";
 
@@ -12,9 +11,9 @@ export function ModelGuideTab() {
     {
       id: "academic",
       label: "Academic Theses & Essays",
-      recommendation: "RoBERTa v2 + Stylometric RF",
+      recommendation: "RoBERTa v2 (Multi-Model)",
       rationale:
-        "Combines deep contextual attention across long passages with statistical lexical diversity (TTR/ARI) to eliminate false positives on formal academic vocabulary.",
+        "Combines deep contextual attention across long passages with statistical lexical diversity to detect AI synthesis while preserving academic phrasing integrity.",
     },
     {
       id: "web",
@@ -29,13 +28,6 @@ export function ModelGuideTab() {
       recommendation: "RoBERTa v1 (Specialized)",
       rationale:
         "Calibrated specifically against OpenAI HC3 token distributions, delivering 99.91% in-domain sensitivity for ChatGPT 3.5 and 4 generated texts.",
-    },
-    {
-      id: "audit",
-      label: "Legal & Regulatory Compliance",
-      recommendation: "Stylometric Random Forest",
-      rationale:
-        "100% white-box explainable heuristic model based on 9 linguistic indices. Provides reproducible mathematical evidence suitable for administrative reviews.",
     },
   ];
 
@@ -61,7 +53,15 @@ export function ModelGuideTab() {
       <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02),0_4px_16px_rgba(0,0,0,0.03)]">
         <div className="p-4 border-b border-slate-100 bg-[#F8FAFC] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Cpu size={16} className="text-[#4F46E5]" />
+            <div className="w-5 h-5 rounded-md overflow-hidden shrink-0 shadow-2xs">
+              <Image
+                src={ASSET_PATHS.marks.cpu}
+                alt="Neural Engine"
+                width={20}
+                height={20}
+                className="w-full h-full object-cover"
+              />
+            </div>
             <span className="font-mono text-[10.5px] font-medium text-slate-500 uppercase tracking-[0.14em]">
               {t("guide.matrix_title")}
             </span>
@@ -128,26 +128,6 @@ export function ModelGuideTab() {
                 <td className="p-3.5 font-mono text-[11px]">~410ms (GPU)</td>
                 <td className="p-3.5 text-slate-500">OpenAI Token Bias</td>
               </tr>
-              <tr className="hover:bg-[#F8FAFC] transition-colors">
-                <td className="p-3.5 pl-4 font-bold flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg border border-slate-200 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
-                    <Image
-                      src={ASSET_PATHS.models.rf}
-                      alt="Stylometric RF"
-                      width={32}
-                      height={32}
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-                  <span>Stylometric RF</span>
-                </td>
-                <td className="p-3.5 font-mono text-[11px]">Random Forest (100 Trees)</td>
-                <td className="p-3.5 text-slate-500">9 Empirical Stylometric Indices</td>
-                <td className="p-3.5 font-mono font-semibold text-[#0F172A]">86.57%</td>
-                <td className="p-3.5 font-mono text-[#0F172A]">84.10%</td>
-                <td className="p-3.5 font-mono text-[11px] text-[#4F46E5] font-bold">&lt; 15ms (CPU)</td>
-                <td className="p-3.5 text-[#4F46E5] font-semibold">100% White-Box Metric Attribution</td>
-              </tr>
             </tbody>
           </table>
         </div>
@@ -162,7 +142,7 @@ export function ModelGuideTab() {
           <span className="font-mono text-[11px] text-slate-400">{t("guide.scenarios_subtitle")}</span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {scenarios.map((s) => (
             <button
               key={s.id}
@@ -191,8 +171,16 @@ export function ModelGuideTab() {
                   {active.rationale}
                 </p>
               </div>
-              <div className="shrink-0 flex items-center gap-1.5 text-[#4F46E5] bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-lg text-xs font-semibold">
-                <CheckCircle2 size={14} />
+              <div className="shrink-0 flex items-center gap-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-lg text-xs font-semibold">
+                <div className="w-4 h-4 rounded-full overflow-hidden shrink-0 shadow-2xs">
+                  <Image
+                    src={ASSET_PATHS.marks.validated}
+                    alt="Validated"
+                    width={16}
+                    height={16}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
                 <span>{t("guide.validated")}</span>
               </div>
             </div>
@@ -202,8 +190,16 @@ export function ModelGuideTab() {
 
       {/* METHODOLOGICAL BOUNDARIES & SAFEGUARDS */}
       <div className="bg-white border border-[#CBD5E1] rounded-2xl p-6 shadow-xs space-y-3">
-        <h4 className="font-display text-sm font-bold text-[#0F172A] flex items-center gap-2">
-          <AlertTriangle size={16} className="text-amber-600" />
+        <h4 className="font-display text-sm font-bold text-[#0F172A] flex items-center gap-2.5">
+          <div className="w-5 h-5 rounded-md overflow-hidden shrink-0 shadow-2xs">
+            <Image
+              src={ASSET_PATHS.marks.guardrails}
+              alt="Guardrails Alert"
+              width={20}
+              height={20}
+              className="w-full h-full object-cover"
+            />
+          </div>
           {t("guide.guardrails_title")}
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs text-[#475569] pt-1">
@@ -228,7 +224,7 @@ export function ModelGuideTab() {
           <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
             <div className="font-bold text-[#0F172A]">Paraphrasing &amp; Evasion</div>
             <p className="text-[11.5px] leading-relaxed">
-              Heavy spin-rewriting or multi-hop paraphrasing degrades neural attention. Corroborate with Stylometric RF burstiness.
+              Heavy spin-rewriting or multi-hop paraphrasing degrades neural attention. Corroborate with token burstiness and lexical diversity metrics.
             </p>
           </div>
         </div>

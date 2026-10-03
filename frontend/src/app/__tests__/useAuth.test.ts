@@ -8,7 +8,7 @@ vi.mock('../services/api', () => ({
     get: vi.fn(),
     post: vi.fn(),
   },
-  extractErrorMessage: vi.fn((err: any) => err?.response?.data?.detail || 'Authentication error'),
+  extractErrorMessage: vi.fn((err: unknown) => (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Authentication error'),
 }));
 
 describe('useAuth Hook (httpOnly Cookie Flow)', () => {
@@ -27,7 +27,7 @@ describe('useAuth Hook (httpOnly Cookie Flow)', () => {
   });
 
   it('starts unauthenticated when /api/auth/me fails or returns null', async () => {
-    (apiClient.get as any).mockRejectedValueOnce(new Error('Unauthorized'));
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error('Unauthorized'));
     const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
 
     await act(async () => {
@@ -48,7 +48,7 @@ describe('useAuth Hook (httpOnly Cookie Flow)', () => {
       words_used: 100,
       words_limit: 50000,
     };
-    (apiClient.get as any).mockResolvedValueOnce({ data: mockUser });
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: mockUser });
 
     const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
 
@@ -63,7 +63,7 @@ describe('useAuth Hook (httpOnly Cookie Flow)', () => {
   });
 
   it('logs in successfully and does not store token in localStorage', async () => {
-    (apiClient.get as any).mockRejectedValueOnce(new Error('No session'));
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error('No session'));
     const mockUser = {
       id: 2,
       email: 'alex@domain.com',
@@ -72,7 +72,7 @@ describe('useAuth Hook (httpOnly Cookie Flow)', () => {
       words_used: 200,
       words_limit: 5000,
     };
-    (apiClient.post as any).mockResolvedValueOnce({
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
       data: {
         message: 'Login successful',
         user: mockUser,
@@ -98,8 +98,8 @@ describe('useAuth Hook (httpOnly Cookie Flow)', () => {
   });
 
   it('handles login failure and exposes authError', async () => {
-    (apiClient.get as any).mockRejectedValueOnce(new Error('No session'));
-    (apiClient.post as any).mockRejectedValueOnce({
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error('No session'));
+    vi.mocked(apiClient.post).mockRejectedValueOnce({
       response: { data: { detail: 'Invalid credentials' } },
     });
 
@@ -124,8 +124,8 @@ describe('useAuth Hook (httpOnly Cookie Flow)', () => {
       words_used: 0,
       words_limit: 5000,
     };
-    (apiClient.get as any).mockResolvedValueOnce({ data: mockUser });
-    (apiClient.post as any).mockResolvedValueOnce({ data: { message: 'Logged out' } });
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: mockUser });
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ data: { message: 'Logged out' } });
 
     const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
 

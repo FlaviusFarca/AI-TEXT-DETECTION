@@ -88,7 +88,7 @@ export function BenchmarkMetricsTab() {
               <XAxis type="number" domain={[0, 100]} stroke="#64748B" fontSize={11} tickLine={false} unit="%" />
               <YAxis type="category" dataKey="name" stroke="#475569" fontSize={11} tickLine={false} width={72} />
               <RechartsTooltip
-                formatter={(value: any) => [`${Number(value).toFixed(2)}%`, "F1-Score"]}
+                formatter={(value: unknown) => [`${Number(value).toFixed(2)}%`, "F1-Score"]}
                 contentStyle={{
                   backgroundColor: "#FFFFFF",
                   border: "1px solid #D5E1F2",
@@ -101,7 +101,7 @@ export function BenchmarkMetricsTab() {
                 <LabelList
                   dataKey="f1"
                   position="right"
-                  formatter={(val: any) => `${Number(val).toFixed(1)}%`}
+                  formatter={(val: unknown) => `${Number(val).toFixed(1)}%`}
                   style={{ fill: "#64748B", fontSize: 10, fontFamily: "monospace", fontWeight: 600 }}
                 />
                 {F1_BAR_CHART_DATA.map((item, idx) => (

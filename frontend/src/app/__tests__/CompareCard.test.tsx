@@ -17,7 +17,7 @@ describe('CompareCard Component', () => {
   };
 
   const mockHumanResult: DetectionResult = {
-    model_key: 'rf',
+    model_key: 'v1',
     label: 'Human-Written',
     prob_ai: 3.2,
     prob_human: 96.8,
@@ -46,7 +46,7 @@ describe('CompareCard Component', () => {
     render(
       <CompareCard
         result={mockHumanResult}
-        modelLabel="Stylometric Random Forest"
+        modelLabel="RoBERTa v1 (Primary Baseline)"
         onDownloadPDF={() => {}}
       />
     );
@@ -122,5 +122,21 @@ describe('CompareCard Component', () => {
     expect(warningBadge).toBeInTheDocument();
     expect(screen.getByText(/Non-English:/i)).toBeInTheDocument();
     expect(screen.getByText(/Detected French text/i)).toBeInTheDocument();
+  });
+
+  it('triggers onShare when Share Analysis button is clicked', () => {
+    const onShare = vi.fn();
+    render(
+      <CompareCard
+        result={mockAiResult}
+        modelLabel="RoBERTa v2 (Multi-model)"
+        onShare={onShare}
+      />
+    );
+
+    const shareBtn = screen.getByText('Share Analysis');
+    expect(shareBtn).toBeInTheDocument();
+    fireEvent.click(shareBtn);
+    expect(onShare).toHaveBeenCalledTimes(1);
   });
 });

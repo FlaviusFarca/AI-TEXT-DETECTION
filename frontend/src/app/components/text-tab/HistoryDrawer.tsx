@@ -1,13 +1,16 @@
 import React, { useEffect } from "react";
-import { Clock, X, Trash2 } from "lucide-react";
+import Image from "next/image";
+import { X, Trash2 } from "lucide-react";
 import type { HistoryEntry } from "../../types";
 import { getVerdictStyles } from "../../utils/semanticColors";
+import { ASSET_PATHS } from "../../utils/assets";
 
 interface HistoryDrawerProps {
   showHistory: boolean;
   setShowHistory: (show: boolean) => void;
   history: HistoryEntry[];
   clearHistory: () => void;
+  onDeleteEntry?: (id: string | number) => void;
   onRestore: (entry: HistoryEntry) => void;
   threshold?: number;
 }
@@ -17,6 +20,7 @@ export function HistoryDrawer({
   setShowHistory,
   history,
   clearHistory,
+  onDeleteEntry,
   onRestore,
   threshold = 50,
 }: HistoryDrawerProps) {
@@ -57,8 +61,16 @@ export function HistoryDrawer({
       >
         <div>
           <div className="flex items-center justify-between pb-4 border-b border-slate-200/80">
-            <div className="flex items-center gap-2">
-              <Clock size={18} className="text-slate-400" />
+            <div className="flex items-center gap-2.5">
+              <div className="w-5 h-5 rounded-md overflow-hidden shrink-0 shadow-2xs">
+                <Image
+                  src={ASSET_PATHS.marks.history}
+                  alt="Analysis History"
+                  width={20}
+                  height={20}
+                  className="w-full h-full object-cover"
+                />
+              </div>
               <h3 className="font-display font-bold text-base text-slate-900">Analysis History</h3>
             </div>
             <button
@@ -109,16 +121,32 @@ export function HistoryDrawer({
                     <p className="text-xs text-slate-800 line-clamp-2 leading-relaxed">
                       &ldquo;{item.textSnippet}&rdquo;
                     </p>
-                    {primary?.sha256_hash && (
-                      <div className="flex items-center justify-between text-[10.5px] text-slate-400 pt-0.5 border-t border-slate-100">
-                        <span className="font-mono truncate max-w-[180px]">
-                          sha256: {primary?.sha256_hash?.slice(0, 12) || "—"}...
-                        </span>
-                        <span className="text-slate-600 font-medium text-[10px] bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
-                          SQL Audit Trail
+                    <div className="flex items-center justify-between text-[10.5px] text-slate-400 pt-1 border-t border-slate-100">
+                      <div className="flex items-center gap-2 truncate">
+                        {primary?.sha256_hash && (
+                          <span className="font-mono truncate max-w-[140px]">
+                            sha256: {primary?.sha256_hash?.slice(0, 10) || "—"}...
+                          </span>
+                        )}
+                        <span className="text-slate-600 font-medium text-[9.5px] bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 shrink-0">
+                          SQL Audit
                         </span>
                       </div>
-                    )}
+                      {onDeleteEntry && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteEntry(item.id);
+                          }}
+                          title="Delete scan from history"
+                          aria-label="Delete this scan"
+                          className="text-slate-400 hover:text-rose-600 p-1 rounded-md hover:bg-rose-50 transition-colors shrink-0"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
+                    </div>
                   </button>
                 );
               })

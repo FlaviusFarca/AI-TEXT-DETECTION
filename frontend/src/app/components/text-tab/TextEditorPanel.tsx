@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import {
-  Clock,
   ChevronDown,
   ChevronRight,
   Loader2,
-  AlertCircle,
   ClipboardPaste,
   Copy,
   Check,
@@ -12,10 +11,10 @@ import {
 } from "lucide-react";
 import { ModelSelector } from "../common/ModelSelector";
 import { RECOMMENDED_MIN_WORDS, SHORT_TEXT_WORD_THRESHOLD } from "../../constants/config";
-import { SAMPLES } from "../../constants/samples";
 import { useMounted } from "../../hooks/useMounted";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
+import { ASSET_PATHS } from "../../utils/assets";
 
 const LOADING_STAGES = [
   "Partitioning sliding text chunks...",
@@ -167,34 +166,6 @@ export function TextEditorPanel({
               <span>Clear</span>
             </button>
           )}
-
-          {/* Quick Benchmark Samples */}
-          <div className="hidden sm:flex items-center gap-1 pl-1.5 ml-1 border-l border-slate-200">
-            <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider pr-0.5 select-none">
-              Sample:
-            </span>
-            <button
-              type="button"
-              onClick={() => setText(SAMPLES.human)}
-              className="text-[11px] font-medium text-slate-600 hover:text-emerald-700 bg-slate-100/70 hover:bg-emerald-50 border border-slate-200/70 hover:border-emerald-200 px-2 py-0.5 rounded-md transition-colors cursor-pointer active:scale-[0.98]"
-            >
-              Human
-            </button>
-            <button
-              type="button"
-              onClick={() => setText(SAMPLES.ai)}
-              className="text-[11px] font-medium text-slate-600 hover:text-rose-700 bg-slate-100/70 hover:bg-rose-50 border border-slate-200/70 hover:border-rose-200 px-2 py-0.5 rounded-md transition-colors cursor-pointer active:scale-[0.98]"
-            >
-              AI
-            </button>
-            <button
-              type="button"
-              onClick={() => setText(SAMPLES.hybrid)}
-              className="text-[11px] font-medium text-slate-600 hover:text-amber-700 bg-slate-100/70 hover:bg-amber-50 border border-slate-200/70 hover:border-amber-200 px-2 py-0.5 rounded-md transition-colors cursor-pointer active:scale-[0.98]"
-            >
-              Hybrid
-            </button>
-          </div>
         </div>
 
         {/* History drawer button */}
@@ -203,7 +174,15 @@ export function TextEditorPanel({
             onClick={onOpenHistory}
             className="inline-flex items-center gap-1.5 text-xs text-slate-700 hover:text-[#4F46E5] bg-white hover:bg-slate-50 border border-slate-200/90 shadow-2xs px-3 py-1.5 rounded-lg font-medium transition-all duration-150 cursor-pointer shrink-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
           >
-            <Clock size={12} className="text-slate-400" />
+            <div className="w-3.5 h-3.5 rounded-xs overflow-hidden shrink-0 shadow-2xs">
+              <Image
+                src={ASSET_PATHS.marks.history}
+                alt="History"
+                width={14}
+                height={14}
+                className="w-full h-full object-cover"
+              />
+            </div>
             <span>History</span>
             <span className="font-mono tabular-nums text-[10.5px] text-slate-500">({historyCount})</span>
           </button>
@@ -281,7 +260,15 @@ export function TextEditorPanel({
       {/* SHORT TEXT CALIBRATION NOTICE */}
       {wordsCount > 0 && wordsCount < SHORT_TEXT_WORD_THRESHOLD && (
         <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50/70 border border-amber-200/80 text-amber-800 text-xs animate-fadeIn">
-          <AlertCircle size={14} className="text-amber-600 shrink-0" />
+          <div className="w-3.5 h-3.5 rounded-xs overflow-hidden shrink-0 shadow-2xs">
+            <Image
+              src={ASSET_PATHS.marks.guardrails}
+              alt="Notice"
+              width={14}
+              height={14}
+              className="w-full h-full object-cover"
+            />
+          </div>
           <span>
             Short text sample (&lt;{SHORT_TEXT_WORD_THRESHOLD} words) – stylometric accuracy is calibrated for {RECOMMENDED_MIN_WORDS}+ words.
           </span>

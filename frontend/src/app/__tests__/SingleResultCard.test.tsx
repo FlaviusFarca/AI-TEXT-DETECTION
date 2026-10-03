@@ -24,39 +24,29 @@ describe('SingleResultCard Component', () => {
     expect(screen.getByText('88.4')).toBeInTheDocument();
     expect(screen.getByText('AI-Generated')).toBeInTheDocument();
     expect(screen.getByText(/Probability of AI Origin/i)).toBeInTheDocument();
-    expect(screen.getByText(/Analyzed across/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 fragments evaluated/i)).toBeInTheDocument();
   });
 
-  it('triggers onDownloadPDF on download button click', () => {
+  it('triggers onDownloadPDF on export button click', () => {
     const onDownload = vi.fn();
     render(<SingleResultCard result={mockResult} threshold={50} onDownloadPDF={onDownload} />);
 
-    const downloadBtn = screen.getByText(/Download Signed PDF Report/i);
+    const downloadBtn = screen.getByText('Export');
     fireEvent.click(downloadBtn);
     expect(onDownload).toHaveBeenCalledTimes(1);
   });
 
-  it('renders Copy Markdown and Copy JSON academic export buttons', () => {
-    // Mock navigator.clipboard safely
-    Object.defineProperty(navigator, 'clipboard', {
-      value: {
-        writeText: vi.fn().mockImplementation(() => Promise.resolve()),
-      },
-      configurable: true,
-      writable: true,
-    });
+  it('triggers onShare on Share Analysis button click and does not render copy buttons', () => {
+    const onShare = vi.fn();
+    render(<SingleResultCard result={mockResult} threshold={50} onShare={onShare} />);
 
-    render(<SingleResultCard result={mockResult} threshold={50} onDownloadPDF={() => {}} />);
+    const shareBtn = screen.getByText('Share Analysis');
+    expect(shareBtn).toBeInTheDocument();
+    fireEvent.click(shareBtn);
+    expect(onShare).toHaveBeenCalledTimes(1);
 
-    const copyMdBtn = screen.getByText('Copy Markdown');
-    expect(copyMdBtn).toBeInTheDocument();
-    fireEvent.click(copyMdBtn);
-    expect(navigator.clipboard.writeText).toHaveBeenCalled();
-
-    const copyJsonBtn = screen.getByText('Copy JSON');
-    expect(copyJsonBtn).toBeInTheDocument();
-    fireEvent.click(copyJsonBtn);
-    expect(navigator.clipboard.writeText).toHaveBeenCalled();
+    expect(screen.queryByText('Copy Markdown')).not.toBeInTheDocument();
+    expect(screen.queryByText('Copy JSON')).not.toBeInTheDocument();
   });
 
   it('renders non-English language warning badge when linguistics indicates non-English text', () => {
@@ -79,7 +69,7 @@ describe('SingleResultCard Component', () => {
 
     const warningBadge = screen.getByTestId('language-warning-badge');
     expect(warningBadge).toBeInTheDocument();
-    expect(screen.getByText(/Non-English Language Detected/i)).toBeInTheDocument();
+    expect(screen.getByText(/Non-English:/i)).toBeInTheDocument();
     expect(screen.getByText(/Detected Romanian language/i)).toBeInTheDocument();
   });
 });
