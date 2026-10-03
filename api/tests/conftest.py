@@ -76,7 +76,7 @@ def db_session():
     session.refresh(test_user)
 
     import hashlib
-    raw_k = "sk_live_4f8a29b19e2c401ab683b5"
+    raw_k = "test_sk_4f8a29b19e2c401ab683b5"
     test_key = models_db.ApiKey(
         id="key_prod_1",
         user_id=test_user.id,
@@ -129,6 +129,12 @@ def mock_neural_inference(monkeypatch):
                 "ai_percentage": 0.0,
                 "label": "Human-Written",
                 "model_key": model_key,
+                "confidence_interval": {
+                    "lower": 0.0,
+                    "upper": 0.0,
+                    "margin_of_error": 0.0
+                },
+                "inference_time_ms": 0.0,
             }
         prob_ai = 85.0
         prob_human = 15.0
@@ -158,6 +164,12 @@ def mock_neural_inference(monkeypatch):
             "ai_percentage": prob_ai,
             "label": label,
             "model_key": model_key,
+            "confidence_interval": {
+                "lower": 80.0,
+                "upper": 90.0,
+                "margin_of_error": 5.0
+            },
+            "inference_time_ms": 12.5,
         }
     
     monkeypatch.setattr(engine, "predict", fake_predict)

@@ -191,7 +191,7 @@ def test_saas_usage_endpoint(client):
     assert data["words_limit"] >= data["words_used"]
 
 def test_saas_keys_lifecycle(client):
-    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    auth_headers = {"X-API-Key": "test_sk_4f8a29b19e2c401ab683b5"}
     # List keys
     list_res = client.get("/api/saas/keys", headers=auth_headers)
     assert list_res.status_code == 200
@@ -224,7 +224,7 @@ def test_saas_verify_hash(client):
     assert data["zero_retention_guarantee"] is True
 
 def test_saas_history_and_real_hash_lookup(client):
-    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    auth_headers = {"X-API-Key": "test_sk_4f8a29b19e2c401ab683b5"}
     # 1. Trigger detection to create a persistent ScanRecord in SQL database
     unique_text = f"Empirical astrophysical evaluation of stellar kinematics {datetime.datetime.now().isoformat()}."
     detect_res = client.post("/api/detect", json={"text": unique_text, "models": ["v2"]}, headers=auth_headers)
@@ -247,8 +247,36 @@ def test_saas_history_and_real_hash_lookup(client):
     assert v_data["sha256"] == doc_hash
     assert "verdict" in v_data
 
+    # 4. Verify 95% Confidence Interval and latency telemetry
+    res_entry = detect_res.json()["results"][0]
+    assert "confidence_interval" in res_entry
+    assert "lower" in res_entry["confidence_interval"]
+    assert "upper" in res_entry["confidence_interval"]
+    assert "margin_of_error" in res_entry["confidence_interval"]
+    assert "inference_time_ms" in res_entry
+
+def test_saas_single_history_delete(client):
+    auth_headers = {"X-API-Key": "test_sk_4f8a29b19e2c401ab683b5"}
+    unique_text = f"Ephemeral quantum state verification for single item deletion {datetime.datetime.now().isoformat()}."
+    detect_res = client.post("/api/detect", json={"text": unique_text, "models": ["v2"]}, headers=auth_headers)
+    assert detect_res.status_code == 200
+    doc_hash = detect_res.json()["sha256_hash"]
+
+    hist_res = client.get("/api/saas/history", headers=auth_headers)
+    assert hist_res.status_code == 200
+    records = hist_res.json()["history"]
+    target_scan = next(r for r in records if r["sha256_hash"] == doc_hash)
+    scan_id = target_scan["id"]
+
+    del_res = client.delete(f"/api/saas/history/{scan_id}", headers=auth_headers)
+    assert del_res.status_code == 200
+    assert del_res.json()["deleted"] is True
+
+    hist_res_after = client.get("/api/saas/history", headers=auth_headers)
+    assert all(r["id"] != scan_id for r in hist_res_after.json()["history"])
+
 def test_saas_update_plan(client):
-    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    auth_headers = {"X-API-Key": "test_sk_4f8a29b19e2c401ab683b5"}
     # Update to Pro Researcher
     res = client.post("/api/saas/update-plan", json={"plan": "Pro Researcher"}, headers=auth_headers)
     assert res.status_code == 200
@@ -268,7 +296,7 @@ def test_saas_update_plan(client):
 
 def test_quota_enforcement_402(client, db_session):
     import models_db
-    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    auth_headers = {"X-API-Key": "test_sk_4f8a29b19e2c401ab683b5"}
     # Set user words_used to equal words_limit
     user = db_session.query(models_db.User).first()
     assert user is not None
@@ -315,7 +343,7 @@ def test_parse_files_file_count_limit_400(client):
     assert "Too many files in upload batch" in response.json()["detail"]
 
 def test_production_update_plan_requires_payment_token_402(client, monkeypatch):
-    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    auth_headers = {"X-API-Key": "test_sk_4f8a29b19e2c401ab683b5"}
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.delenv("STRIPE_SECRET_KEY", raising=False)
     monkeypatch.delenv("ALLOW_TEST_PAYMENT_TOKENS", raising=False)
@@ -370,7 +398,7 @@ def test_gdpr_zero_retention_full_text_not_stored(client, db_session):
     assert "[Anonymous Evaluation" in guest_record.text_snippet
 
     # 2. Authenticated user scan
-    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    auth_headers = {"X-API-Key": "test_sk_4f8a29b19e2c401ab683b5"}
     user_text = "Proprietary internal financial disclosures and strategic balance sheet projections."
     res_user = client.post("/api/detect", json={"text": user_text, "models": ["v2"]}, headers=auth_headers)
     assert res_user.status_code == 200
@@ -454,7 +482,7 @@ def test_guest_task_snooping_forbidden_for_other_callers(client):
     }
 
     # Caller from a different IP (e.g. testserver, loopback, or authenticated user) cannot view it
-    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    auth_headers = {"X-API-Key": "test_sk_4f8a29b19e2c401ab683b5"}
     res = client.get(f"/api/tasks/{task_id}", headers=auth_headers)
     assert res.status_code == 403
     assert "Access denied" in res.json()["detail"]
@@ -534,7 +562,7 @@ def test_parse_files_user_quota_exhausted_402(client, db_session):
     user.words_limit = 10000
     db_session.commit()
 
-    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    auth_headers = {"X-API-Key": "test_sk_4f8a29b19e2c401ab683b5"}
     files = [("files", ("test.txt", b"Sample text that should be rejected due to quota", "text/plain"))]
     res = client.post("/api/parse-files", files=files, headers=auth_headers)
     assert res.status_code == 402
@@ -554,7 +582,7 @@ def test_stripe_checkout_session_subscription(client, monkeypatch):
     monkeypatch.setitem(sys.modules, "stripe", mock_stripe)
     monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_mock_secret_key_2026")
 
-    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    auth_headers = {"X-API-Key": "test_sk_4f8a29b19e2c401ab683b5"}
     res = client.post(
         "/api/saas/create-checkout-session",
         json={"plan": "Pro Researcher", "success_url": "http://localhost:3000/success", "cancel_url": "http://localhost:3000/cancel"},
@@ -662,7 +690,7 @@ def test_update_plan_rejects_payment_intent_of_other_user(client, db_session, mo
     monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_mock_secret_key_2026")
     monkeypatch.setenv("ENVIRONMENT", "production")
 
-    auth_headers = {"X-API-Key": "sk_live_4f8a29b19e2c401ab683b5"}
+    auth_headers = {"X-API-Key": "test_sk_4f8a29b19e2c401ab683b5"}
 
     # 1. Attempt to upgrade using token owned by another user -> Expect 403
     res_other = client.post(
@@ -700,14 +728,14 @@ def test_get_rate_limit_key_masks_api_key():
     import hashlib
     from dependencies import get_rate_limit_key
 
-    raw_key = "sk_live_9a8b7c6d5e4f3a2b1c0d_secret_token"
+    raw_key = "test_sk_9a8b7c6d5e4f3a2b1c0d_secret_token"
     mock_request = MagicMock()
     mock_request.headers = {"X-API-Key": raw_key}
 
     rate_key = get_rate_limit_key(mock_request, user=None)
 
-    # C2 verification: assert Redis key does not contain raw sk_live_ prefix or raw key
-    assert "sk_live_" not in rate_key
+    # C2 verification: assert Redis key does not contain raw key prefix or raw key
+    assert "test_sk_" not in rate_key
     assert raw_key not in rate_key
     expected_digest = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()[:16]
     assert rate_key == f"key_{expected_digest}"

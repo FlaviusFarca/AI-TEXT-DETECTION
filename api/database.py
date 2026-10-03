@@ -65,6 +65,26 @@ def init_db():
     import models_db  # Ensure models are loaded into Base metadata
     global engine, SessionLocal, is_sqlite
     environment = os.environ.get("ENVIRONMENT", "development").strip().lower()
+
+    if environment == "production" and is_sqlite:
+        allow_sqlite = os.environ.get("ALLOW_SQLITE_IN_PRODUCTION", "false").strip().lower() in ("true", "1")
+        if not allow_sqlite:
+            logger.critical("FATAL CONFIGURATION: SQLite is not permitted in production. Configure DATABASE_URL for PostgreSQL.")
+            raise RuntimeError(
+                "FATAL CONFIGURATION: SQLite is not permitted in production environment. "
+                "Please configure DATABASE_URL for PostgreSQL (postgresql://...) or set ALLOW_SQLITE_IN_PRODUCTION=true."
+            )
+
+    if environment == "production" and not is_sqlite:
+        db_url_str = (os.environ.get("DATABASE_URL") or "").lower()
+        db_pw_str = (os.environ.get("POSTGRES_PASSWORD") or "").lower()
+        if "replace-with-secure-database-password-2026" in db_url_str or "replace-with-secure-database-password-2026" in db_pw_str:
+            logger.critical("FATAL CONFIGURATION: Database password placeholder detected in production environment.")
+            raise RuntimeError(
+                "FATAL CONFIGURATION: Database password is configured with a default insecure placeholder value in production. "
+                "Please generate a strong, unique PostgreSQL password in .env."
+            )
+
     try:
         if environment == "production":
             # In production, schema changes are applied strictly through versioned Alembic migrations
@@ -87,26 +107,6 @@ def init_db():
         else:
             raise
 
-    environment = os.environ.get("ENVIRONMENT", "development").strip().lower()
-    if environment == "production" and is_sqlite:
-        allow_sqlite = os.environ.get("ALLOW_SQLITE_IN_PRODUCTION", "false").strip().lower() in ("true", "1")
-        if not allow_sqlite:
-            logger.critical("FATAL CONFIGURATION: SQLite is not permitted in production. Configure DATABASE_URL for PostgreSQL.")
-            raise RuntimeError(
-                "FATAL CONFIGURATION: SQLite is not permitted in production environment. "
-                "Please configure DATABASE_URL for PostgreSQL (postgresql://...) or set ALLOW_SQLITE_IN_PRODUCTION=true."
-            )
-
-    if environment == "production" and not is_sqlite:
-        db_url_str = (os.environ.get("DATABASE_URL") or "").lower()
-        db_pw_str = (os.environ.get("POSTGRES_PASSWORD") or "").lower()
-        if "replace-with-secure-database-password-2026" in db_url_str or "replace-with-secure-database-password-2026" in db_pw_str:
-            logger.critical("FATAL CONFIGURATION: Database password placeholder detected in production environment.")
-            raise RuntimeError(
-                "FATAL CONFIGURATION: Database password is configured with a default insecure placeholder value in production. "
-                "Please generate a strong, unique PostgreSQL password in .env."
-            )
-
     if environment == "production":
         logger.info("Production environment active: skipping automatic developer account and API key seeding.")
         return
@@ -121,12 +121,18 @@ def init_db():
     db = SessionLocal()
     try:
         user = db.query(models_db.User).filter(models_db.User.email == "developer@textscan.ai").first()
+        dev_password = os.environ.get("DEV_SEED_PASSWORD")
+        if not dev_password:
+            import secrets
+            dev_password = f"DevPass_{secrets.token_urlsafe(16)}"
+            logger.info("No DEV_SEED_PASSWORD configured; auto-generated ephemeral development password.")
+
         if not user:
             from auth import hash_password
             user = models_db.User(
                 email="developer@textscan.ai",
                 full_name="Flavius Farca",
-                password_hash=hash_password("TextScanDev2026!"),
+                password_hash=hash_password(dev_password),
                 plan="Free Starter",
                 words_used=0,
                 words_limit=5000,
@@ -136,7 +142,7 @@ def init_db():
             db.refresh(user)
         elif not user.password_hash:
             from auth import hash_password
-            user.password_hash = hash_password("TextScanDev2026!")
+            user.password_hash = hash_password(dev_password)
             db.commit()
 
         key = db.query(models_db.ApiKey).filter(models_db.ApiKey.user_id == user.id).first()

@@ -42,7 +42,7 @@ test.describe('E2E — SaaS, Subscriptions & Ephemeral API Keys', () => {
       const ephemeralInput = page.getByPlaceholder(/Paste custom API key/i);
       await expect(ephemeralInput).toBeVisible();
 
-      await ephemeralInput.fill('sk_live_test_e2e_ephemeral_token_456');
+      await ephemeralInput.fill('mock_test_e2e_ephemeral_token_456');
       const applyBtn = page.getByRole('button', { name: /Apply Key/i });
       await applyBtn.click();
 

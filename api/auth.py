@@ -127,8 +127,8 @@ def get_optional_current_user(
     # 1. Check Bearer Token in Authorization header
     if authorization and authorization.startswith("Bearer "):
         token = authorization.split(" ")[1].strip()
-        if token.startswith("sk_live_"):
-            # Seamlessly support API keys passed via standard Authorization: Bearer sk_live_... header
+        if token.startswith(("sk_live_", "test_sk_", "mock_key_")):
+            # Seamlessly support API keys passed via standard Authorization: Bearer header
             x_api_key = token
         else:
             payload = decode_access_token(token)

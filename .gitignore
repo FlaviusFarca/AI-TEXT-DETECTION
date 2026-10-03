@@ -57,6 +57,15 @@ research/*.onnx
 research/*.parquet
 research/*.csv
 research/*.log
-research/__pycache__/
 research/checkpoints/
 
+# SSL Certificates & Private Keys
+*.pem
+*.key
+*.crt
+certs/*.pem
+!certs/generate_certs.py
+
+# Personal documents & CVs
+*.docx
+*.doc

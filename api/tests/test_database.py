@@ -18,7 +18,7 @@ def test_database_api_key_lifecycle(db_session):
         id="test_key_xyz123",
         user_id=user.id,
         name="Automated Test Key",
-        key="sk_live_test1234567890",
+        key="mock_live_test1234567890",
         last_used="Never",
     )
     db_session.add(new_key)
@@ -27,7 +27,7 @@ def test_database_api_key_lifecycle(db_session):
     retrieved = db_session.query(models_db.ApiKey).filter(models_db.ApiKey.id == "test_key_xyz123").first()
     assert retrieved is not None
     assert retrieved.name == "Automated Test Key"
-    assert retrieved.key == "sk_live_test1234567890"
+    assert retrieved.key == "mock_live_test1234567890"
 
     # Also test zero-plaintext storage
     hashed_key = models_db.ApiKey(
@@ -36,7 +36,7 @@ def test_database_api_key_lifecycle(db_session):
         name="Hash Only Key",
         key=None,
         key_hash="fakehash123",
-        key_prefix="sk_live_1234",
+        key_prefix="mock_live_1234",
         last_used="Never",
     )
     db_session.add(hashed_key)

@@ -32,13 +32,13 @@ describe("ApiKeysModal Component", () => {
   });
 
   it("renders keys list fetched from backend", async () => {
-    (apiClient.get as any).mockResolvedValueOnce({
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
       data: {
         keys: [
           {
             id: "key-1",
             name: "Production Pipeline",
-            key: "sk_live_1234567890abcdef",
+            key: "mock_sk_1234567890abcdef",
             created_at: "2026-03-01T10:00:00Z",
             last_used: "2026-03-05T12:00:00Z",
           },
@@ -55,14 +55,14 @@ describe("ApiKeysModal Component", () => {
   });
 
   it("creates a new API key when submitted", async () => {
-    (apiClient.get as any).mockResolvedValueOnce({
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
       data: { keys: [] },
     });
-    (apiClient.post as any).mockResolvedValueOnce({
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
       data: {
         id: "key-new",
         name: "Test Runner Key",
-        key: "sk_live_newkey999",
+        key: "mock_sk_newkey999",
         created_at: "2026-03-07T12:00:00Z",
         last_used: "Never",
       },
@@ -92,7 +92,7 @@ describe("ApiKeysModal Component", () => {
   });
 
   it("switches to Quickstart Code Examples documentation tab", async () => {
-    (apiClient.get as any).mockResolvedValueOnce({
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
       data: { keys: [] },
     });
 
@@ -110,7 +110,7 @@ describe("ApiKeysModal Component", () => {
   });
 
   it("applies and clears custom ephemeral session API key in memory", async () => {
-    (apiClient.get as any).mockResolvedValueOnce({
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
       data: { keys: [] },
     });
 
@@ -122,12 +122,12 @@ describe("ApiKeysModal Component", () => {
     });
 
     const ephemeralInput = screen.getByPlaceholderText("Paste custom API key (e.g. sk_live_...)");
-    fireEvent.change(ephemeralInput, { target: { value: "sk_live_custom_session_token_123" } });
+    fireEvent.change(ephemeralInput, { target: { value: "mock_sk_custom_session_token_123" } });
 
     const applyBtn = screen.getByText("Apply Key");
     fireEvent.click(applyBtn);
 
-    expect(setSessionEphemeralApiKey).toHaveBeenCalledWith("sk_live_custom_session_token_123");
+    expect(setSessionEphemeralApiKey).toHaveBeenCalledWith("mock_sk_custom_session_token_123");
     expect(onToast).toHaveBeenCalledWith("Ephemeral custom API key applied in-memory (no storage).", "success");
 
     // Check active badge
@@ -142,13 +142,13 @@ describe("ApiKeysModal Component", () => {
   });
 
   it("applies listed API key directly as session key when 'Use as session key' is clicked", async () => {
-    (apiClient.get as any).mockResolvedValueOnce({
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
       data: {
         keys: [
           {
             id: "key-direct-1",
             name: "Direct Pipeline Key",
-            key: "sk_live_direct_key_8888",
+            key: "mock_sk_direct_key_8888",
             created_at: "2026-03-07T12:00:00Z",
             last_used: "Never",
           },
@@ -166,7 +166,7 @@ describe("ApiKeysModal Component", () => {
     const useSessionKeyBtn = screen.getByText("Use as session key");
     fireEvent.click(useSessionKeyBtn);
 
-    expect(setSessionEphemeralApiKey).toHaveBeenCalledWith("sk_live_direct_key_8888");
+    expect(setSessionEphemeralApiKey).toHaveBeenCalledWith("mock_sk_direct_key_8888");
     expect(onToast).toHaveBeenCalledWith('Applied "Direct Pipeline Key" as active session key.', "success");
     expect(screen.getByText("Active")).toBeDefined();
   });

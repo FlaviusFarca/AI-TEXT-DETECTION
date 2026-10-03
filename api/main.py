@@ -304,13 +304,18 @@ def execute_detection_pipeline(
             # Zero Retention & GDPR compliance:
             # Full text is never retained in the database; only a short snippet for history preview
             # and cryptographic SHA-256 hash for document audit verification.
-            store_full_text = os.environ.get("STORE_FULL_TEXT_ENABLED", "false").lower() == "true"
+            store_full_text = os.environ.get("STORE_FULL_TEXT_ENABLED", "false").strip().lower() in ("true", "1")
+            rec_full_text = text if store_full_text else None
+            import json
             for r in results:
+                segs = r.get("all_segments")
+                segs_json = json.dumps(segs) if segs else None
                 scan_record = models_db.ScanRecord(
                     user_id=target_user.id if target_user else None,
                     source_filename="Direct Input",
                     text_snippet=text[:120],
-                    full_text=text if store_full_text else None,
+                    full_text=rec_full_text,
+                    segments_json=segs_json,
                     word_count=words_count,
                     char_count=chars_count,
                     prob_ai=float(r.get("prob_ai", 0.0)),
@@ -326,14 +331,18 @@ def execute_detection_pipeline(
             db.rollback()
             logger.warning("SQL Database Warning: %s", db_err)
     elif db:
-        # Anonymous guest scans: strictly zero retention of text under GDPR
         try:
+            # Anonymous guest scans: strictly zero retention of text under GDPR
+            import json
             for r in results:
+                segs = r.get("all_segments")
+                segs_json = json.dumps(segs) if segs else None
                 scan_record = models_db.ScanRecord(
                     user_id=None,
                     source_filename="Direct Input",
                     text_snippet=f"[Anonymous Evaluation - {words_count} words]",
                     full_text=None,
+                    segments_json=segs_json,
                     word_count=words_count,
                     char_count=chars_count,
                     prob_ai=float(r.get("prob_ai", 0.0)),
