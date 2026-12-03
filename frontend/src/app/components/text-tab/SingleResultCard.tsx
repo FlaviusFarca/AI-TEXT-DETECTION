@@ -39,7 +39,7 @@ export function SingleResultCard({
       ? ASSET_PATHS.models.v1
       : ASSET_PATHS.models.v2;
 
-  const modelLabel = result.model || `RoBERTa v2 — 5 AI models`;
+  const modelLabel = result.model || `RoBERTa v2 — Multi-Model`;
 
   // Unified semantic verdict styling
   const { verdictLabel, badgeClass, leftBorderClass, progressBarClass } = getVerdictStyles(

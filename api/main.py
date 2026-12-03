@@ -251,7 +251,7 @@ def run_model_inference(m_key: str, text: str, threshold: float) -> dict:
         res["threshold_pct"] = threshold * 100
     elif m_key == "v2":
         res = engine.predict("v2", text, threshold)
-        res["model"] = "RoBERTa v2 — 5 AI models"
+        res["model"] = "RoBERTa v2 — Multi-Model"
         res["model_key"] = "v2"
         res["threshold_pct"] = threshold * 100
     elif m_key in ["rf", "stylometric", "statistical"]:
@@ -301,9 +301,8 @@ def execute_detection_pipeline(
             target_user = db.query(models_db.User).filter(models_db.User.id == user_id).first()
             # Quota was already atomically reserved & incremented in check_and_consume_quota
 
-            # Zero Retention & GDPR compliance:
-            # Full text is never retained in the database; only a short snippet for history preview
-            # and cryptographic SHA-256 hash for document audit verification.
+            # Data minimization: full_text is disabled by default (opt-in via STORE_FULL_TEXT_ENABLED);
+            # a 120-char snippet, SHA-256 hash, and sentence segments (for /verify/{hash}) are stored.
             store_full_text = os.environ.get("STORE_FULL_TEXT_ENABLED", "false").strip().lower() in ("true", "1")
             rec_full_text = text if store_full_text else None
             import json
@@ -332,7 +331,7 @@ def execute_detection_pipeline(
             logger.warning("SQL Database Warning: %s", db_err)
     elif db:
         try:
-            # Anonymous guest scans: strictly zero retention of text under GDPR
+            # Anonymous guest scans: omit raw text_snippet and full_text; keep segments_json for /verify/{hash}
             import json
             for r in results:
                 segs = r.get("all_segments")

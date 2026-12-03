@@ -16,7 +16,7 @@ export const AVAILABLE_MODELS: ModelOption[] = [
   {
     key: "v2",
     name: "RoBERTa v2",
-    sub: "5 AI models (Default)",
+    sub: "Multi-model (Default)",
     logo: ASSET_PATHS.models.v2,
   },
   {

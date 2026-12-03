@@ -40,7 +40,6 @@ yarn-error.log*
 /*.py
 /*.pdf
 /*.txt
-!requirements.txt
 /*.bat
 /*.ps1
 /*.json

@@ -36,7 +36,7 @@ Built as a thesis project evaluating neural approaches to AI text detection acro
 │                           │◂──────────│                                      │
 │   ┌─────────────────────┐ │           │   ┌──────────────┐ ┌──────────────┐  │
 │   │ Text Editor         │ │           │   │ RoBERTa v1   │ │ RoBERTa v2   │  │
-│   │ File Upload (Batch) │ │           │   │ (HC3)        │ │ (RAID)       │  │
+│   │ File Upload (Batch) │ │           │   │ (HC3)        │ │ (Multi-Model)│  │
 │   │ Model Guide         │ │           │   └──────────────┘ └──────────────┘  │
 │   │ Benchmark Metrics   │ │           │   ┌──────────────┐ ┌──────────────┐  │
 │   │ Verification Page   │ │           │   │ Linguistics  │ │ PDF Gen      │  │
@@ -77,7 +77,7 @@ Built as a thesis project evaluating neural approaches to AI text detection acro
 | API key management | `sk_live_*` keys stored as SHA-256 hashes — plaintext returned exactly once |
 | Stripe billing | Subscription checkout, webhook processing, automatic quota reset on invoice cycles |
 | Rate limiting | Sliding window limiter (Redis atomic Lua scripts or in-memory fallback) |
-| GDPR zero-retention | Raw text purged from memory after inference; only SHA-256 hashes persisted |
+| Data minimization | Raw `full_text` is not stored by default; SHA-256 hashes, authenticated 120-char history snippets, and sentence segments (for `/verify/{hash}` attribution) are persisted and deletable via `/api/saas/history` |
 | Bilingual UI | English and Romanian with 200+ translation keys, persisted in localStorage |
 | PWA support | Service worker, manifest, offline/online status indicators |
 | Adversarial defense | Strips zero-width stealth characters and Cyrillic/Armenian homoglyphs before inference |
@@ -88,18 +88,19 @@ Built as a thesis project evaluating neural approaches to AI text detection acro
 
 ### RoBERTa v2 — Multi-Model Classifier (Primary)
 
-- **Architecture**: `roberta-base` (125M parameters), fine-tuned for binary sequence classification
-- **Training corpus**: RAID benchmark — texts from 11 LLM families (ChatGPT, GPT-3, GPT-4, Llama-chat, Mistral-chat, Cohere-chat, MPT-chat, Cohere, GPT-2, MPT, Mistral)
-- **Cross-model accuracy**: 88.49% across all 11 generators
-- **False Positive Rate**: 1.4% on human text
+- **Architecture**: `roberta-base` (125M parameters, `max_length=128`), fine-tuned for binary sequence classification (3 epochs)
+- **Training corpus**: 63,542 balanced samples (31,771 human / 31,771 AI; question-level 80/10/10 split: 50,626 train / 6,400 val / 6,516 test) combining HC3 (ChatGPT) + 4,932 Groq API generations across 5 additional chat/instruct models (Llama 3.3, Llama 4 Scout, Llama 3.1, gpt-oss-20b, gpt-oss-120b)
+- **In-domain accuracy**: 99.62% (6,516 multi-model test samples)
+- **Held-out cross-model accuracy**: 88.49% on unseen NVIDIA Nemotron (`nemotron-3-super-120b-a12b`, 139 AI + 139 human; ROC-AUC 0.9841)
+- **External RAID validation**: 88.09% mean accuracy across 10 unseen generators (zero RAID texts in training); 1.4% human FPR (7/500)
 - **HuggingFace**: `FlaviusA/roberta-v2-ai-detector`
 
-### RoBERTa v1 — OpenAI Specialist
+### RoBERTa v1 — ChatGPT Specialist
 
-- **Architecture**: `roberta-base` (125M parameters), fine-tuned for binary sequence classification
-- **Training corpus**: HC3 (Human ChatGPT Comparison Corpus) — ChatGPT 3.5/4 outputs only
-- **In-domain accuracy**: 99.91%
-- **Cross-model accuracy**: 25.96% (limited generalization outside OpenAI)
+- **Architecture**: `roberta-base` (125M parameters, `max_length=128`), fine-tuned for binary sequence classification (2 epochs)
+- **Training corpus**: HC3 (Human ChatGPT Comparison Corpus) — 53,678 balanced samples (stratified 80/10/10 split: 42,947 train / 5,363 val / 5,368 test), ChatGPT outputs only
+- **In-domain accuracy**: 99.91% (5,368 HC3 test samples)
+- **Cross-model accuracy**: 25.96% on held-out `gpt-oss-20b` (limited generalization outside ChatGPT)
 - **HuggingFace**: `FlaviusA/roberta-v1-ai-detector`
 
 ### Inference Pipeline
@@ -118,11 +119,11 @@ Built as a thesis project evaluating neural approaches to AI text detection acro
 
 ## Benchmark Results
 
-Per-generator performance on the RAID evaluation set using RoBERTa v2:
+Per-generator external validation on the RAID benchmark (500 AI + 500 human samples per generator; zero RAID texts in training) using RoBERTa v2:
 
 | Generator | Accuracy | Precision | Recall | F1 |
 |-----------|----------|-----------|--------|-----|
-| ChatGPT | 99.20% | 98.62% | 99.80% | 99.20% |
+| ChatGPT *(in-domain)* | 99.20% | 98.62% | 99.80% | 99.20% |
 | Llama-chat | 99.00% | 98.61% | 99.40% | 99.00% |
 | GPT-3 | 98.70% | 98.60% | 98.80% | 98.70% |
 | Mistral-chat | 96.90% | 98.55% | 95.20% | 96.85% |
@@ -131,10 +132,10 @@ Per-generator performance on the RAID evaluation set using RoBERTa v2:
 | MPT-chat | 93.70% | 98.45% | 88.80% | 93.38% |
 | Cohere | 90.00% | 98.31% | 81.40% | 89.06% |
 | GPT-2 | 86.40% | 98.15% | 74.20% | 84.51% |
-| MPT | 42.00% | 97.46% | 25.20% | 40.06% |
-| Mistral | 39.80% | 97.35% | 23.80% | 38.28% |
+| MPT | 62.00% | 94.78% | 25.40% | 40.06% |
+| Mistral | 61.30% | 94.49% | 24.40% | 38.28% |
 
-Chat-tuned models (7/11) are detected with F1 > 89%. Base models without chat fine-tuning (MPT, Mistral) produce distributions closer to human text — a known limitation documented in the RAID benchmark paper.
+Mean cross-model accuracy across the 10 unseen generators (excluding ChatGPT) is **88.09%**. Chat-tuned models (7/11) are detected with F1 > 93%, while base models without chat/RLHF alignment (MPT, Mistral) show lower recall.
 
 ---
 
@@ -205,7 +206,7 @@ AI_Detector_App/
 │   │   ├── stylometry.py            # Linguistic metrics & syllable extraction
 │   │   └── email.py                  # SMTP password reset emails
 │   ├── migrations/                   # Alembic (2 versions: initial + password reset/Stripe)
-│   ├── tests/                        # 9 test modules, 113+ tests
+│   ├── tests/                        # 9 test modules, 116 tests
 │   ├── .env / .env.example           # Environment configuration
 │   ├── Dockerfile                    # Production container (python:3.11-slim)
 │   └── requirements.txt             # 32 Python dependencies
@@ -249,7 +250,7 @@ AI_Detector_App/
 Model weights (~475 MB each, SafeTensors format):
 ```
 roberta2/    # RoBERTa v1 — HC3 fine-tuned
-roberta3/    # RoBERTa v2 — RAID fine-tuned
+roberta3/    # RoBERTa v2 — HC3 + 5 Groq LLMs fine-tuned
 ```
 
 ---
@@ -288,7 +289,7 @@ Download the fine-tuned models from HuggingFace or copy locally:
 
 ```
 ../roberta2/    # v1 — HC3 specialist
-../roberta3/    # v2 — RAID multi-model
+../roberta3/    # v2 — Multi-model (HC3 + 5 Groq LLMs)
 ```
 
 Each directory must contain `config.json`, `model.safetensors`, `tokenizer.json`, `tokenizer_config.json`.
@@ -389,7 +390,7 @@ Adds: Celery worker for background tasks, Certbot for automatic SSL certificate 
 {
   "results": [{
     "model_key": "v2",
-    "model": "RoBERTa v2 — 5 AI models",
+    "model": "RoBERTa v2 — Multi-Model",
     "label": "AI-Generated",
     "prob_ai": 92.5,
     "prob_human": 7.5,
@@ -504,9 +505,9 @@ Four tables managed by SQLAlchemy + Alembic:
 |--------|------|-------|
 | id | INTEGER PK | |
 | user_id | INTEGER FK | Nullable (guest scans) |
-| text_snippet | TEXT | First 120 chars |
-| full_text | TEXT | Nullable (zero-retention) |
-| segments_json | TEXT | JSON per-sentence attribution |
+| text_snippet | TEXT | First 120 chars (authenticated) or `[Anonymous Evaluation - N words]` (guest) |
+| full_text | TEXT | Nullable (not stored unless `STORE_FULL_TEXT_ENABLED=true`) |
+| segments_json | TEXT | JSON per-sentence attribution chunks (stored on `/api/detect` for `/verify/{hash}` display; not stored on `/api/batch-detect`) |
 | prob_ai / prob_human | FLOAT | |
 | verdict | VARCHAR(50) | |
 | model_key | VARCHAR(50) | |
@@ -568,7 +569,7 @@ Four tables managed by SQLAlchemy + Alembic:
 
 ## Testing
 
-### Backend (pytest) — 113+ tests across 9 modules
+### Backend (pytest) — 116 tests across 9 modules
 
 ```bash
 cd api
@@ -585,6 +586,7 @@ python -m pytest tests -v
 | `test_database.py` | 7 | Seeding, API key storage, scan records, production safeguards |
 | `test_csrf.py` | 6 | Double-submit validation, origin checks, Bearer exemption |
 | `test_linguistics.py` | 4 | Metric computation, edge cases, language detection |
+| `test_stylometric_engine.py` | 3 | Legacy backend stylometric feature extraction and classification |
 
 All heavy dependencies (PyTorch, Transformers) are mocked via `conftest.py` monkeypatches for sub-second test execution. Tests use in-memory SQLite with automatic isolation of rate limiters and task stores.
 

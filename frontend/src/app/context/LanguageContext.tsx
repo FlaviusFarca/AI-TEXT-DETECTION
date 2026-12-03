@@ -106,8 +106,8 @@ export const translations: Translations = {
 
   // Cookie Notice
   "cookie.message": {
-    en: "TextScan uses strictly essential technical session cookies for security, CSRF protection, and zero-retention analysis.",
-    ro: "TextScan utilizează exclusiv cookie-uri tehnice esențiale pentru securitate, protecție CSRF și evaluare efemeră.",
+    en: "TextScan uses strictly essential technical session cookies for authentication and CSRF protection.",
+    ro: "TextScan utilizează exclusiv cookie-uri tehnice esențiale pentru autentificare și protecție CSRF.",
   },
   "cookie.accept": {
     en: "Got it",

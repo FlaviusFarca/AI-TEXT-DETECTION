@@ -20,7 +20,7 @@ export function ModelGuideTab() {
       label: "Web Articles & Blog Posts",
       recommendation: "RoBERTa v2 (Default)",
       rationale:
-        "Trained across 5 major LLM architectures (Llama, Claude, Mistral, Gemini, GPT), providing 88.49% cross-model generalization without overfitting to a single provider.",
+        "Trained on HC3 ChatGPT plus 5 additional chat/instruct LLMs (Llama 3.1/3.3/4 Scout, gpt-oss-20b/120b), reaching 88.49% accuracy on held-out NVIDIA Nemotron and 88.09% mean accuracy across 10 unseen RAID generators.",
     },
     {
       id: "chatgpt",
@@ -102,7 +102,7 @@ export function ModelGuideTab() {
                   </span>
                 </td>
                 <td className="p-3.5 font-mono text-[11px]">RoBERTa-base (125M)</td>
-                <td className="p-3.5 text-slate-500">5 LLMs (GPT, Llama, Claude, Mistral, Gemini)</td>
+                <td className="p-3.5 text-slate-500">HC3 + 5 Groq LLMs (Llama 3.1/3.3/4 Scout, gpt-oss-20b/120b)</td>
                 <td className="p-3.5 font-mono font-semibold text-[#4F46E5]">99.62%</td>
                 <td className="p-3.5 font-mono font-bold text-[#4F46E5]">88.49%</td>
                 <td className="p-3.5 font-mono text-[11px]">~420ms (GPU)</td>

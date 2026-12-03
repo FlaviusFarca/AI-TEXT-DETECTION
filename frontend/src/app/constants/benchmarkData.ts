@@ -21,8 +21,8 @@ export const RAID_BENCHMARK_ROWS: GeneratorBenchmarkRow[] = [
   { name: "MPT-chat",     acc: "93.70%", prec: "98.45%", rec: "88.80%", f1: "93.38%" },
   { name: "Cohere",       acc: "90.00%", prec: "98.31%", rec: "81.40%", f1: "89.06%" },
   { name: "GPT-2",        acc: "86.40%", prec: "98.15%", rec: "74.20%", f1: "84.51%" },
-  { name: "MPT",          acc: "42.00%", prec: "97.46%", rec: "25.20%", f1: "40.06%" },
-  { name: "Mistral",      acc: "39.80%", prec: "97.35%", rec: "23.80%", f1: "38.28%" },
+  { name: "MPT",          acc: "62.00%", prec: "94.78%", rec: "25.40%", f1: "40.06%" },
+  { name: "Mistral",      acc: "61.30%", prec: "94.49%", rec: "24.40%", f1: "38.28%" },
 ];
 
 export const F1_BAR_CHART_DATA: F1ChartData[] = [

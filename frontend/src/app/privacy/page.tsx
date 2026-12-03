@@ -4,8 +4,8 @@ import { ArrowLeft, ShieldCheck, Lock, Trash2, EyeOff } from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy & GDPR Compliance — TextScan",
-  description: "TextScan Zero-Retention text privacy framework, ephemeral evaluation architecture, and GDPR compliance details.",
+  title: "Privacy Policy & Data Protection — TextScan",
+  description: "TextScan data retention, verification record storage, cookies, and privacy practices.",
 };
 
 export default function PrivacyPolicyPage() {
@@ -32,7 +32,7 @@ export default function PrivacyPolicyPage() {
         <div className="border-b border-slate-200/80 pb-6">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200 mb-3">
             <ShieldCheck size={13} />
-            <span>Zero-Retention Architecture</span>
+            <span>Data Minimization &amp; Transparency</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
             Privacy Policy &amp; Data Protection
@@ -48,9 +48,9 @@ export default function PrivacyPolicyPage() {
             <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[#4F46E5]">
               <EyeOff size={16} />
             </div>
-            <h2 className="text-sm font-bold text-slate-900">Ephemeral Memory</h2>
+            <h2 className="text-sm font-bold text-slate-900">Minimal Persistence</h2>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Analyzed text documents are processed in volatile RAM and immediately discarded. Raw manuscripts are never saved to persistent storage.
+              Full raw documents are not stored in the <code>full_text</code> column by default. Authenticated history saves a 120-character preview, and single-text scans persist sentence segments to power shared <code>/verify</code> attribution pages.
             </p>
           </div>
 
@@ -58,9 +58,9 @@ export default function PrivacyPolicyPage() {
             <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
               <Lock size={16} />
             </div>
-            <h2 className="text-sm font-bold text-slate-900">SHA-256 Hashing</h2>
+            <h2 className="text-sm font-bold text-slate-900">SHA-256 Verification</h2>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Audits rely strictly on non-reversible SHA-256 cryptographic hashes, proving forensic verification without exposing document contents.
+              Every scan is indexed by its SHA-256 digest alongside verdicts, probabilities, and sentence attribution records so verification links can be audited independently.
             </p>
           </div>
 
@@ -78,9 +78,9 @@ export default function PrivacyPolicyPage() {
         {/* Detailed Sections */}
         <section className="space-y-6 text-sm text-slate-700 leading-relaxed bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 shadow-xs">
           <div className="space-y-2">
-            <h2 className="text-lg font-bold text-slate-900">1. Information We Process</h2>
+            <h2 className="text-lg font-bold text-slate-900">1. Information We Process &amp; Store</h2>
             <p>
-              When evaluating documents through the TextScan Studio or API, the text is tokenized and processed through neural (RoBERTa) and stylometric pipelines. Once classification probabilities and linguistic metrics are calculated, the input text is purged from operational memory.
+              When evaluating documents through TextScan Studio or the API, input text is tokenized and scored by the RoBERTa models and linguistic analyzer. The raw <code>full_text</code> field is left empty by default. For authenticated accounts, scan history stores a 120-character snippet, scores, and SHA-256 hash; single-text detections also store sentence-level attribution segments (<code>segments_json</code>) so public <code>/verify/&#123;hash&#125;</code> links can display highlighted sentences. Batch uploads store only metadata and hashes (no sentence segments). Authenticated users can delete individual scans or clear their entire scan history at any time.
             </p>
           </div>
 
